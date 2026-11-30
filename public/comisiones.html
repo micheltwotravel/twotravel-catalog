@@ -1299,6 +1299,7 @@ function registrarEnWO(id){
     ['N° FVT',        c.fvt||'(pendiente)'],
   ];
   const modal = document.createElement('div');
+  modal.className='wo-overlay';
   modal.style.cssText='position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)';
   modal.innerHTML=`
     <div style="background:#fff;border-radius:10px;padding:28px 28px 22px;min-width:380px;max-width:460px;box-shadow:0 12px 40px rgba(0,0,0,.2);font-family:Jost,sans-serif">
@@ -1315,13 +1316,18 @@ function registrarEnWO(id){
           </td>
         </tr>`).join('')}
       </table>
-      <div style="border-top:1px solid #eee;padding-top:16px;display:flex;gap:10px;align-items:center">
-        <label style="font-size:11px;color:#7a7570">N° FVT</label>
-        <input id="wo-fvt" type="text" value="${esc(c.fvt||'')}" placeholder="ej. FVT-737" autocomplete="off"
-          style="flex:1;padding:7px 10px;border:1.5px solid #ddd;border-radius:6px;font-size:12px;font-family:Jost,sans-serif;outline:none;transition:border-color .12s"
-          onfocus="this.style.borderColor='#1565c0'" onblur="this.style.borderColor='#ddd'">
-        <button id="wo-confirm" style="padding:7px 16px;border:none;border-radius:6px;background:#1565c0;color:#fff;font-family:Jost,sans-serif;font-size:12px;font-weight:500;cursor:pointer">Guardar N°</button>
-        <button id="wo-cancel" style="padding:7px 14px;border:1px solid #ddd;border-radius:6px;background:none;font-family:Jost,sans-serif;font-size:12px;cursor:pointer">Cerrar</button>
+      <div style="border-top:1px solid #eee;padding-top:16px">
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <button id="wo-api-btn" onclick="crearEnWO('${c.id}')" style="flex:1;padding:9px 14px;border:none;border-radius:6px;background:#1565c0;color:#fff;font-family:Jost,sans-serif;font-size:12px;font-weight:600;cursor:pointer">🔄 Crear en World Office</button>
+          <button id="wo-cancel" style="padding:9px 14px;border:1px solid #ddd;border-radius:6px;background:none;font-family:Jost,sans-serif;font-size:12px;cursor:pointer">Cerrar</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <label style="font-size:11px;color:#7a7570;white-space:nowrap">O ingresar N° FVT manual:</label>
+          <input id="wo-fvt" type="text" value="${esc(c.fvt||'')}" placeholder="ej. FV-737" autocomplete="off"
+            style="flex:1;padding:6px 10px;border:1.5px solid #ddd;border-radius:6px;font-size:12px;font-family:Jost,sans-serif;outline:none;transition:border-color .12s"
+            onfocus="this.style.borderColor='#1565c0'" onblur="this.style.borderColor='#ddd'">
+          <button id="wo-confirm" style="padding:6px 14px;border:none;border-radius:6px;background:#374151;color:#fff;font-family:Jost,sans-serif;font-size:12px;cursor:pointer">Guardar</button>
+        </div>
       </div>
     </div>`;
   document.body.appendChild(modal);
@@ -1339,6 +1345,37 @@ function registrarEnWO(id){
 function wocopiar(btn, txt){
   try{ navigator.clipboard.writeText(txt).then(()=>{ btn.textContent='✓'; setTimeout(()=>btn.textContent='⎘',1200); }); }
   catch(e){ btn.textContent='✓'; setTimeout(()=>btn.textContent='⎘',1200); }
+}
+
+async function crearEnWO(id){
+  const c = comisiones.find(x=>x.id===id);
+  if(!c) return;
+  const btn = document.getElementById('wo-api-btn');
+  if(btn){ btn.disabled=true; btn.textContent='Creando…'; }
+  try {
+    const res = await fetch('/api/worldoffice', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        action:       'crear_factura',
+        fecha:        c.date || new Date().toISOString().slice(0,10),
+        clienteNit:   c.nit || '',
+        clienteNombre:c.client || '',
+        descripcion:  c.desc || c.description || `Comisión ${c.vendor||''}`,
+        baseComision: c.amount || 0,
+        currency:     c.currency || 'COP',
+      }),
+    });
+    const j = await res.json();
+    if(!j.ok) throw new Error(j.error || 'Error');
+    c.fvt = j.fvt;
+    saveComisiones(); renderPanel();
+    document.querySelectorAll('.wo-overlay').forEach(m=>m.remove());
+    showToast(`✅ World Office: ${j.fvt} creado`);
+  } catch(e) {
+    if(btn){ btn.disabled=false; btn.textContent='🔄 Crear en World Office'; }
+    showToast(`Error WO: ${e.message}`, '#dc2626');
+  }
 }
 
 /* ── VIEW TOGGLE ── */
