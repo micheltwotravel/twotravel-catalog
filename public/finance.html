@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two Travel · Finance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Cormorant+Garamond:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sand:#f7f4ef;--sand2:#efe9e0;--sand3:#e5ddd3;
+  --ink:#1a1814;--ink2:#3d3a35;--ink3:#7a7570;
+  --gold:#9a7d52;--gold2:#c4a272;--gold3:#e8d5b7;
+  --white:#ffffff;
+  --border:rgba(26,24,20,0.09);--border2:rgba(26,24,20,0.15);
+  --green:#16a34a;--green-bg:#dcfce7;
+  --red:#dc2626;--red-bg:#fee2e2;
+  --blue:#2563eb;--blue-bg:#dbeafe;
+  --orange:#ea580c;--orange-bg:#ffedd5;
+  --yellow:#ca8a04;--yellow-bg:#fef9c3;
+  --purple:#7c3aed;--purple-bg:#ede9fe;
+  --gray:#6b7280;--gray-bg:#f3f4f6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Jost',sans-serif;background:var(--sand);color:var(--ink);font-weight:300}
+button,input,select,textarea{font-family:'Jost',sans-serif}
+a{text-decoration:none}
+
+/* ── Header ── */
+.hdr{height:52px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:0;position:sticky;top:0;z-index:300}
+.logo{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:500;letter-spacing:.04em;color:var(--ink)}
+.hdiv{width:1px;height:13px;background:var(--border2);margin:0 12px}
+.hls{font-size:10px;color:var(--ink3);letter-spacing:.12em;text-transform:uppercase}
+.hml{margin-left:auto;display:flex;align-items:center;gap:10px}
+.trm-widget{display:flex;align-items:center;gap:7px;padding:4px 11px;border:1px solid var(--border2);background:var(--sand);font-size:11px}
+.trm-label{color:var(--ink3);font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.trm-val{font-size:14px;color:var(--ink);font-weight:500;cursor:pointer;border-bottom:1px dashed var(--gold)}
+.trm-date{font-size:10px;color:var(--ink3)}
+.sync-btn{padding:4px 10px;font-size:10px;letter-spacing:.05em;border:1px solid var(--border2);background:transparent;cursor:pointer;color:var(--ink3);transition:.12s}
+.sync-btn:hover{border-color:var(--gold);color:var(--gold)}
+.sync-info{font-size:10px;color:var(--ink3)}
+
+/* ── Tabs toolbar ── */
+.tabs-bar{background:var(--white);border-bottom:1px solid var(--border);padding:0 20px;display:flex;align-items:center;gap:0;position:sticky;top:52px;z-index:299;overflow-x:auto}
+.tab-btn{padding:12px 15px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;border:none;background:transparent;cursor:pointer;color:var(--ink3);border-bottom:2px solid transparent;transition:.12s;white-space:nowrap}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn.active{color:var(--gold);border-bottom-color:var(--gold)}
+.tab-actions{margin-left:auto;display:flex;gap:8px;padding:8px 0}
+.tbtn{padding:5px 13px;font-size:11px;letter-spacing:.05em;border:1px solid var(--border2);background:transparent;cursor:pointer;color:var(--ink2);transition:.12s;white-space:nowrap}
+.tbtn:hover{border-color:var(--gold);color:var(--gold)}
+.tbtn.primary{background:var(--gold);color:var(--white);border-color:var(--gold)}
+.tbtn.primary:hover{background:var(--gold2)}
+.tbtn.danger{border-color:var(--red);color:var(--red);background:transparent}
+.tbtn.danger:hover{background:var(--red-bg)}
+
+/* ── Content ── */
+.tab-panel{display:none;padding:20px;max-width:1300px}
+.tab-panel.active{display:block}
+
+/* ── Stats bar ── */
+.stats-bar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.stat-card{background:var(--white);border:1px solid var(--border);padding:14px 18px;flex:1;min-width:140px}
+.stat-label{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);margin-bottom:6px}
+.stat-val{font-size:22px;font-weight:400;color:var(--ink)}
+.stat-val.green{color:var(--green)}
+.stat-val.red{color:var(--red)}
+.stat-val.orange{color:var(--orange)}
+.stat-sub{font-size:10px;color:var(--ink3);margin-top:3px}
+
+/* ── Tables ── */
+.tbl-wrap{background:var(--white);border:1px solid var(--border);overflow:hidden;margin-bottom:20px}
+.tbl-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tbl-title{font-size:12px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--ink3)}
+.tbl-filter{padding:4px 10px;font-size:11px;border:1px solid var(--border2);background:var(--sand);color:var(--ink2);cursor:pointer;outline:none}
+.tbl-search{padding:4px 10px;font-size:11px;border:1px solid var(--border2);background:var(--sand);color:var(--ink);outline:none;width:160px}
+.tbl-search::placeholder{color:var(--ink3)}
+.ml-auto{margin-left:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{padding:7px 12px;text-align:left;font-size:10px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);background:var(--sand);border-bottom:1px solid var(--border)}
+td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--sand)}
+.tbl-empty{padding:32px;text-align:center;color:var(--ink3);font-size:12px}
+
+/* ── Badges ── */
+.badge{display:inline-block;padding:2px 8px;font-size:10px;letter-spacing:.04em;border-radius:0;font-weight:400}
+.badge.pendiente{background:var(--yellow-bg);color:var(--yellow)}
+.badge.aprobado{background:var(--blue-bg);color:var(--blue)}
+.badge.pagado{background:var(--green-bg);color:var(--green)}
+.badge.rechazado{background:var(--red-bg);color:var(--red)}
+.badge.matched{background:var(--green-bg);color:var(--green)}
+.badge.pending{background:var(--yellow-bg);color:var(--yellow)}
+.badge.discrepancy{background:var(--red-bg);color:var(--red)}
+.badge.income{background:var(--green-bg);color:var(--green)}
+.badge.expense{background:var(--red-bg);color:var(--red)}
+.badge.cop{background:var(--blue-bg);color:var(--blue)}
+.badge.usd{background:var(--purple-bg);color:var(--purple)}
+
+/* ── Action buttons in table ── */
+.row-btn{padding:2px 8px;font-size:10px;border:1px solid var(--border2);background:transparent;cursor:pointer;color:var(--ink3);transition:.12s}
+.row-btn:hover{border-color:var(--gold);color:var(--gold)}
+.row-btn.del:hover{border-color:var(--red);color:var(--red)}
+
+/* ── Cash flow period selector ── */
+.period-row{display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.period-row label{font-size:11px;color:var(--ink3)}
+.period-row select,.period-row input{padding:5px 10px;font-size:11px;border:1px solid var(--border2);background:var(--white);color:var(--ink);outline:none}
+.cf-summary{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.cf-box{background:var(--white);border:1px solid var(--border);padding:12px 16px;flex:1;min-width:120px}
+.cf-box-label{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);margin-bottom:4px}
+.cf-box-val{font-size:18px}
+.cf-box-val.pos{color:var(--green)}
+.cf-box-val.neg{color:var(--red)}
+
+/* ── Modals ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:900;display:none;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--white);width:100%;max-width:520px;max-height:90vh;overflow-y:auto;padding:24px;position:relative}
+.modal-title{font-size:14px;font-weight:500;letter-spacing:.04em;color:var(--ink);margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:12px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid.full{grid-template-columns:1fr}
+.field{display:flex;flex-direction:column;gap:4px}
+.field.span2{grid-column:span 2}
+.field label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3)}
+.field input,.field select,.field textarea{padding:8px 10px;font-size:12px;border:1px solid var(--border2);background:var(--sand);color:var(--ink);outline:none}
+.field textarea{resize:vertical;min-height:60px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;padding-top:14px;border-top:1px solid var(--border)}
+
+/* ── TRM modal ── */
+.trm-current{font-size:28px;text-align:center;padding:16px 0;color:var(--ink)}
+.trm-current span{font-size:12px;color:var(--ink3)}
+
+/* ── Templates tab ── */
+.tmpl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+.tmpl-card{background:var(--white);border:1px solid var(--border);padding:20px}
+.tmpl-card h3{font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);margin-bottom:6px}
+.tmpl-card p{font-size:11px;color:var(--ink3);margin-bottom:14px;line-height:1.5}
+.tmpl-preview{background:var(--sand);border:1px solid var(--border);padding:10px;font-size:10px;font-family:monospace;color:var(--ink2);margin-bottom:12px;max-height:80px;overflow-y:auto;line-height:1.6}
+
+/* ── Reconciliation summary ── */
+.recon-summary{display:flex;gap:12px;margin-bottom:16px}
+.recon-box{background:var(--white);border:1px solid var(--border);padding:12px 16px;flex:1;min-width:100px;text-align:center}
+.recon-box .num{font-size:20px;margin-bottom:4px}
+.recon-box .lbl{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3)}
+
+/* ── Dashboard quick links ── */
+.quick-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+.ql-card{background:var(--white);border:1px solid var(--border);padding:16px;cursor:pointer;transition:.12s;display:flex;flex-direction:column;gap:6px}
+.ql-card:hover{border-color:var(--gold)}
+.ql-card .ql-icon{font-size:20px}
+.ql-card .ql-title{font-size:12px;font-weight:500;color:var(--ink)}
+.ql-card .ql-sub{font-size:10px;color:var(--ink3)}
+
+/* ── Section divider ── */
+.sect-title{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);margin:20px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<div class="hdr">
+  <span class="logo">Two Travel</span>
+  <div class="hdiv"></div>
+  <span class="hls">Finance</span>
+  <div class="hml">
+    <div class="trm-widget">
+      <span class="trm-label">TRM</span>
+      <span class="trm-val" id="trmDisplay" onclick="openTrmModal()">—</span>
+      <span class="trm-date" id="trmDate"></span>
+    </div>
+    <button class="sync-btn" onclick="syncAll()">↻ Sync</button>
+    <span class="sync-info" id="syncInfo"></span>
+  </div>
+</div>
+
+<!-- ── Tabs ── -->
+<div class="tabs-bar">
+  <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard',this)">Dashboard</button>
+  <button class="tab-btn" data-tab="cashflow" onclick="switchTab('cashflow',this)">Cash Flow</button>
+  <button class="tab-btn" data-tab="recon" onclick="switchTab('recon',this)">Reconciliación</button>
+  <button class="tab-btn" data-tab="pagosCO" onclick="switchTab('pagosCO',this)">Pagos CO</button>
+  <button class="tab-btn" data-tab="pagosMX" onclick="switchTab('pagosMX',this)">Pagos MX</button>
+  <button class="tab-btn" data-tab="templates" onclick="switchTab('templates',this)">Templates</button>
+  <div class="tab-actions" id="tabActions"></div>
+</div>
+
+<!-- ═══════════════════ TAB: Dashboard ═══════════════════ -->
+<div class="tab-panel active" id="tab-dashboard">
+  <div class="stats-bar" id="dashStats">
+    <div class="stat-card"><div class="stat-label">Cash Flow Mes (COP)</div><div class="stat-val" id="ds-cf-cop">—</div><div class="stat-sub" id="ds-cf-cop-sub"></div></div>
+    <div class="stat-card"><div class="stat-label">Cash Flow Mes (USD)</div><div class="stat-val" id="ds-cf-usd">—</div><div class="stat-sub" id="ds-cf-usd-sub"></div></div>
+    <div class="stat-card"><div class="stat-label">Pagos Pendientes CO</div><div class="stat-val orange" id="ds-pend-co">—</div><div class="stat-sub" id="ds-pend-co-sub"></div></div>
+    <div class="stat-card"><div class="stat-label">Pagos Pendientes MX</div><div class="stat-val orange" id="ds-pend-mx">—</div><div class="stat-sub" id="ds-pend-mx-sub"></div></div>
+    <div class="stat-card"><div class="stat-label">Por Reconciliar</div><div class="stat-val red" id="ds-recon">—</div><div class="stat-sub">movimientos pending</div></div>
+  </div>
+
+  <div class="quick-links">
+    <div class="ql-card" onclick="switchTab('cashflow',document.querySelector('[data-tab=cashflow]'))">
+      <div class="ql-icon">💰</div>
+      <div class="ql-title">Cash Flow</div>
+      <div class="ql-sub">Ingresos y egresos COP/USD por mes</div>
+    </div>
+    <div class="ql-card" onclick="switchTab('recon',document.querySelector('[data-tab=recon]'))">
+      <div class="ql-icon">🏦</div>
+      <div class="ql-title">Reconciliación</div>
+      <div class="ql-sub">Control de movimientos bancarios</div>
+    </div>
+    <div class="ql-card" onclick="switchTab('pagosCO',document.querySelector('[data-tab=pagosCO]'))">
+      <div class="ql-icon">🇨🇴</div>
+      <div class="ql-title">Pagos Colombia</div>
+      <div class="ql-sub">Solicitudes y aprobaciones CO</div>
+    </div>
+    <div class="ql-card" onclick="switchTab('pagosMX',document.querySelector('[data-tab=pagosMX]'))">
+      <div class="ql-icon">🇲🇽</div>
+      <div class="ql-title">Pagos México</div>
+      <div class="ql-sub">Solicitudes y aprobaciones MX</div>
+    </div>
+    <div class="ql-card" onclick="switchTab('templates',document.querySelector('[data-tab=templates]'))">
+      <div class="ql-icon">📄</div>
+      <div class="ql-title">Templates</div>
+      <div class="ql-sub">Payana, QuickBooks, Estimates</div>
+    </div>
+  </div>
+
+  <div class="sect-title">Actividad Reciente</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th>Moneda</th><th>Monto</th><th>Estado</th></tr></thead>
+      <tbody id="recentActivity"><tr><td colspan="6" class="tbl-empty">Cargando…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════ TAB: Cash Flow ═══════════════════ -->
+<div class="tab-panel" id="tab-cashflow">
+  <div class="period-row">
+    <label>Período:</label>
+    <select id="cfMonth" onchange="renderCashflow()">
+      <option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option>
+      <option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option>
+      <option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option>
+      <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+    </select>
+    <input type="number" id="cfYear" value="2026" min="2024" max="2030" onchange="renderCashflow()" style="width:80px">
+    <label style="margin-left:12px">Moneda:</label>
+    <select id="cfCurrency" onchange="renderCashflow()">
+      <option value="all">Todas</option>
+      <option value="COP">COP</option>
+      <option value="USD">USD</option>
+    </select>
+  </div>
+
+  <div class="cf-summary">
+    <div class="cf-box"><div class="cf-box-label">Ingresos</div><div class="cf-box-val pos" id="cf-ingresos">—</div></div>
+    <div class="cf-box"><div class="cf-box-label">Egresos</div><div class="cf-box-val neg" id="cf-egresos">—</div></div>
+    <div class="cf-box"><div class="cf-box-label">Neto</div><div class="cf-box-val" id="cf-neto">—</div></div>
+    <div class="cf-box"><div class="cf-box-label">Equiv. USD (TRM)</div><div class="cf-box-val" id="cf-usd-equiv">—</div></div>
+  </div>
+
+  <div class="tbl-wrap">
+    <div class="tbl-head">
+      <span class="tbl-title">Movimientos</span>
+      <select class="tbl-filter" id="cfFilterType" onchange="renderCashflow()">
+        <option value="">Todos</option>
+        <option value="income">Ingresos</option>
+        <option value="expense">Egresos</option>
+      </select>
+      <select class="tbl-filter" id="cfFilterCat" onchange="renderCashflow()">
+        <option value="">Categoría</option>
+        <option value="ventas">Ventas</option>
+        <option value="comisiones">Comisiones</option>
+        <option value="proveedores">Proveedores</option>
+        <option value="nomina">Nómina</option>
+        <option value="operacion">Operación</option>
+        <option value="impuestos">Impuestos</option>
+        <option value="otro">Otro</option>
+      </select>
+    </div>
+    <table>
+      <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Descripción</th><th>Cuenta</th><th>Moneda</th><th style="text-align:right">Monto</th><th></th></tr></thead>
+      <tbody id="cfBody"><tr><td colspan="8" class="tbl-empty">Sin movimientos este período</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════ TAB: Reconciliación ═══════════════════ -->
+<div class="tab-panel" id="tab-recon">
+  <div class="recon-summary">
+    <div class="recon-box"><div class="num green" id="recon-matched">0</div><div class="lbl">Conciliados</div></div>
+    <div class="recon-box"><div class="num" style="color:var(--yellow)" id="recon-pending">0</div><div class="lbl">Pendientes</div></div>
+    <div class="recon-box"><div class="num red" id="recon-disc">0</div><div class="lbl">Discrepancias</div></div>
+    <div class="recon-box"><div class="num" id="recon-total">0</div><div class="lbl">Total</div></div>
+  </div>
+
+  <div class="tbl-wrap">
+    <div class="tbl-head">
+      <span class="tbl-title">Movimientos Bancarios</span>
+      <select class="tbl-filter" id="reconFilterBank" onchange="renderRecon()">
+        <option value="">Todos los bancos</option>
+        <option value="Bancolombia">Bancolombia</option>
+        <option value="Davivienda">Davivienda</option>
+        <option value="BBVA">BBVA</option>
+        <option value="HSBC">HSBC</option>
+        <option value="Banamex">Banamex</option>
+        <option value="STP">STP</option>
+        <option value="Otro">Otro</option>
+      </select>
+      <select class="tbl-filter" id="reconFilterStatus" onchange="renderRecon()">
+        <option value="">Todos</option>
+        <option value="matched">Conciliados</option>
+        <option value="pending">Pendientes</option>
+        <option value="discrepancy">Discrepancias</option>
+      </select>
+      <input class="tbl-search" placeholder="Buscar..." id="reconSearch" oninput="renderRecon()">
+    </div>
+    <table>
+      <thead><tr><th>Fecha</th><th>Banco</th><th>Descripción / Referencia</th><th>Moneda</th><th style="text-align:right">Monto</th><th>Estado</th><th>Cuenta Contable</th><th></th></tr></thead>
+      <tbody id="reconBody"><tr><td colspan="8" class="tbl-empty">Sin movimientos registrados</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════ TAB: Pagos CO ═══════════════════ -->
+<div class="tab-panel" id="tab-pagosCO">
+  <div class="stats-bar">
+    <div class="stat-card"><div class="stat-label">Pendientes</div><div class="stat-val orange" id="co-pend-cnt">0</div><div class="stat-sub" id="co-pend-amt"></div></div>
+    <div class="stat-card"><div class="stat-label">Aprobados</div><div class="stat-val" style="color:var(--blue)" id="co-aprob-cnt">0</div><div class="stat-sub" id="co-aprob-amt"></div></div>
+    <div class="stat-card"><div class="stat-label">Pagados</div><div class="stat-val green" id="co-pagado-cnt">0</div><div class="stat-sub" id="co-pagado-amt"></div></div>
+  </div>
+  <div class="tbl-wrap">
+    <div class="tbl-head">
+      <span class="tbl-title">Solicitudes CO</span>
+      <select class="tbl-filter" id="coFilterStatus" onchange="renderPagosCO()">
+        <option value="">Todos</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="aprobado">Aprobado</option>
+        <option value="pagado">Pagado</option>
+        <option value="rechazado">Rechazado</option>
+      </select>
+      <input class="tbl-search" placeholder="Buscar cliente..." id="coSearch" oninput="renderPagosCO()">
+    </div>
+    <table>
+      <thead><tr><th>Fecha</th><th>Cliente</th><th>Concepto</th><th>Moneda</th><th style="text-align:right">Monto</th><th>Método</th><th>Estado</th><th>Notas</th><th></th></tr></thead>
+      <tbody id="coBody"><tr><td colspan="9" class="tbl-empty">Sin solicitudes</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════ TAB: Pagos MX ═══════════════════ -->
+<div class="tab-panel" id="tab-pagosMX">
+  <div class="stats-bar">
+    <div class="stat-card"><div class="stat-label">Pendientes</div><div class="stat-val orange" id="mx-pend-cnt">0</div><div class="stat-sub" id="mx-pend-amt"></div></div>
+    <div class="stat-card"><div class="stat-label">Aprobados</div><div class="stat-val" style="color:var(--blue)" id="mx-aprob-cnt">0</div><div class="stat-sub" id="mx-aprob-amt"></div></div>
+    <div class="stat-card"><div class="stat-label">Pagados</div><div class="stat-val green" id="mx-pagado-cnt">0</div><div class="stat-sub" id="mx-pagado-amt"></div></div>
+  </div>
+  <div class="tbl-wrap">
+    <div class="tbl-head">
+      <span class="tbl-title">Solicitudes MX</span>
+      <select class="tbl-filter" id="mxFilterStatus" onchange="renderPagosMX()">
+        <option value="">Todos</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="aprobado">Aprobado</option>
+        <option value="pagado">Pagado</option>
+        <option value="rechazado">Rechazado</option>
+      </select>
+      <input class="tbl-search" placeholder="Buscar cliente..." id="mxSearch" oninput="renderPagosMX()">
+    </div>
+    <table>
+      <thead><tr><th>Fecha</th><th>Cliente</th><th>Concepto</th><th>Moneda</th><th style="text-align:right">Monto</th><th>Método</th><th>Estado</th><th>Notas</th><th></th></tr></thead>
+      <tbody id="mxBody"><tr><td colspan="9" class="tbl-empty">Sin solicitudes</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════ TAB: Templates ═══════════════════ -->
+<div class="tab-panel" id="tab-templates">
+  <div class="tmpl-grid">
+    <div class="tmpl-card">
+      <h3>Payana — Importar Pagos</h3>
+      <p>Template CSV para cargar pagos de proveedores a Payana. Incluye todos los pagos CO y MX en estado <em>aprobado</em>.</p>
+      <div class="tmpl-preview" id="payana-preview">Fecha,Beneficiario,NIT/CC,Banco,Cuenta,Monto,Moneda,Concepto</div>
+      <button class="tbtn primary" onclick="exportPayana()">↓ Exportar Payana CSV</button>
+    </div>
+    <div class="tmpl-card">
+      <h3>QuickBooks — Estimates</h3>
+      <p>Template CSV para importar estimates a QuickBooks desde las solicitudes de pago aprobadas.</p>
+      <div class="tmpl-preview" id="qb-est-preview">Customer,Date,EstimateNo,Item,Description,Qty,Rate,Amount</div>
+      <button class="tbtn primary" onclick="exportQBEstimates()">↓ Exportar QB Estimates CSV</button>
+    </div>
+    <div class="tmpl-card">
+      <h3>QuickBooks — Bills</h3>
+      <p>Template CSV para importar bills/gastos a QuickBooks desde los movimientos de cash flow (egresos).</p>
+      <div class="tmpl-preview" id="qb-bills-preview">Vendor,Date,BillNo,Account,Description,Amount,Currency</div>
+      <button class="tbtn primary" onclick="exportQBBills()">↓ Exportar QB Bills CSV</button>
+    </div>
+    <div class="tmpl-card">
+      <h3>Conciliación Bancaria</h3>
+      <p>Export de movimientos pendientes de conciliar en formato estándar para revisión.</p>
+      <div class="tmpl-preview" id="recon-preview">Fecha,Banco,Descripcion,Referencia,Monto,Moneda,Estado</div>
+      <button class="tbtn" onclick="exportRecon()">↓ Exportar Movimientos CSV</button>
+    </div>
+    <div class="tmpl-card">
+      <h3>Cash Flow Mensual</h3>
+      <p>Export del período seleccionado en Cash Flow, con ingresos y egresos por categoría.</p>
+      <div class="tmpl-preview" id="cf-tmpl-preview">Fecha,Tipo,Categoria,Descripcion,Cuenta,Moneda,Monto</div>
+      <button class="tbtn" onclick="exportCashflow()">↓ Exportar Cash Flow CSV</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MODALS ═══════════════════ -->
+
+<!-- TRM Modal -->
+<div class="overlay" id="trmOverlay" onclick="if(event.target===this)closeTrmModal()">
+  <div class="modal">
+    <div class="modal-title">Actualizar TRM (COP por 1 USD)</div>
+    <div class="trm-current">
+      <div id="trmCurrentDisplay">—</div>
+      <span id="trmCurrentDate" style="font-size:11px;color:var(--ink3)"></span>
+    </div>
+    <div class="form-grid full">
+      <div class="field"><label>Nueva TRM (COP)</label><input type="number" id="trmInput" placeholder="ej. 4150" step="1"></div>
+      <div class="field"><label>Fecha</label><input type="date" id="trmDateInput"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="tbtn" onclick="closeTrmModal()">Cancelar</button>
+      <button class="tbtn primary" onclick="saveTrm()">Guardar TRM</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cash Flow Entry Modal -->
+<div class="overlay" id="cfOverlay" onclick="if(event.target===this)closeCfModal()">
+  <div class="modal">
+    <div class="modal-title" id="cfModalTitle">Agregar Movimiento</div>
+    <input type="hidden" id="cfEditId">
+    <div class="form-grid">
+      <div class="field"><label>Fecha</label><input type="date" id="cfDate"></div>
+      <div class="field"><label>Tipo</label>
+        <select id="cfType">
+          <option value="income">Ingreso</option>
+          <option value="expense">Egreso</option>
+        </select>
+      </div>
+      <div class="field"><label>Moneda</label>
+        <select id="cfCurrencyInput">
+          <option value="COP">COP</option>
+          <option value="USD">USD</option>
+        </select>
+      </div>
+      <div class="field"><label>Monto</label><input type="number" id="cfAmount" placeholder="0" step="0.01"></div>
+      <div class="field"><label>Categoría</label>
+        <select id="cfCategory">
+          <option value="ventas">Ventas</option>
+          <option value="comisiones">Comisiones</option>
+          <option value="proveedores">Proveedores</option>
+          <option value="nomina">Nómina</option>
+          <option value="operacion">Operación</option>
+          <option value="impuestos">Impuestos</option>
+          <option value="otro">Otro</option>
+        </select>
+      </div>
+      <div class="field"><label>Cuenta</label><input type="text" id="cfAccount" placeholder="Bancolombia, Davivienda…"></div>
+      <div class="field span2"><label>Descripción</label><input type="text" id="cfDesc" placeholder="Concepto del movimiento"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="tbtn" onclick="closeCfModal()">Cancelar</button>
+      <button class="tbtn primary" onclick="saveCfEntry()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reconciliation Entry Modal -->
+<div class="overlay" id="reconOverlay" onclick="if(event.target===this)closeReconModal()">
+  <div class="modal">
+    <div class="modal-title" id="reconModalTitle">Agregar Movimiento Bancario</div>
+    <input type="hidden" id="reconEditId">
+    <div class="form-grid">
+      <div class="field"><label>Fecha</label><input type="date" id="reconDate"></div>
+      <div class="field"><label>Banco</label>
+        <select id="reconBank">
+          <option value="Bancolombia">Bancolombia</option>
+          <option value="Davivienda">Davivienda</option>
+          <option value="BBVA">BBVA</option>
+          <option value="HSBC">HSBC</option>
+          <option value="Banamex">Banamex</option>
+          <option value="STP">STP</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+      <div class="field"><label>Moneda</label>
+        <select id="reconCurrency">
+          <option value="COP">COP</option>
+          <option value="USD">USD</option>
+          <option value="MXN">MXN</option>
+        </select>
+      </div>
+      <div class="field"><label>Monto</label><input type="number" id="reconAmount" placeholder="0" step="0.01"></div>
+      <div class="field span2"><label>Descripción</label><input type="text" id="reconDesc" placeholder="Descripción del movimiento"></div>
+      <div class="field"><label>Referencia</label><input type="text" id="reconRef" placeholder="Número de referencia"></div>
+      <div class="field"><label>Estado</label>
+        <select id="reconStatus">
+          <option value="pending">Pendiente</option>
+          <option value="matched">Conciliado</option>
+          <option value="discrepancy">Discrepancia</option>
+        </select>
+      </div>
+      <div class="field span2"><label>Cuenta Contable</label><input type="text" id="reconAccount" placeholder="ej. 11050501"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="tbtn" onclick="closeReconModal()">Cancelar</button>
+      <button class="tbtn primary" onclick="saveReconEntry()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Payment Request Modal (CO/MX shared) -->
+<div class="overlay" id="pagoOverlay" onclick="if(event.target===this)closePagoModal()">
+  <div class="modal">
+    <div class="modal-title" id="pagoModalTitle">Nueva Solicitud de Pago</div>
+    <input type="hidden" id="pagoEditId">
+    <input type="hidden" id="pagoCountry">
+    <div class="form-grid">
+      <div class="field"><label>Fecha</label><input type="date" id="pagoDate"></div>
+      <div class="field"><label>Cliente / Proveedor</label><input type="text" id="pagoClient" placeholder="Nombre"></div>
+      <div class="field span2"><label>Concepto</label><input type="text" id="pagoConcepto" placeholder="Descripción del pago"></div>
+      <div class="field"><label>Moneda</label>
+        <select id="pagoCurrency">
+          <option value="COP">COP</option>
+          <option value="USD">USD</option>
+          <option value="MXN">MXN</option>
+        </select>
+      </div>
+      <div class="field"><label>Monto</label><input type="number" id="pagoAmount" placeholder="0" step="0.01"></div>
+      <div class="field"><label>Método</label>
+        <select id="pagoMethod">
+          <option value="Transferencia">Transferencia</option>
+          <option value="PSE">PSE</option>
+          <option value="Efectivo">Efectivo</option>
+          <option value="Cheque">Cheque</option>
+          <option value="SPEI">SPEI</option>
+          <option value="Payana">Payana</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+      <div class="field"><label>Estado</label>
+        <select id="pagoStatus">
+          <option value="pendiente">Pendiente</option>
+          <option value="aprobado">Aprobado</option>
+          <option value="pagado">Pagado</option>
+          <option value="rechazado">Rechazado</option>
+        </select>
+      </div>
+      <div class="field span2"><label>Notas</label><textarea id="pagoNotas" placeholder="Notas adicionales"></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="tbtn" onclick="closePagoModal()">Cancelar</button>
+      <button class="tbtn primary" onclick="savePago()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SB_URL = "https://zcgisoigfzytpanoaomq.supabase.co";
+const SB_KEY = "sb_publishable_7k9A4WP1x7hDQdrsHY52jQ_Rpj3ASjU";
+const DATA_KEY = "finance_v1";
+
+let DB = {
+  trm: { value: null, date: "" },
+  cashflow: [],
+  reconciliation: [],
+  pagosCO: [],
+  pagosMX: []
+};
+let _saving = false;
+let _dirty = false;
+
+// ── Supabase ──────────────────────────────────────────────
+async function loadCloud() {
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/kickoffs?id=eq.${DATA_KEY}&select=data`, {
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
+    });
+    const rows = await r.json();
+    if (rows?.[0]?.data) {
+      const d = rows[0].data;
+      DB.trm = d.trm || DB.trm;
+      DB.cashflow = d.cashflow || [];
+      DB.reconciliation = d.reconciliation || [];
+      DB.pagosCO = d.pagosCO || [];
+      DB.pagosMX = d.pagosMX || [];
+    }
+  } catch {}
+}
+
+async function saveCloud() {
+  if (_saving) { _dirty = true; return; }
+  _saving = true;
+  try {
+    await fetch(`${SB_URL}/rest/v1/kickoffs`, {
+      method: "POST",
+      headers: {
+        apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`,
+        "Content-Type": "application/json", Prefer: "resolution=merge-duplicates"
+      },
+      body: JSON.stringify({ id: DATA_KEY, data: { trm: DB.trm, cashflow: DB.cashflow, reconciliation: DB.reconciliation, pagosCO: DB.pagosCO, pagosMX: DB.pagosMX } })
+    });
+    document.getElementById("syncInfo").textContent = "Guardado " + new Date().toLocaleTimeString("es");
+  } catch { document.getElementById("syncInfo").textContent = "⚠ Error al guardar"; }
+  _saving = false;
+  if (_dirty) { _dirty = false; saveCloud(); }
+}
+
+async function syncAll() {
+  document.getElementById("syncInfo").textContent = "Sincronizando…";
+  await loadCloud();
+  renderAll();
+  document.getElementById("syncInfo").textContent = "Sync " + new Date().toLocaleTimeString("es");
+}
+
+// ── Utils ─────────────────────────────────────────────────
+function uid() { return "id_" + Date.now() + "_" + Math.random().toString(36).slice(2,7); }
+function today() { return new Date().toISOString().slice(0,10); }
+function fmt(n) { return n == null ? "—" : Number(n).toLocaleString("es-CO"); }
+function fmtCOP(n) { return n == null ? "—" : "$" + Number(n).toLocaleString("es-CO", {minimumFractionDigits:0}); }
+function fmtUSD(n) { return n == null ? "—" : "US$" + Number(n).toLocaleString("en-US", {minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtAmt(n, cur) { return cur === "USD" ? fmtUSD(n) : fmtCOP(n); }
+function esc(s) { return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+// ── Tabs ──────────────────────────────────────────────────
+const TAB_ACTIONS = {
+  cashflow: '<button class="tbtn primary" onclick="openCfModal()">+ Movimiento</button>',
+  recon: '<button class="tbtn primary" onclick="openReconModal()">+ Movimiento</button>',
+  pagosCO: '<button class="tbtn primary" onclick="openPagoModal(\'CO\')">+ Solicitud CO</button>',
+  pagosMX: '<button class="tbtn primary" onclick="openPagoModal(\'MX\')">+ Solicitud MX</button>',
+  dashboard: '',
+  templates: ''
+};
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('tabActions').innerHTML = TAB_ACTIONS[id] || '';
+  if (id === 'cashflow') renderCashflow();
+  if (id === 'recon') renderRecon();
+  if (id === 'pagosCO') renderPagosCO();
+  if (id === 'pagosMX') renderPagosMX();
+}
+
+// ── TRM ───────────────────────────────────────────────────
+function renderTRM() {
+  const trm = DB.trm;
+  document.getElementById('trmDisplay').textContent = trm.value ? fmt(trm.value) : "—";
+  document.getElementById('trmDate').textContent = trm.date ? trm.date.slice(5).replace('-','/') : "";
+}
+function openTrmModal() {
+  document.getElementById('trmInput').value = DB.trm.value || "";
+  document.getElementById('trmDateInput').value = DB.trm.date || today();
+  document.getElementById('trmCurrentDisplay').textContent = DB.trm.value ? "$" + fmt(DB.trm.value) + " COP" : "No configurada";
+  document.getElementById('trmCurrentDate').textContent = DB.trm.date ? "Actualizada: " + DB.trm.date : "";
+  document.getElementById('trmOverlay').classList.add('open');
+}
+function closeTrmModal() { document.getElementById('trmOverlay').classList.remove('open'); }
+function saveTrm() {
+  const v = parseFloat(document.getElementById('trmInput').value);
+  if (!v || v < 100) return alert("Ingresa un valor de TRM válido");
+  DB.trm = { value: v, date: document.getElementById('trmDateInput').value || today() };
+  saveCloud(); renderTRM(); closeTrmModal(); renderDashboard();
+}
+
+// ── Dashboard ─────────────────────────────────────────────
+function renderDashboard() {
+  const now = new Date();
+  const mo = now.getMonth() + 1, yr = now.getFullYear();
+  const monthCF = DB.cashflow.filter(e => { const d = new Date(e.date); return d.getMonth()+1===mo && d.getFullYear()===yr; });
+  const inCOP = monthCF.filter(e=>e.type==='income'&&e.currency==='COP').reduce((s,e)=>s+Number(e.amount||0),0);
+  const exCOP = monthCF.filter(e=>e.type==='expense'&&e.currency==='COP').reduce((s,e)=>s+Number(e.amount||0),0);
+  const inUSD = monthCF.filter(e=>e.type==='income'&&e.currency==='USD').reduce((s,e)=>s+Number(e.amount||0),0);
+  const exUSD = monthCF.filter(e=>e.type==='expense'&&e.currency==='USD').reduce((s,e)=>s+Number(e.amount||0),0);
+  const netCOP = inCOP - exCOP, netUSD = inUSD - exUSD;
+
+  document.getElementById('ds-cf-cop').textContent = fmtCOP(netCOP);
+  document.getElementById('ds-cf-cop').className = 'stat-val ' + (netCOP >= 0 ? 'green' : 'red');
+  document.getElementById('ds-cf-cop-sub').textContent = `Ing ${fmtCOP(inCOP)} · Egr ${fmtCOP(exCOP)}`;
+  document.getElementById('ds-cf-usd').textContent = fmtUSD(netUSD);
+  document.getElementById('ds-cf-usd').className = 'stat-val ' + (netUSD >= 0 ? 'green' : 'red');
+  document.getElementById('ds-cf-usd-sub').textContent = `Ing ${fmtUSD(inUSD)} · Egr ${fmtUSD(exUSD)}`;
+
+  const pendCO = DB.pagosCO.filter(p=>p.status==='pendiente');
+  const pendMX = DB.pagosMX.filter(p=>p.status==='pendiente');
+  document.getElementById('ds-pend-co').textContent = pendCO.length;
+  document.getElementById('ds-pend-co-sub').textContent = pendCO.reduce((s,p)=>s+Number(p.amount||0),0) > 0 ? fmtCOP(pendCO.filter(p=>p.currency==='COP').reduce((s,p)=>s+Number(p.amount||0),0)) : "";
+  document.getElementById('ds-pend-mx').textContent = pendMX.length;
+  document.getElementById('ds-pend-mx-sub').textContent = "";
+  document.getElementById('ds-recon').textContent = DB.reconciliation.filter(r=>r.status==='pending').length;
+
+  // Recent activity
+  const all = [
+    ...DB.cashflow.map(e=>({...e,source:'cashflow'})),
+    ...DB.pagosCO.map(e=>({...e,source:'co'})),
+    ...DB.pagosMX.map(e=>({...e,source:'mx'})),
+    ...DB.reconciliation.map(e=>({...e,source:'recon'}))
+  ].sort((a,b) => b.date > a.date ? 1 : -1).slice(0,8);
+
+  const tbody = document.getElementById('recentActivity');
+  if (!all.length) { tbody.innerHTML = '<tr><td colspan="6" class="tbl-empty">Sin actividad registrada</td></tr>'; return; }
+  tbody.innerHTML = all.map(e => {
+    let tipo='', desc='', cur='', amt='', estado='';
+    if (e.source==='cashflow') { tipo=`<span class="badge ${e.type}">${e.type==='income'?'Ingreso':'Egreso'}</span>`; desc=esc(e.description||e.category||''); cur=`<span class="badge ${e.currency}">${e.currency}</span>`; amt=fmtAmt(e.amount,e.currency); estado=''; }
+    if (e.source==='co'||e.source==='mx') { tipo=e.source==='co'?'<span class="badge aprobado">Pago CO</span>':'<span class="badge pendiente">Pago MX</span>'; desc=esc(e.client||'')+(e.concepto?` — ${esc(e.concepto)}`:''); cur=`<span class="badge ${e.currency}">${e.currency}</span>`; amt=fmtAmt(e.amount,e.currency); estado=`<span class="badge ${e.status}">${e.status}</span>`; }
+    if (e.source==='recon') { tipo='<span class="badge" style="background:var(--gray-bg);color:var(--gray)">Banco</span>'; desc=esc(e.description||e.bank||''); cur=`<span class="badge ${e.currency}">${e.currency}</span>`; amt=fmtAmt(e.amount,e.currency); estado=`<span class="badge ${e.status}">${e.status==='matched'?'Conciliado':e.status==='discrepancy'?'Discrepancia':'Pendiente'}</span>`; }
+    return `<tr><td>${e.date||''}</td><td>${tipo}</td><td>${desc}</td><td>${cur}</td><td style="text-align:right">${amt}</td><td>${estado}</td></tr>`;
+  }).join('');
+}
+
+// ── Cash Flow ─────────────────────────────────────────────
+function renderCashflow() {
+  const mo = parseInt(document.getElementById('cfMonth').value);
+  const yr = parseInt(document.getElementById('cfYear').value);
+  const cur = document.getElementById('cfCurrency').value;
+  const type = document.getElementById('cfFilterType').value;
+  const cat = document.getElementById('cfFilterCat').value;
+
+  let entries = DB.cashflow.filter(e => {
+    const d = new Date(e.date);
+    return d.getMonth()+1===mo && d.getFullYear()===yr;
+  });
+  if (cur !== 'all') entries = entries.filter(e=>e.currency===cur);
+  if (type) entries = entries.filter(e=>e.type===type);
+  if (cat) entries = entries.filter(e=>e.category===cat);
+  entries = entries.sort((a,b) => b.date > a.date ? 1 : -1);
+
+  // Summaries per selected currency
+  const allMonth = DB.cashflow.filter(e => { const d=new Date(e.date); return d.getMonth()+1===mo && d.getFullYear()===yr; });
+  const sumIn  = (c) => allMonth.filter(e=>e.type==='income'&&e.currency===c).reduce((s,e)=>s+Number(e.amount||0),0);
+  const sumOut = (c) => allMonth.filter(e=>e.type==='expense'&&e.currency===c).reduce((s,e)=>s+Number(e.amount||0),0);
+  const useCur = cur==='all' ? 'COP' : cur;
+  const ing = sumIn(useCur), egr = sumOut(useCur), neto = ing - egr;
+  document.getElementById('cf-ingresos').textContent = fmtAmt(ing, useCur);
+  document.getElementById('cf-egresos').textContent = fmtAmt(egr, useCur);
+  const netoEl = document.getElementById('cf-neto');
+  netoEl.textContent = fmtAmt(neto, useCur);
+  netoEl.className = 'cf-box-val ' + (neto >= 0 ? 'pos' : 'neg');
+  if (DB.trm.value && useCur === 'COP') {
+    document.getElementById('cf-usd-equiv').textContent = fmtUSD(neto / DB.trm.value);
+  } else if (useCur === 'USD') {
+    document.getElementById('cf-usd-equiv').textContent = DB.trm.value ? fmtCOP(neto * DB.trm.value) : "—";
+  } else {
+    document.getElementById('cf-usd-equiv').textContent = "—";
+  }
+
+  const tbody = document.getElementById('cfBody');
+  if (!entries.length) { tbody.innerHTML = '<tr><td colspan="8" class="tbl-empty">Sin movimientos para este período</td></tr>'; return; }
+  tbody.innerHTML = entries.map(e => `
+    <tr>
+      <td>${e.date||''}</td>
+      <td><span class="badge ${e.type}">${e.type==='income'?'Ingreso':'Egreso'}</span></td>
+      <td>${esc(e.category||'')}</td>
+      <td>${esc(e.description||'')}</td>
+      <td>${esc(e.account||'')}</td>
+      <td><span class="badge ${e.currency}">${e.currency}</span></td>
+      <td style="text-align:right;font-weight:${e.type==='income'?'400':'300'};color:${e.type==='income'?'var(--green)':'var(--red)'}">${fmtAmt(e.amount,e.currency)}</td>
+      <td><button class="row-btn" onclick="editCfEntry('${e.id}')">✎</button> <button class="row-btn del" onclick="deleteCfEntry('${e.id}')">✕</button></td>
+    </tr>`).join('');
+}
+
+function openCfModal(id) {
+  document.getElementById('cfModalTitle').textContent = id ? 'Editar Movimiento' : 'Agregar Movimiento';
+  document.getElementById('cfEditId').value = id || '';
+  if (id) {
+    const e = DB.cashflow.find(x=>x.id===id);
+    if (!e) return;
+    document.getElementById('cfDate').value = e.date||'';
+    document.getElementById('cfType').value = e.type||'income';
+    document.getElementById('cfCurrencyInput').value = e.currency||'COP';
+    document.getElementById('cfAmount').value = e.amount||'';
+    document.getElementById('cfCategory').value = e.category||'otro';
+    document.getElementById('cfAccount').value = e.account||'';
+    document.getElementById('cfDesc').value = e.description||'';
+  } else {
+    document.getElementById('cfDate').value = today();
+    document.getElementById('cfType').value = 'income';
+    document.getElementById('cfCurrencyInput').value = 'COP';
+    document.getElementById('cfAmount').value = '';
+    document.getElementById('cfCategory').value = 'ventas';
+    document.getElementById('cfAccount').value = '';
+    document.getElementById('cfDesc').value = '';
+  }
+  document.getElementById('cfOverlay').classList.add('open');
+}
+function editCfEntry(id) { openCfModal(id); }
+function closeCfModal() { document.getElementById('cfOverlay').classList.remove('open'); }
+function saveCfEntry() {
+  const id = document.getElementById('cfEditId').value;
+  const entry = {
+    id: id || uid(),
+    date: document.getElementById('cfDate').value,
+    type: document.getElementById('cfType').value,
+    currency: document.getElementById('cfCurrencyInput').value,
+    amount: parseFloat(document.getElementById('cfAmount').value) || 0,
+    category: document.getElementById('cfCategory').value,
+    account: document.getElementById('cfAccount').value,
+    description: document.getElementById('cfDesc').value,
+  };
+  if (!entry.date || !entry.amount) return alert("Fecha y monto son obligatorios");
+  if (id) { const idx = DB.cashflow.findIndex(x=>x.id===id); if(idx>=0) DB.cashflow[idx]=entry; }
+  else DB.cashflow.push(entry);
+  saveCloud(); closeCfModal(); renderCashflow(); renderDashboard();
+}
+function deleteCfEntry(id) {
+  if (!confirm("¿Eliminar este movimiento?")) return;
+  DB.cashflow = DB.cashflow.filter(x=>x.id!==id);
+  saveCloud(); renderCashflow(); renderDashboard();
+}
+
+// ── Reconciliación ────────────────────────────────────────
+function renderRecon() {
+  let entries = [...DB.reconciliation];
+  const bank = document.getElementById('reconFilterBank').value;
+  const status = document.getElementById('reconFilterStatus').value;
+  const q = document.getElementById('reconSearch').value.toLowerCase();
+  if (bank) entries = entries.filter(e=>e.bank===bank);
+  if (status) entries = entries.filter(e=>e.status===status);
+  if (q) entries = entries.filter(e=>(e.description||'').toLowerCase().includes(q)||(e.reference||'').toLowerCase().includes(q));
+  entries = entries.sort((a,b) => b.date > a.date ? 1 : -1);
+
+  document.getElementById('recon-matched').textContent = DB.reconciliation.filter(r=>r.status==='matched').length;
+  document.getElementById('recon-pending').textContent = DB.reconciliation.filter(r=>r.status==='pending').length;
+  document.getElementById('recon-disc').textContent = DB.reconciliation.filter(r=>r.status==='discrepancy').length;
+  document.getElementById('recon-total').textContent = DB.reconciliation.length;
+
+  const tbody = document.getElementById('reconBody');
+  if (!entries.length) { tbody.innerHTML = '<tr><td colspan="8" class="tbl-empty">Sin movimientos</td></tr>'; return; }
+  const statusLabel = { matched:'Conciliado', pending:'Pendiente', discrepancy:'Discrepancia' };
+  tbody.innerHTML = entries.map(e => `
+    <tr>
+      <td>${e.date||''}</td>
+      <td>${esc(e.bank||'')}</td>
+      <td>${esc(e.description||'')}${e.reference?`<br><span style="font-size:10px;color:var(--ink3)">${esc(e.reference)}</span>`:''}</td>
+      <td><span class="badge ${e.currency}">${e.currency}</span></td>
+      <td style="text-align:right">${fmtAmt(e.amount,e.currency)}</td>
+      <td><span class="badge ${e.status}">${statusLabel[e.status]||e.status}</span></td>
+      <td style="font-size:11px;color:var(--ink3)">${esc(e.account||'')}</td>
+      <td><button class="row-btn" onclick="editReconEntry('${e.id}')">✎</button> <button class="row-btn del" onclick="deleteReconEntry('${e.id}')">✕</button></td>
+    </tr>`).join('');
+}
+
+function openReconModal(id) {
+  document.getElementById('reconModalTitle').textContent = id ? 'Editar Movimiento' : 'Agregar Movimiento Bancario';
+  document.getElementById('reconEditId').value = id || '';
+  if (id) {
+    const e = DB.reconciliation.find(x=>x.id===id);
+    if (!e) return;
+    document.getElementById('reconDate').value = e.date||'';
+    document.getElementById('reconBank').value = e.bank||'Bancolombia';
+    document.getElementById('reconCurrency').value = e.currency||'COP';
+    document.getElementById('reconAmount').value = e.amount||'';
+    document.getElementById('reconDesc').value = e.description||'';
+    document.getElementById('reconRef').value = e.reference||'';
+    document.getElementById('reconStatus').value = e.status||'pending';
+    document.getElementById('reconAccount').value = e.account||'';
+  } else {
+    document.getElementById('reconDate').value = today();
+    document.getElementById('reconBank').value = 'Bancolombia';
+    document.getElementById('reconCurrency').value = 'COP';
+    document.getElementById('reconAmount').value = '';
+    document.getElementById('reconDesc').value = '';
+    document.getElementById('reconRef').value = '';
+    document.getElementById('reconStatus').value = 'pending';
+    document.getElementById('reconAccount').value = '';
+  }
+  document.getElementById('reconOverlay').classList.add('open');
+}
+function editReconEntry(id) { openReconModal(id); }
+function closeReconModal() { document.getElementById('reconOverlay').classList.remove('open'); }
+function saveReconEntry() {
+  const id = document.getElementById('reconEditId').value;
+  const entry = {
+    id: id || uid(),
+    date: document.getElementById('reconDate').value,
+    bank: document.getElementById('reconBank').value,
+    currency: document.getElementById('reconCurrency').value,
+    amount: parseFloat(document.getElementById('reconAmount').value) || 0,
+    description: document.getElementById('reconDesc').value,
+    reference: document.getElementById('reconRef').value,
+    status: document.getElementById('reconStatus').value,
+    account: document.getElementById('reconAccount').value,
+  };
+  if (!entry.date || !entry.amount) return alert("Fecha y monto son obligatorios");
+  if (id) { const idx = DB.reconciliation.findIndex(x=>x.id===id); if(idx>=0) DB.reconciliation[idx]=entry; }
+  else DB.reconciliation.push(entry);
+  saveCloud(); closeReconModal(); renderRecon(); renderDashboard();
+}
+function deleteReconEntry(id) {
+  if (!confirm("¿Eliminar este movimiento?")) return;
+  DB.reconciliation = DB.reconciliation.filter(x=>x.id!==id);
+  saveCloud(); renderRecon(); renderDashboard();
+}
+
+// ── Pagos CO/MX ───────────────────────────────────────────
+function renderPagosTable(arr, tbodyId, searchId, filterStatusId, statPrefix) {
+  let entries = [...arr];
+  const q = document.getElementById(searchId).value.toLowerCase();
+  const st = document.getElementById(filterStatusId).value;
+  if (q) entries = entries.filter(e=>(e.client||'').toLowerCase().includes(q)||(e.concepto||'').toLowerCase().includes(q));
+  if (st) entries = entries.filter(e=>e.status===st);
+  entries = entries.sort((a,b)=>b.date>a.date?1:-1);
+
+  ['pendiente','aprobado','pagado'].forEach(s => {
+    const subset = arr.filter(p=>p.status===s);
+    document.getElementById(`${statPrefix}-${s==='pendiente'?'pend':s==='aprobado'?'aprob':'pagado'}-cnt`).textContent = subset.length;
+    const amtCOP = subset.filter(p=>p.currency==='COP').reduce((s,p)=>s+Number(p.amount||0),0);
+    document.getElementById(`${statPrefix}-${s==='pendiente'?'pend':s==='aprobado'?'aprob':'pagado'}-amt`).textContent = amtCOP > 0 ? fmtCOP(amtCOP) : '';
+  });
+
+  const tbody = document.getElementById(tbodyId);
+  if (!entries.length) { tbody.innerHTML = '<tr><td colspan="9" class="tbl-empty">Sin solicitudes</td></tr>'; return; }
+  tbody.innerHTML = entries.map(e => `
+    <tr>
+      <td>${e.date||''}</td>
+      <td>${esc(e.client||'')}</td>
+      <td>${esc(e.concepto||'')}</td>
+      <td><span class="badge ${e.currency}">${e.currency}</span></td>
+      <td style="text-align:right">${fmtAmt(e.amount,e.currency)}</td>
+      <td>${esc(e.method||'')}</td>
+      <td><span class="badge ${e.status}">${e.status}</span></td>
+      <td style="font-size:11px;color:var(--ink3)">${esc(e.notas||'')}</td>
+      <td><button class="row-btn" onclick="editPago('${e.id}','${statPrefix.toUpperCase()}')">✎</button> <button class="row-btn del" onclick="deletePago('${e.id}','${statPrefix.toUpperCase()}')">✕</button></td>
+    </tr>`).join('');
+}
+function renderPagosCO() { renderPagosTable(DB.pagosCO,'coBody','coSearch','coFilterStatus','co'); }
+function renderPagosMX() { renderPagosTable(DB.pagosMX,'mxBody','mxSearch','mxFilterStatus','mx'); }
+
+function openPagoModal(country, id) {
+  document.getElementById('pagoModalTitle').textContent = (id ? 'Editar' : 'Nueva') + ` Solicitud ${country}`;
+  document.getElementById('pagoEditId').value = id || '';
+  document.getElementById('pagoCountry').value = country;
+  const arr = country === 'CO' ? DB.pagosCO : DB.pagosMX;
+  if (id) {
+    const e = arr.find(x=>x.id===id);
+    if (!e) return;
+    document.getElementById('pagoDate').value = e.date||'';
+    document.getElementById('pagoClient').value = e.client||'';
+    document.getElementById('pagoConcepto').value = e.concepto||'';
+    document.getElementById('pagoCurrency').value = e.currency||'COP';
+    document.getElementById('pagoAmount').value = e.amount||'';
+    document.getElementById('pagoMethod').value = e.method||'Transferencia';
+    document.getElementById('pagoStatus').value = e.status||'pendiente';
+    document.getElementById('pagoNotas').value = e.notas||'';
+  } else {
+    document.getElementById('pagoDate').value = today();
+    document.getElementById('pagoClient').value = '';
+    document.getElementById('pagoConcepto').value = '';
+    document.getElementById('pagoCurrency').value = country === 'MX' ? 'MXN' : 'COP';
+    document.getElementById('pagoAmount').value = '';
+    document.getElementById('pagoMethod').value = country === 'MX' ? 'SPEI' : 'Transferencia';
+    document.getElementById('pagoStatus').value = 'pendiente';
+    document.getElementById('pagoNotas').value = '';
+  }
+  document.getElementById('pagoOverlay').classList.add('open');
+}
+function editPago(id, country) { openPagoModal(country, id); }
+function closePagoModal() { document.getElementById('pagoOverlay').classList.remove('open'); }
+function savePago() {
+  const id = document.getElementById('pagoEditId').value;
+  const country = document.getElementById('pagoCountry').value;
+  const entry = {
+    id: id || uid(),
+    date: document.getElementById('pagoDate').value,
+    client: document.getElementById('pagoClient').value,
+    concepto: document.getElementById('pagoConcepto').value,
+    currency: document.getElementById('pagoCurrency').value,
+    amount: parseFloat(document.getElementById('pagoAmount').value) || 0,
+    method: document.getElementById('pagoMethod').value,
+    status: document.getElementById('pagoStatus').value,
+    notas: document.getElementById('pagoNotas').value,
+  };
+  if (!entry.date || !entry.client) return alert("Fecha y cliente son obligatorios");
+  const arr = country === 'CO' ? DB.pagosCO : DB.pagosMX;
+  if (id) { const idx = arr.findIndex(x=>x.id===id); if(idx>=0) arr[idx]=entry; }
+  else arr.push(entry);
+  saveCloud(); closePagoModal();
+  if (country==='CO') renderPagosCO(); else renderPagosMX();
+  renderDashboard();
+}
+function deletePago(id, country) {
+  if (!confirm("¿Eliminar esta solicitud?")) return;
+  if (country==='CO') DB.pagosCO = DB.pagosCO.filter(x=>x.id!==id);
+  else DB.pagosMX = DB.pagosMX.filter(x=>x.id!==id);
+  saveCloud();
+  if (country==='CO') renderPagosCO(); else renderPagosMX();
+  renderDashboard();
+}
+
+// ── Templates / Exports ───────────────────────────────────
+function csvDownload(filename, rows) {
+  const csv = rows.map(r => r.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob(["﻿" + csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+}
+
+function exportPayana() {
+  const approved = [...DB.pagosCO, ...DB.pagosMX].filter(p=>p.status==='aprobado');
+  const rows = [['Fecha','Beneficiario','NIT/CC','Banco','Cuenta','Monto','Moneda','Concepto']];
+  approved.forEach(p => rows.push([p.date||'',p.client||'','','','',p.amount||0,p.currency||'COP',p.concepto||'']));
+  csvDownload(`payana_${today()}.csv`, rows);
+}
+
+function exportQBEstimates() {
+  const rows = [['Customer','Date','EstimateNo','Item','Description','Qty','Rate','Amount']];
+  [...DB.pagosCO,...DB.pagosMX].filter(p=>p.status!=='rechazado').forEach(p => {
+    rows.push([p.client||'',p.date||'','',p.concepto||'',p.notas||'',1,p.amount||0,p.amount||0]);
+  });
+  csvDownload(`qb_estimates_${today()}.csv`, rows);
+}
+
+function exportQBBills() {
+  const expenses = DB.cashflow.filter(e=>e.type==='expense');
+  const rows = [['Vendor','Date','BillNo','Account','Description','Amount','Currency']];
+  expenses.forEach(e => rows.push([e.account||'',e.date||'','',e.category||'',e.description||'',e.amount||0,e.currency||'COP']));
+  csvDownload(`qb_bills_${today()}.csv`, rows);
+}
+
+function exportRecon() {
+  const rows = [['Fecha','Banco','Descripcion','Referencia','Monto','Moneda','Estado','CuentaContable']];
+  [...DB.reconciliation].sort((a,b)=>b.date>a.date?1:-1).forEach(r => {
+    rows.push([r.date||'',r.bank||'',r.description||'',r.reference||'',r.amount||0,r.currency||'COP',r.status||'',r.account||'']);
+  });
+  csvDownload(`reconciliacion_${today()}.csv`, rows);
+}
+
+function exportCashflow() {
+  const mo = parseInt(document.getElementById('cfMonth').value);
+  const yr = parseInt(document.getElementById('cfYear').value);
+  const entries = DB.cashflow.filter(e => { const d=new Date(e.date); return d.getMonth()+1===mo && d.getFullYear()===yr; });
+  const rows = [['Fecha','Tipo','Categoria','Descripcion','Cuenta','Moneda','Monto']];
+  entries.sort((a,b)=>b.date>a.date?1:-1).forEach(e => {
+    rows.push([e.date||'',e.type||'',e.category||'',e.description||'',e.account||'',e.currency||'COP',e.amount||0]);
+  });
+  csvDownload(`cashflow_${yr}_${String(mo).padStart(2,'0')}.csv`, rows);
+}
+
+// ── Init ──────────────────────────────────────────────────
+function renderAll() {
+  renderTRM();
+  renderDashboard();
+  const now = new Date();
+  document.getElementById('cfMonth').value = now.getMonth() + 1;
+  document.getElementById('cfYear').value = now.getFullYear();
+}
+
+(async () => {
+  document.getElementById('syncInfo').textContent = "Cargando…";
+  await loadCloud();
+  renderAll();
+  document.getElementById('syncInfo').textContent = "Listo";
+})();
+</script>
+</body>
+</html>
