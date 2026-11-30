@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { t } from "./i18n";
 import ttLogoPng from "./assets/logo.png";
 import { AvailabilityManager } from "./BookingPage";
 import { DRINK_CATEGORIES as DRINK_CATEGORIES_DEFAULT, GROCERY_CATEGORIES as GROCERY_CATEGORIES_DEFAULT, applyMenuOverrides } from "./menuData";
@@ -167,7 +168,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
   // ── build ordered day map ───────────────────────────────────
   const rawMap = new Map();
   cart.forEach((item, idx) => {
-    const key = cl(item.dayLabel || item.day || (lang === "es" ? "Itinerario" : "Itinerary"));
+    const key = cl(item.dayLabel || item.day || t("itinerary", lang));
     if (!rawMap.has(key)) rawMap.set(key, []);
     const svc = matchSvc(item);
     rawMap.get(key).push({
@@ -274,7 +275,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
     const subtitleCity = cityFullName(kickoff.city || "").split(",")[0].trim();
     const subtitleLabel = subtitleCity
       ? `${se(subtitleCity)} \xB0 Concierge Itinerary`
-      : lang === "es" ? "Itinerario de Concierge" : "Concierge Itinerary";
+      : t("itinerary_title", lang);
     doc.setFontSize(13); doc.setFont("helvetica","normal"); doc.setTextColor(80,80,80);
     dt(subtitleLabel, ML, y + 10); y += 28;
   }
@@ -308,33 +309,33 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
   const city2Name = cityFullName(city2Code);
 
   // Info rows — each: { label, val, url?, sub? }
-  const guestsVal = (() => { const raw = cl(kickoff.groupSize||""); if (!raw) return ""; if (/[a-zA-Z\(\)]/.test(raw)) return raw; const n = parseInt(raw)||0; if (!n) return raw; return lang === "es" ? `${n} ${n===1?"persona":"personas"}` : `${n} ${n===1?"person":"people"}`; })();
+  const guestsVal = (() => { const raw = cl(kickoff.groupSize||""); if (!raw) return ""; if (/[a-zA-Z\(\)]/.test(raw)) return raw; const n = parseInt(raw)||0; if (!n) return raw; return `${n} ${n===1 ? t("person_singular",lang) : t("person_plural",lang)}`; })();
   const infoRows = [
     // Destination
-    { label: lang === "es" ? "Destino" : "Destination", val: cityFullName(kickoff.city) || "" },
-    { label: lang === "es" ? "Huéspedes" : "Guests",    val: guestsVal },
+    { label: t("field_destination", lang), val: cityFullName(kickoff.city) || "" },
+    { label: t("field_guests", lang),      val: guestsVal },
     // City 1 dates
-    ...(is2Cities ? [{ label: (lang === "es" ? "Llegada" : "Arrival") + ` — ${city1Name}`,   val: fmtDate(kickoff.arrivalDate) }] :
-                   [{ label: lang === "es" ? "Llegada"  : "Arrival",                           val: fmtDate(kickoff.arrivalDate) }]),
-    ...(is2Cities ? [{ label: (lang === "es" ? "Salida"  : "Departure") + ` — ${city1Name}`, val: fmtDate(kickoff.departureDate) }] :
-                   [{ label: lang === "es" ? "Salida"   : "Departure",                         val: fmtDate(kickoff.departureDate) }]),
+    ...(is2Cities ? [{ label: t("field_arrival",lang) + ` — ${city1Name}`,   val: fmtDate(kickoff.arrivalDate) }] :
+                   [{ label: t("field_arrival",lang),                          val: fmtDate(kickoff.arrivalDate) }]),
+    ...(is2Cities ? [{ label: t("field_departure",lang) + ` — ${city1Name}`, val: fmtDate(kickoff.departureDate) }] :
+                   [{ label: t("field_departure",lang),                        val: fmtDate(kickoff.departureDate) }]),
     // City 1 accommodation
-    { label: lang === "es" ? (is2Cities ? `Alojamiento — ${city1Name}` : "Alojamiento") : (is2Cities ? `Accommodation — ${city1Name}` : "Accommodation"),
+    { label: is2Cities ? `${t("field_accommodation",lang)} — ${city1Name}` : t("field_accommodation",lang),
       val: cl(kickoff.accommodationName || ""), sub: cl(kickoff.barrio || "") },
-    { label: lang === "es" ? "Dirección" : "Address", val: cl(kickoff.accommodationAddr || ""), url: accomUrl || null },
+    { label: t("field_address",lang), val: cl(kickoff.accommodationAddr || ""), url: accomUrl || null },
     // City 2 dates & accommodation (only for 2-city trips)
     ...(is2Cities && kickoff.arrivalDate2 ? [
-      { label: (lang === "es" ? "Llegada"  : "Arrival")   + ` — ${city2Name}`, val: fmtDate(kickoff.arrivalDate2) },
-      { label: (lang === "es" ? "Salida"   : "Departure") + ` — ${city2Name}`, val: fmtDate(kickoff.departureDate2) },
-      { label: lang === "es" ? `Alojamiento — ${city2Name}` : `Accommodation — ${city2Name}`,
+      { label: t("field_arrival",lang)   + ` — ${city2Name}`, val: fmtDate(kickoff.arrivalDate2) },
+      { label: t("field_departure",lang) + ` — ${city2Name}`, val: fmtDate(kickoff.departureDate2) },
+      { label: `${t("field_accommodation",lang)} — ${city2Name}`,
         val: cl(kickoff.accommodationName2 || ""), sub: cl(kickoff.barrio2 || "") },
-      ...(kickoff.accommodationAddr2 ? [{ label: lang === "es" ? `Dirección — ${city2Name}` : `Address — ${city2Name}`,
+      ...(kickoff.accommodationAddr2 ? [{ label: `${t("field_address",lang)} — ${city2Name}`,
         val: cl(kickoff.accommodationAddr2 || ""), url: cl(kickoff.accommodationUrl2 || "") || null }] : []),
     ] : []),
     // Concierge
-    { label: "Concierge",                                       val: cl(kickoff.assignedConciergeName || kickoff.assignedConcierge || ""), sub: cl(kickoff.conciergeTitle || "") },
-    { label: "WhatsApp Concierge",                              val: conciergePhone, url: waUrl },
-    { label: lang === "es" ? "Tu WhatsApp" : "Your WhatsApp",  val: cl(kickoff.guestContact || "") },
+    { label: "Concierge",                       val: cl(kickoff.assignedConciergeName || kickoff.assignedConcierge || ""), sub: cl(kickoff.conciergeTitle || "") },
+    { label: "WhatsApp Concierge",              val: conciergePhone, url: waUrl },
+    { label: t("field_whatsapp",lang),          val: cl(kickoff.guestContact || "") },
   ].filter(r => r.val);
 
   infoRows.forEach(({ label, val, url, sub }) => {
@@ -380,7 +381,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
     y += 12;
     doc.setDrawColor(230,230,230); doc.line(ML, y, MR, y); y += 16;
     doc.setFontSize(7.5); doc.setFont("helvetica","bold"); doc.setTextColor(90,90,90);
-    dt(lang === "es" ? "NOTAS DE TU CONCIERGE" : "FROM YOUR CONCIERGE", ML, y); y += 14;
+    dt(t("concierge_notes", lang), ML, y); y += 14;
 
     const rawLines = cl(kickoff.conciergeSummary).split("\n");
     rawLines.forEach(raw => {
@@ -421,7 +422,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
   // Check-in Form — shown first if set
   if (checkInUrl) {
     doc.setFontSize(10); doc.setFont("helvetica","bold"); doc.setTextColor(30,30,30);
-    dt(lang === "es" ? "Formulario de Pre Check-in" : "Pre Check-in Form", ML, y); y += 13;
+    dt(t("pre_checkin_form", lang), ML, y); y += 13;
     doc.setFontSize(9); doc.setFont("helvetica","normal"); doc.setTextColor(70,70,70);
     dt(lang === "es"
       ? "Completa tu formulario de pre-llegada antes de tu viaje."
@@ -435,7 +436,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
   const drinksUrl     = `${BASE}/d/${kid}`;
   const drinksDisplay = `twotravelvip.com/d/${kid}`;
   doc.setFontSize(8); doc.setFont("helvetica","bold"); doc.setTextColor(40,40,40);
-  dt(lang === "es" ? "Pedido de Bebidas" : "Drink Order", ML, y); y += 11;
+  dt(t("drink_order", lang), ML, y); y += 11;
   doc.setFontSize(7.5); doc.setFont("helvetica","normal"); doc.setTextColor(80,80,80);
   dt(lang === "es"
     ? "Selecciona y presupuesta tus bebidas para la casa y el bote."
@@ -447,7 +448,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
   const grocUrl     = `${BASE}/g/${kid}`;
   const grocDisplay = `twotravelvip.com/g/${kid}`;
   doc.setFontSize(8); doc.setFont("helvetica","bold"); doc.setTextColor(40,40,40);
-  dt(lang === "es" ? "Pedido de Mercado" : "Groceries Order", ML, y); y += 11;
+  dt(t("groceries_order", lang), ML, y); y += 11;
   doc.setFontSize(7.5); doc.setFont("helvetica","normal"); doc.setTextColor(80,80,80);
   dt(lang === "es"
     ? "Personaliza tu lista de mercado con snacks y esenciales."
@@ -464,7 +465,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
     const bfUrl     = `${BASE}/b/${kid}`;
     const bfDisplay = `twotravelvip.com/b/${kid}`;
     doc.setFontSize(8); doc.setFont("helvetica","bold"); doc.setTextColor(40,40,40);
-    dt(lang === "es" ? "Pedido de Desayuno" : "Breakfast Order", ML, y); y += 11;
+    dt(t("breakfast_order", lang), ML, y); y += 11;
     doc.setFontSize(7.5); doc.setFont("helvetica","normal"); doc.setTextColor(80,80,80);
     dt(lang === "es"
       ? "Elige tu menú de desayuno para toda la estadía."
@@ -476,7 +477,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
   // Welcome guide
   y += 4;
   doc.setFontSize(8); doc.setFont("helvetica","bold"); doc.setTextColor(40,40,40);
-  dt(lang === "es" ? "Guia de Bienvenida Two Travel:" : "Two Travel Welcome Guide:", ML, y); y += 11;
+  dt(t("welcome_guide", lang), ML, y); y += 11;
   doc.setFont("helvetica","normal"); doc.setTextColor(30,100,200);
   dtLink("Two Travel Welcome Guide", ML, y, "https://drive.google.com/file/d/1-FMeJcmJUVz-9ULTXt6-7eIi_lGa0Y2X/view?usp=sharing");
   y += 18;
@@ -5921,7 +5922,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
       }
       return {
         key: `${String(item.dayLabel||item.day||"").trim()}__${i}`,
-        dayLabel: String(item.dayLabel || item.day || (kickoff?.lang === "es" ? "Itinerario" : "Itinerary")).trim() || "Itinerario",
+        dayLabel: String(item.dayLabel || item.day || t("itinerary", kickoff?.lang || "en")).trim() || t("itinerary", kickoff?.lang || "en"),
         name,
         priceUsd,
         pax: Number(item.pax || 1),
@@ -6493,7 +6494,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
         {pdfPreviewUrl && (
           <div className="flex-1 h-full flex flex-col border-r border-neutral-200 bg-neutral-50">
             <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-200 shrink-0 bg-white">
-              <span className="text-sm font-semibold text-neutral-800">👁 Vista del cliente</span>
+              <span className="text-sm font-semibold text-neutral-800">👁 {t("client_view", lang)}</span>
               <button type="button" onClick={() => { if (pdfPreviewUrl?.startsWith("blob:")) URL.revokeObjectURL(pdfPreviewUrl); setPdfPreviewUrl(null); }}
                 className="text-neutral-400 hover:text-neutral-700 text-lg leading-none px-2">✕</button>
             </div>
@@ -6505,7 +6506,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
         <div className={`flex flex-col min-h-0 ${pdfPreviewUrl ? "w-[600px] shrink-0 h-full" : "flex-1"}`}>
         <div className="px-5 py-4 border-b flex items-center justify-between">
           <div>
-            <p className="text-[11px] text-neutral-500">Editar itinerario</p>
+            <p className="text-[11px] text-neutral-500">{t("edit_itinerary", lang)}</p>
             <p className="text-sm font-semibold text-neutral-900">
               {kickoff.tripName || kickoff.guestName || kickoff.id}
             </p>
@@ -6522,29 +6523,29 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
 
         <div className="flex-1 overflow-auto p-5 space-y-4">
 
-          <DrawerSection title="👤 Datos del cliente" defaultOpen={true}>
+          <DrawerSection title={t("section_client", lang)} defaultOpen={true}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] text-neutral-500">Huésped</label>
+              <label className="text-[11px] text-neutral-500">{t("field_guest", lang)}</label>
               <input
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
                 className="mt-1 w-full border rounded-lg px-3 py-2 text-sm"
-                placeholder="Nombre del huésped"
+                placeholder={t("ph_guest", lang)}
               />
             </div>
 
             <div>
-              <label className="text-[11px] text-neutral-500">Viaje</label>
+              <label className="text-[11px] text-neutral-500">{t("field_trip", lang)}</label>
               <input
                 value={tripName}
                 onChange={(e) => setTripName(e.target.value)}
                 className="mt-1 w-full border rounded-lg px-3 py-2 text-sm"
-                placeholder="Nombre del viaje"
+                placeholder={t("ph_trip", lang)}
               />
             </div>
             <div>
-              <label className="text-[11px] text-neutral-500">Idioma del cliente</label>
+              <label className="text-[11px] text-neutral-500">{t("field_client_lang", lang)}</label>
               <div className="mt-1 flex gap-2">
                 <button type="button"
                   onClick={() => setLang("es")}
@@ -6559,7 +6560,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
               </div>
             </div>
             <div>
-              <label className="text-[11px] text-neutral-500">Tier de precios</label>
+              <label className="text-[11px] text-neutral-500">{t("field_price_tier", lang)}</label>
               <div className="mt-1 flex gap-2">
                 <button type="button"
                   onClick={() => setClientType(1)}
@@ -6580,22 +6581,22 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
               </div>
             </div>
             <div>
-  <label className="text-[11px] text-neutral-500">Contacto</label>
+  <label className="text-[11px] text-neutral-500">{t("field_contact", lang)}</label>
   <input
     value={guestContact}
     onChange={(e) => setGuestContact(e.target.value)}
     className="mt-1 w-full border rounded-lg px-3 py-2 text-sm"
-    placeholder="WhatsApp o email"
+    placeholder={t("ph_contact", lang)}
   />
 </div>
             <div>
-              <label className="text-[11px] text-neutral-500">Email del cliente</label>
+              <label className="text-[11px] text-neutral-500">{t("field_email", lang)}</label>
               <input
                 type="email"
                 value={guestEmailState}
                 onChange={(e) => setGuestEmailState(e.target.value)}
                 className="mt-1 w-full border rounded-lg px-3 py-2 text-sm"
-                placeholder="cliente@email.com"
+                placeholder={t("ph_email", lang)}
               />
             </div>
 
@@ -6717,14 +6718,14 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
             try { subs = JSON.parse(kickoff?.groupSubmissions || "[]"); } catch {}
             if (!subs.length) return null;
             return (
-              <DrawerSection title="🗂️ Selecciones del grupo" accent="violet">
+              <DrawerSection title={t("section_selections", lang)} accent="violet">
                 <GroupSubmissionsPanel subs={subs} />
               </DrawerSection>
             );
           })()}
 
           {/* ── Cover Info ─────────────────────────────── */}
-          <DrawerSection title="🖼️ Portada del itinerario" accent="neutral">
+          <DrawerSection title={t("section_cover", lang)} accent="neutral">
             <div className="grid grid-cols-2 gap-3">
               {/* ── FECHAS DE ESTADÍA ── */}
               <div className="col-span-2 border border-blue-200 rounded-xl px-3 py-3 space-y-2 bg-blue-50">
@@ -7105,7 +7106,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
             </div>
           </DrawerSection>
 
-          <DrawerSection title="📅 Itinerario" accent="indigo" defaultOpen={true}>
+          <DrawerSection title={t("section_itinerary", lang)} accent="indigo" defaultOpen={true}>
             <div className="-mt-1 mb-1" />
             <ItineraryCanvas
               key={canvasKey}
@@ -7136,7 +7137,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
             />
           </DrawerSection>
 
-          <DrawerSection title="✈️ Llegadas y salidas del grupo" accent="neutral">
+          <DrawerSection title={t("section_flights", lang)} accent="neutral">
             {/* Import from check-in responses */}
             {(() => {
               let ciResps = [];
@@ -7319,7 +7320,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
           </DrawerSection>
 
           {/* ── OPERACIÓN — BOTE & MUELLE ─────────────────────────────── */}
-          <DrawerSection title="⛵ Operación — Bote & Muelle" accent="neutral">
+          <DrawerSection title={t("section_operations", lang)} accent="neutral">
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
                 <label className="text-[11px] text-neutral-500 block mb-1">Nombre del bote <span className="text-neutral-400">(del portafolio)</span></label>
@@ -7379,7 +7380,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
           </DrawerSection>
 
           {/* ITINERARIO — canvas con edición inline por día */}
-          <DrawerSection title="📊 KPIs" accent="neutral">
+          <DrawerSection title={t("section_kpis", lang)} accent="neutral">
             <p className="text-[10px] font-semibold text-emerald-700 uppercase tracking-wider mb-2">Reseñas externas · KPI 3</p>
             <div className="space-y-3 mb-4">
               {[
@@ -7437,7 +7438,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
             </div>
           </DrawerSection>
 
-          <DrawerSection title="📝 Notas internas" accent="neutral">
+          <DrawerSection title={t("section_notes", lang)} accent="neutral">
             <textarea
               value={internalNotes}
               onChange={(e) => setInternalNotes(e.target.value)}
@@ -7446,7 +7447,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
             />
           </DrawerSection>
 
-          <DrawerSection title="🤖 Bot Asistente WA" accent="neutral">
+          <DrawerSection title={t("section_bot", lang)} accent="neutral">
             <BotAssistantSection kickoff={kickoff} />
           </DrawerSection>
 
@@ -7581,7 +7582,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
             onClick={onClose}
             className="px-4 py-2 rounded-lg border border-neutral-300 text-sm text-neutral-700 hover:bg-neutral-100"
           >
-            Cancelar
+            {t("cancel", lang)}
           </button>
           <button
             type="button"
@@ -7589,7 +7590,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
             disabled={saving}
             className={`px-4 py-2 rounded-lg text-sm text-white transition-colors ${savedOk ? "bg-green-600 hover:bg-green-700" : "bg-neutral-900 hover:bg-neutral-950"} disabled:opacity-60`}
           >
-            {saving ? "Guardando…" : savedOk ? "✓ Guardado" : "Guardar"}
+            {saving ? t("saving", lang) : savedOk ? t("saved", lang) : t("save", lang)}
           </button>
           {/* Itinerary: shareable link (PDF button removed — use the visual panel) */}
           {kickoff?.cart?.length > 0 && (() => {
@@ -7953,7 +7954,7 @@ function NewClientLinksModal({ kickoff, lang = "en", onClose }) {
 
   const ct   = kickoff.clientType || 1;
   const isEs = lang === "es";
-  const name = (kickoff.guestName || "").split(" ")[0] || (isEs ? "viajero" : "traveler");
+  const name = (kickoff.guestName || "").split(" ")[0] || t("traveler", lang);
 
   // ONE link — questionnaire flow = Welcome → Quiz → Catalog
   // If kickoff has a welcomePdfUrl we embed it so the welcome screen shows a button
@@ -7979,7 +7980,7 @@ function NewClientLinksModal({ kickoff, lang = "en", onClose }) {
         {/* Header */}
         <div className="px-5 py-4 bg-neutral-900 flex items-center justify-between">
           <div>
-            <p className="text-[11px] text-neutral-400">✓ {isEs ? "Cliente creado" : "Client created"}</p>
+            <p className="text-[11px] text-neutral-400">✓ {t("msg_client_created", lang)}</p>
             <p className="text-sm font-semibold text-white">{kickoff.guestName}</p>
           </div>
           <button type="button" onClick={onClose} className="text-neutral-400 hover:text-white">
@@ -8000,7 +8001,7 @@ function NewClientLinksModal({ kickoff, lang = "en", onClose }) {
         <div className="px-5 pb-4">
           <div className="border border-emerald-200 bg-emerald-50 rounded-2xl p-4">
             <p className="text-[10px] font-semibold text-emerald-700 uppercase tracking-wide mb-2">
-              {isEs ? "Mensaje listo para enviar" : "Ready-to-send message"}
+              {t("msg_ready_to_send", lang)}
             </p>
             <div className="bg-white rounded-xl px-3 py-3 text-[11px] text-neutral-700 whitespace-pre-wrap leading-relaxed mb-3" style={{wordBreak:"break-all"}}>
               {msg}
@@ -8014,18 +8015,18 @@ function NewClientLinksModal({ kickoff, lang = "en", onClose }) {
               </a>
               <button type="button" onClick={handleCopyMsg}
                 className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs hover:bg-neutral-50 transition-colors"
-                title={isEs ? "Copiar mensaje" : "Copy message"}>
+                title={t("copy_msg", lang)}>
                 {copiedMsg ? "✓" : "📋"}
               </button>
               <button type="button" onClick={handleCopyLink}
                 className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs hover:bg-neutral-50 transition-colors"
-                title={isEs ? "Copiar solo el link" : "Copy link only"}>
+                title={t("copy_link", lang)}>
                 {copiedLink ? "✓" : "🔗"}
               </button>
               <button type="button"
                 onClick={() => window.open(link, "_blank", "noopener,noreferrer")}
                 className="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs hover:bg-neutral-50 transition-colors"
-                title={isEs ? "Abrir link" : "Open link"}>
+                title={t("open_link", lang)}>
                 ↗
               </button>
             </div>
@@ -8036,7 +8037,7 @@ function NewClientLinksModal({ kickoff, lang = "en", onClose }) {
         <div className="px-5 pb-5">
           <button type="button" onClick={onClose}
             className="w-full px-4 py-2.5 rounded-xl border border-neutral-200 text-sm text-neutral-600 hover:bg-neutral-50 transition-colors">
-            ✓ {isEs ? "Listo" : "Done"}
+            ✓ {t("done", lang)}
           </button>
         </div>
 
@@ -8483,13 +8484,13 @@ function PresetMessages({ kickoff, lang }) {
   const meetingUrl = `${base}/book.html?c=${bookingSlug}&kickoffId=${id}&lang=${lang || kickoff.lang || "en"}`;
   const msgs = [
     ...(bookingSlug ? [{
-      key: "reunion", icon: "📅", label: isEs ? "Kick-off Call" : "Kick-off Call",
+      key: "reunion", icon: "📅", label: t("preset_kickoff", lang),
       url: meetingUrl,
       text: isEs
         ? `Hola ${first}!\n\nSoy Carolina, pero todos me llaman Caro, Senior Concierge en Two Travel. Estoy muy emocionada de empezar a planear un viaje memorable para ti y tu grupo.\n\nA continuación te comparto el link de mi calendario para que puedas elegir el día y la hora que mejor te funcione. En esta llamada vamos a revisar el itinerario de tu viaje: reservas, día de bote, actividades en la ciudad y lo que quieras discutir.\n\n¡Espero conocerte pronto!\n\n${meetingUrl}`
         : `Hi ${first}!\n\nI'm Carolina, but everyone calls me Caro, Senior Concierge at Two Travel. I'm excited to start planning a memorable trip for you and your group.\n\nBelow is a link to my calendar so you can pick a day and time that works best for you. On this call, we'll go over your trip's itinerary: reservations, boat day, activities around the city, and anything else you'd like to discuss.\n\nLooking forward to meeting you.\n\n${meetingUrl}`,
     }, {
-      key: "reunion_seguimiento", icon: "📅", label: isEs ? "Reunión seguimiento" : "Follow-up Meeting",
+      key: "reunion_seguimiento", icon: "📅", label: t("preset_followup", lang),
       url: meetingUrl,
       text: isEs
         ? `Hola ${first}!\n\nAquí tienes mi calendario para que puedas elegir el día y la hora que mejor te funcione:\n\n${meetingUrl}\n\n¡Hablamos pronto!`
@@ -8506,35 +8507,35 @@ function PresetMessages({ kickoff, lang }) {
       })(),
     },
     {
-      key: "catalogo", icon: "📖", label: isEs ? "Catálogo" : "Catalog",
+      key: "catalogo", icon: "📖", label: t("preset_catalog", lang),
       url: `${base}/c/${id}`,
       text: isEs
         ? `Hola ${first}!\n\nPrepare un catálogo con todo lo disponible para tu viaje: restaurantes, tours, beach clubs, bares, todo en un solo lugar.\n\nDate un momento para explorarlo y marca con ❤️ lo que te llame la atención. Es como ir de shopping, solo navega y escoge lo que te interesa.\n\nEn nuestra llamada lo revisamos todo en detalle y construyo el itinerario completo y personalizado desde ahí.\n\n${base}/c/${id}`
         : `Hi ${first}!\n\nI put together a catalog with everything available for your trip: restaurants, tours, beach clubs, bars, all in one place.\n\nTake a look whenever you have a minute and heart ❤️ anything that catches your eye. Think of it as window shopping, just browse and pick what interests you.\n\nOn our call, we'll go through it all together in detail and I'll build out your full, personalized itinerary from there.\n\n${base}/c/${id}`,
     },
     {
-      key: "cuestionario", icon: "📝", label: isEs ? "Cuestionario + Catálogo" : "Questionnaire + Catalog",
+      key: "cuestionario", icon: "📝", label: t("preset_questionnaire", lang),
       url: buildOnboardLink(kickoff, ct, activeLang),
       text: isEs
         ? `Hola ${first}!\n\nPara empezar a planear tu viaje, te comparto este cuestionario rápido que nos ayuda a entender tus preferencias y estilo para el viaje. Al finalizarlo, podrás explorar el catálogo de opciones disponibles para tu estadía.\n\n${buildOnboardLink(kickoff, ct, activeLang)}\n\n¡Gracias!`
         : `Hi ${first}!\n\nTo start planning your trip, here's a quick questionnaire that helps us understand your preferences and travel style. Once you complete it, you'll be able to explore the catalog of options available for your stay.\n\n${buildOnboardLink(kickoff, ct, activeLang)}\n\nThank you!`,
     },
     {
-      key: "bebidas", icon: "🍹", label: isEs ? "Bebidas" : "Drink Order",
+      key: "bebidas", icon: "🍹", label: t("preset_drinks", lang),
       url: `${base}/d/${id}`,
       text: isEs
         ? `Hola ${first}!\n\nAquí está nuestra lista de pedido de bebidas. La mayoría de lo que encuentras aquí está disponible en la ciudad, con precios aproximados para que tengas una idea del presupuesto.\n\nSelecciona lo que quieres para la villa y para el bote, elige tus licores y cantidad, y al final te aparece un total aproximado.\n\nTen en cuenta que este link es editable. Puedes hacer tu pedido en cualquier momento y volver para hacer cambios. Confirmamos la lista final contigo unos días antes de tu viaje.\n\n${base}/d/${id}`
         : `Hi ${first}!\n\nHere's our drink order list. Most of what you'll find here in the city, with approximate prices so you have an idea for your budget.\n\nSelect what you'd like for the villa and for the boat, choose your liquor and quantity, and you'll get an approximate total at the end.\n\nPlease note that this link is editable. You can send an order anytime and come back to make changes. We'll confirm the final list with you a few days before your trip.\n\n${base}/d/${id}`,
     },
     {
-      key: "desayuno", icon: "☕", label: isEs ? "Desayuno" : "Breakfast",
+      key: "desayuno", icon: "☕", label: t("preset_breakfast", lang),
       url: `${base}/b/${id}`,
       text: isEs
         ? `Hola ${first}!\n\nElige el menú de desayuno para cada día de tu estadía. Puedes escoger un menú completo (Americano, Típico o Saludable) o armar el tuyo propio con platos individuales. Puedes mantener el mismo menú cada día o cambiarlo.\n\nUna vez que decidas, márcalo como "confirmado" o "aún decidiendo", o selecciona "sin desayuno" si no aplica. Los precios son aproximados, por grupo, por día.\n\nEste link es editable. Puedes enviar tu pedido en cualquier momento y volver para hacer cambios. Confirmamos la lista final contigo unos días antes del viaje.\n\n${base}/b/${id}`
         : `Hi ${first}!\n\nChoose your breakfast menu for each day of your stay. You can pick a full menu (American, Traditional, or Healthy) or build your own from individual items. You can keep the same menu every day or switch it up.\n\nOnce you've decided, mark it as "confirmed" or "still deciding," or select "no breakfast" if it doesn't apply. Prices shown are approximate, per group, per day.\n\nPlease note that this link is editable. You can send an order anytime and come back to make changes. We'll confirm the final list with you a few days before your trip.\n\n${base}/b/${id}`,
     },
     {
-      key: "mercado", icon: "🛒", label: isEs ? "Mercado" : "Groceries",
+      key: "mercado", icon: "🛒", label: t("preset_groceries", lang),
       url: `${base}/g/${id}`,
       text: isEs
         ? `Hola ${first}!\n\nAquí está nuestra lista de mercado. Puedes seleccionar los artículos específicos que quieres tener en la villa, como snacks, etc. También hay un cuadro de notas donde puedes agregar más detalle o pedir algo que no está en la lista. Agrega lo que quieras y nosotros nos encargamos de tenerlo listo.\n\nEste link es editable. Puedes enviar tu pedido en cualquier momento y volver para hacer cambios. Confirmamos la lista final contigo unos días antes del viaje.\n\n${base}/g/${id}`
