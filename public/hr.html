@@ -195,6 +195,7 @@ button,input,select,textarea{font-family:'Jost',sans-serif}
   <button class="tab" onclick="switchTab('cultura')">🌟 Cultura</button>
   <button class="tab" onclick="switchTab('staff')">⚙️ Equipo</button>
   <button class="tab" onclick="switchTab('turnos')">🕐 Turnos</button>
+  <button class="tab" onclick="switchTab('horario')">🗓 Horario Fijo</button>
   <button class="tab" onclick="switchTab('pagos')">💰 Pagos</button>
 </div>
 
@@ -389,8 +390,9 @@ function pill(status, map, onclick) {
 function switchTab(tab) {
   currentTab = tab;
   document.querySelectorAll(".tab").forEach((t,i) => {
-    t.classList.toggle("active", ["hiring","projects","attendance","cultura","staff","turnos","pagos"][i] === tab);
+    t.classList.toggle("active", ["hiring","projects","attendance","cultura","staff","turnos","horario","pagos"][i] === tab);
   });
+  history.replaceState(null,'', location.pathname + (tab==='hiring'?'':'#'+tab));
   render();
 }
 
@@ -402,6 +404,7 @@ function render() {
   else if (currentTab === "cultura") renderCultura();
   else if (currentTab === "staff") renderStaff();
   else if (currentTab === "turnos") loadWeekEvents();
+  else if (currentTab === "horario") renderHorario();
   else if (currentTab === "pagos") renderPagos();
 }
 
@@ -1259,20 +1262,32 @@ function previewImg(input) {
 
 // ── TURNOS ──────────────────────────────────────────────────
 const SHIFT_TYPES = {
-  "DIA":  { label:"Day Time Concierge",    hours:"09:00–17:00", color:"#92400e", bg:"#fef3c7" },
-  "JR":   { label:"Jr Day Time",           hours:"09:00–18:00", color:"#c2410c", bg:"#ffedd5" },
-  "NITE": { label:"Night Time Concierge",  hours:"17:00–01:00", color:"#1e40af", bg:"#dbeafe" },
-  "ADM":  { label:"Día Administrativo",    hours:"10:00–18:00", color:"#9d174d", bg:"#fce7f3" },
-  "OFF":  { label:"Time Off",              hours:"Todo el día", color:"#854d0e", bg:"#fef9c3" },
-  "BOD":  { label:"Boda",                  hours:"09:00–21:00", color:"#6d28d9", bg:"#ede9fe" },
-  "REM":  { label:"Remoto",                hours:"🏠 Remote",   color:"#065f46", bg:"#d1fae5" },
+  "DIA":   { label:"Day Time Concierge",    hours:"09:00–17:00", color:"#92400e", bg:"#fef3c7" },
+  "JR":    { label:"Jr Day Time",           hours:"09:00–18:00", color:"#c2410c", bg:"#ffedd5" },
+  "BOTE":  { label:"Día de Bote",           hours:"08:00–16:00", color:"#0891b2", bg:"#cffafe",  teams:["Jr Concierge"] },
+  "NITE":  { label:"Night Time Concierge",  hours:"17:00–01:00", color:"#1e40af", bg:"#dbeafe" },
+  "ADM":   { label:"Día Administrativo",    hours:"10:00–18:00", color:"#9d174d", bg:"#fce7f3" },
+  "OFF":   { label:"Time Off",              hours:"Todo el día", color:"#854d0e", bg:"#fef9c3" },
+  "BOD":   { label:"Boda",                  hours:"09:00–21:00", color:"#6d28d9", bg:"#ede9fe" },
+  "REM":   { label:"Remoto",                hours:"🏠 Remote",   color:"#065f46", bg:"#d1fae5" },
+  // Logistics
+  "CAMPO": { label:"Trabajo en Campo",      hours:"09:00–17:00", color:"#b45309", bg:"#fef3c7",  teams:["Logistics"] },
+  "CHIN":  { label:"Check In Only",         hours:"10:00–15:00", color:"#0369a1", bg:"#e0f2fe",  teams:["Logistics"] },
+  "WED":   { label:"Weddings",              hours:"10:00–17:00", color:"#7c3aed", bg:"#f3e8ff",  teams:["Logistics"] },
+  // Chef
+  "MENU":  { label:"Prueba de Menú",        hours:"09:00–17:00", color:"#047857", bg:"#d1fae5",  teams:["Chef"] },
+  "COB":   { label:"Chef on Board",         hours:"08:00–16:00", color:"#0891b2", bg:"#cffafe",  teams:["Chef"] },
+  "BBQ":   { label:"BBQ",                   hours:"11:00–19:00", color:"#b45309", bg:"#fff7ed",  teams:["Chef"] },
+  "CDIN":  { label:"Chef Dinner",           hours:"12:00–20:00", color:"#9d174d", bg:"#fdf2f8",  teams:["Chef"] },
+  "CSRV":  { label:"Chef Service",          hours:"09:00–17:00", color:"#15803d", bg:"#f0fdf4",  teams:["Chef"] },
+  "LBOX":  { label:"Lunch Box",             hours:"09:00–17:00", color:"#a16207", bg:"#fefce8",  teams:["Chef"] },
 };
 
 const REGLAS = [
-  "🛥 Día de Bote → ambos Jr Concierge: Jr Day Time 09:00–18:00",
+  "🛥 Día de Bote → Jr Concierge: Día de Bote 08:00–16:00",
   "⚓🏙 Check-In CTG + Check-In MDE mismo día → Logistics: Night Time 17:00–01:00",
   "🏙 Check-In Medellín → Amaury Rocha: Day Time 09:00–17:00",
-  "📅 Julián Pardo: Day Time 09:00–17:00 Lun–Sáb de forma continua (auto ⚡)",
+  "📅 Julián Pardo: Trabajo en Campo 09:00–17:00 Lun–Sáb (auto ⚡)",
   "🔑 Check-Out sin Check-In → solo Concierge Day Time",
   "📅 Check-In Only sáb/dom → Day Time (sujeto a disponibilidad de Logistics)",
   "💒 Boda → turno Boda 09:00–21:00",
@@ -1292,8 +1307,8 @@ function suggestShift(teamName, name, date, dayEvents) {
   const hasBote= ()     => dayEvents.some(e=>e.type==='bote');
   const isJulian=/juli[aá]n/i.test(name);
   const dow=new Date(date+'T12:00:00').getDay();
-  if (isJulian && dow>=1&&dow<=6) return 'DIA';
-  if (teamName==='Jr Concierge' && hasBote()) return 'JR';
+  if (isJulian && dow>=1&&dow<=6) return 'CAMPO';
+  if (teamName==='Jr Concierge' && hasBote()) return 'BOTE';
   if (teamName==='Logistics' && hasCI('CTG')&&hasCI('MDE')) return 'NITE';
   if (teamName==='Concierge MDE' && hasCI('MDE')) return 'DIA';
   if (teamName==='Concierge' && !hasCI()&&hasCO()&&!hasBote()) return 'DIA';
@@ -1301,7 +1316,7 @@ function suggestShift(teamName, name, date, dayEvents) {
   return null;
 }
 
-const TEAM_ORDER = ["Concierge","Jr Concierge","Concierge MDE","Logistics","Chef","Finance","Admin","Bodas","Dirección","Operations"];
+const TEAM_ORDER = ["Concierge","Logistics","Jr Concierge","Concierge MDE","Chef","Finance","Admin","Bodas","Dirección","Operations"];
 const TEAM_ICONS = {"Concierge":"👥","Jr Concierge":"👤","Concierge MDE":"🏙","Logistics":"🚗","Chef":"🍽","Finance":"💼","Admin":"📊","Bodas":"💒","Dirección":"⭐","Operations":"⚙"};
 
 let turnosWeekOffset = 0;
@@ -1349,7 +1364,7 @@ function renderTurnos() {
     <button class="tbtn" onclick="applyAutoSuggestions()" title="Aplicar turnos sugeridos en celdas vacías según reglas" style="background:#fef3c7;color:#92400e;border-color:#d97706">💡 Sugerencias</button>
     <button class="tbtn" onclick="clearWeek()" title="Borrar todos los turnos de esta semana para empezar de cero" style="color:#dc2626">🗑 Limpiar semana</button>
     <div style="margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;align-items:center">
-      ${Object.entries(SHIFT_TYPES).map(([k,v])=>`<span style="display:inline-flex;align-items:center;gap:3px;font-size:9px;white-space:nowrap;background:${v.bg};border:1px solid ${v.color}44;border-radius:3px;padding:1px 5px"><span style="color:${v.color};font-weight:700">${v.label}</span></span>`).join('')}
+      ${Object.entries(SHIFT_TYPES).filter(([k,v])=>!v.teams).map(([k,v])=>`<span style="display:inline-flex;align-items:center;gap:3px;font-size:9px;white-space:nowrap;background:${v.bg};border:1px solid ${v.color}44;border-radius:3px;padding:1px 5px"><span style="color:${v.color};font-weight:700">${v.label}</span></span>`).join('')}
     </div>`;
 
   // Events row — auto-populated from itinerary (Supabase)
@@ -1447,7 +1462,7 @@ function renderTurnos() {
     </div>
     <div style="overflow-x:auto;border:1px solid var(--border);background:var(--white);border-radius:2px">
       <table style="width:100%;border-collapse:collapse;min-width:760px">
-        <thead>
+        <thead style="position:sticky;top:0;z-index:5">
           <tr>
             <th style="background:var(--sand);padding:8px 14px;font-size:11px;text-align:left;border-bottom:1px solid var(--border2);border-right:1px solid var(--border);font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);min-width:150px">Colaborador</th>
             ${days.map((d,i)=>{
@@ -1558,7 +1573,7 @@ function openShiftPicker(staffId, enc, date, e) {
         <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#e5e7eb;border:1px solid #d1d5db;flex-shrink:0"></span>
         <span>Sin turno / Limpiar</span>
       </div>
-      ${Object.entries(SHIFT_TYPES).map(([k,v])=>`<div onclick="pickShift('${staffId}','${enc}','${date}','${k}')" style="padding:7px 12px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:8px;${cur===k?'background:var(--sand2)':''}">
+      ${Object.entries(SHIFT_TYPES).filter(([k,v])=>!v.teams||v.teams.includes(sm?.team||'')).map(([k,v])=>`<div onclick="pickShift('${staffId}','${enc}','${date}','${k}')" style="padding:7px 12px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:8px;${cur===k?'background:var(--sand2)':''}">
         <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${v.bg};border:2px solid ${v.color};flex-shrink:0"></span>
         <span style="font-weight:700;color:${v.color};min-width:90px">${v.label}</span>
         <span style="color:var(--ink3);font-size:10px;margin-left:auto;white-space:nowrap">${v.hours}</span>
@@ -1692,11 +1707,14 @@ if (!candidates.length && !projects.length) {
 const _aliaIdx = staff.findIndex(s => /^(alia|aria)\b/i.test(s.name));
 if (_aliaIdx >= 0) { staff.splice(_aliaIdx, 1); save(KEY.staff, staff); }
 
-const _initTab = new URLSearchParams(location.search).get('tab');
-if (_initTab && ["hiring","projects","attendance","cultura","staff","turnos","pagos"].includes(_initTab)) {
+const _VALID_TABS = ["hiring","projects","attendance","cultura","staff","turnos","horario","pagos"];
+const _initTab = new URLSearchParams(location.search).get('tab') || location.hash.replace('#','');
+if (_initTab && _VALID_TABS.includes(_initTab)) {
   currentTab = _initTab;
+  switchTab(currentTab);
+} else {
+  render();
 }
-render();
 
 // ══════════════════════════════════════════════
 // PAGOS — Créditos y Pagos por mes
@@ -1757,6 +1775,78 @@ function pagosBankColor(b) {
   if (/bancolombia/i.test(b)) return 'background:#ffd200;color:#1a1200';
   if (/davivienda/i.test(b)) return 'background:#e8192c;color:#fff';
   return 'background:var(--sand2);color:var(--ink2)';
+}
+
+// ══════════════════════════════════════════════
+// HORARIO FIJO
+// ══════════════════════════════════════════════
+function renderHorario() {
+  document.getElementById('toolbar').innerHTML = `
+    <span style="font-size:12px;color:var(--ink2)">Días de oficina por equipo · reglas fijas</span>
+    <button class="tbtn" style="margin-left:auto" onclick="copyHorarioLink()" title="Copiar link a esta vista">🔗 Compartir</button>`;
+
+  const DAY_LABELS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  const OFFICE_RULES = [
+    { team:"Finanzas",           icon:"💼", days:[1,2],   note:"" },
+    { team:"Community Manager",  icon:"📱", days:[2],     note:"" },
+    { team:"Project Manager",    icon:"📋", days:[2],     note:"" },
+    { team:"Logistics",          icon:"🚗", days:[1,2],   note:"" },
+    { team:"Chef",               icon:"🍽", days:[2],     note:"" },
+    { team:"Jr Concierge",       icon:"👤", days:[2],     note:"" },
+    { team:"Julián / Property",  icon:"🏡", days:[2],     note:"" },
+    { team:"Two Lovers",         icon:"💑", days:[2,3],   note:"" },
+  ];
+
+  const rows = OFFICE_RULES.map(r => {
+    const cells = DAY_LABELS.map((d,i) => {
+      const on = r.days.includes(i+1);
+      return `<td style="text-align:center;padding:9px 6px;border:1px solid var(--border)">
+        ${on
+          ? `<div style="width:28px;height:28px;border-radius:50%;background:var(--gold3);display:flex;align-items:center;justify-content:center;margin:0 auto">
+              <span style="font-size:14px;color:var(--gold)">✓</span>
+             </div>`
+          : `<span style="font-size:16px;color:#e5e7eb">·</span>`}
+      </td>`;
+    }).join('');
+    return `<tr>
+      <td style="padding:10px 16px;border:1px solid var(--border);white-space:nowrap;min-width:160px">
+        <span style="font-size:16px">${r.icon}</span>
+        <span style="font-size:13px;font-weight:500;color:var(--ink);margin-left:6px">${r.team}</span>
+        ${r.note?`<span style="font-size:10px;color:var(--ink3);margin-left:6px">${r.note}</span>`:''}
+      </td>
+      ${cells}
+    </tr>`;
+  }).join('');
+
+  document.getElementById('content').innerHTML = `
+    <div style="margin-bottom:14px">
+      <span style="font-size:14px;font-weight:500;color:var(--ink)">Reglas de presencia en oficina por equipo</span>
+      <span style="margin-left:10px;font-size:11px;color:var(--ink3)">✓ = día en oficina &nbsp;· = remoto / libre</span>
+    </div>
+    <div style="overflow-x:auto;border:1px solid var(--border);background:var(--white);border-radius:2px">
+      <table style="width:100%;border-collapse:collapse;min-width:600px">
+        <thead style="position:sticky;top:0;z-index:5">
+          <tr>
+            <th style="background:var(--sand);padding:9px 16px;font-size:11px;text-align:left;border:1px solid var(--border);font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)">Equipo</th>
+            ${DAY_LABELS.map(d=>`<th style="background:var(--sand);padding:9px 10px;font-size:11px;text-align:center;border:1px solid var(--border);font-weight:500;color:var(--ink3);width:72px">${d}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <p style="margin-top:14px;font-size:11px;color:var(--ink3)">Estas reglas son orientativas. Los turnos semanales del Concierge prevalecen sobre este calendario.</p>`;
+}
+
+function copyHorarioLink() {
+  const url = (location.origin + location.pathname).replace(/\/$/, '') + '#horario';
+  try {
+    navigator.clipboard.writeText(url).then(() => {
+      const btn = document.querySelector('[onclick="copyHorarioLink()"]');
+      if (btn) { btn.textContent = '✓ Copiado'; setTimeout(()=>btn.textContent='🔗 Compartir',1800); }
+    });
+  } catch(e) {
+    prompt('Copia este link:', url);
+  }
 }
 
 function renderPagos() {
