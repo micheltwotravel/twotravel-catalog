@@ -2809,9 +2809,11 @@ const CITY_GUIDE_SECTIONS = {
       title_es: "Gastronomía",
       items: [
         { id: "brunch", icon: "☀️", label_en: "Breakfast, Brunch & Bakeries", label_es: "Desayuno, Brunch y Panaderías", desc_en: "Artisan coffee, fresh pastries, healthy bowls — Medellín's growing café scene.", desc_es: "Café de especialidad, pasteles frescos, bowls saludables — la escena de cafés en Medellín.", url: "https://maps.app.goo.gl/FqbNbEmvraEn3E5b8" },
+        { id: "coffee", icon: "☕", label_en: "Specialty Coffee", label_es: "Café de Especialidad", desc_en: "World-class Colombian coffee at its source — roasters, micro-cafés and specialty pourover spots.", desc_es: "Café colombiano de clase mundial en su origen — tostadores, micro-cafés y preparaciones especiales.", url: "https://www.google.com/maps/search/specialty+coffee+El+Poblado+Medellin/@6.2088,-75.5700,14z" },
         { id: "chill", icon: "🌿", label_en: "Chill Restaurants", label_es: "Restaurantes Relajados", desc_en: "Cozy atmospheres, greenery, and easygoing vibes — walk-in friendly.", desc_es: "Ambientes acogedores, vegetación y buena energía — sin reservas.", url: "https://maps.app.goo.gl/DSZC742DyFKXZawx7" },
         { id: "dinner", icon: "🕯️", label_en: "Stylish Dinner Spots", label_es: "Cenas con Ambiente", desc_en: "Beautiful design and elevated dining — perfect for dates and special nights.", desc_es: "Diseño cuidado y experiencias gastronómicas elevadas — ideal para fechas especiales.", url: "https://maps.app.goo.gl/6nUNVL9iyUvVHJ4z9" },
         { id: "vegetarian", icon: "🥗", label_en: "Vegetarian Restaurants", label_es: "Restaurantes Vegetarianos", desc_en: "100% plant-based menus and spots with strong vegetarian options.", desc_es: "Menús 100% vegetarianos y lugares con excelentes opciones veggie.", url: "https://maps.app.goo.gl/BE1g6j9Wve3uJBdb8" },
+        { id: "latenight", icon: "🌙", label_en: "Late-Night Eats", label_es: "Comida de Madrugada", desc_en: "Post-party bites and late-night cravings sorted — open after midnight.", desc_es: "Para comer después de salir de noche — abiertos después de la medianoche.", url: "https://www.google.com/maps/search/restaurantes+abiertos+madrugada+El+Poblado+Medellin/@6.2088,-75.5700,14z" },
       ],
     },
     {
@@ -2829,14 +2831,38 @@ const CITY_GUIDE_SECTIONS = {
       ],
     },
     {
+      id: "day_experiences",
+      icon: "🌄",
+      title_en: "Day Experiences & Nature",
+      title_es: "Experiencias de Día y Naturaleza",
+      items: [
+        { id: "guatape", icon: "🪨", label_en: "Guatapé Day Trip", label_es: "Excursión a Guatapé", desc_en: "The famous 'El Peñol' rock with panoramic views — 1.5 hrs from Medellín.", desc_es: "El famoso Peñol de Guatapé con vistas panorámicas — a 1.5 hrs de Medellín.", url: "https://www.google.com/maps/place/Guatap%C3%A9,+Antioquia/@6.2317,-75.1544,13z" },
+        { id: "parque_arvi", icon: "🌲", label_en: "Parque Arví – Nature Reserve", label_es: "Parque Arví – Reserva Natural", desc_en: "Metrocable + nature trails above the city. Fresh air, birdwatching, local market.", desc_es: "Metrocable + senderos naturales sobre la ciudad. Aire puro, observación de aves, mercado local.", url: "https://www.google.com/maps/place/Parque+Arvi/@6.2851,-75.5278,14z" },
+        { id: "jardín", icon: "☕", label_en: "Jardín Coffee Town", label_es: "Jardín – Pueblo Cafetero", desc_en: "Charming colonial coffee town 2.5 hrs away — worth the trip.", desc_es: "Encantador pueblo colonial cafetero a 2.5 hrs — vale mucho la pena.", url: "https://www.google.com/maps/place/Jard%C3%ADn,+Antioquia/@5.5986,-75.8187,14z" },
+        { id: "pueblito_paisa", icon: "🏘️", label_en: "Pueblito Paisa & Cerro Nutibara", label_es: "Pueblito Paisa y Cerro Nutibara", desc_en: "Hilltop replica of a traditional Antioqueño village with panoramic city views.", desc_es: "Réplica de pueblo antioqueño en lo alto de un cerro con vistas panorámicas.", url: "https://www.google.com/maps/place/Pueblito+Paisa/@6.2256,-75.5826,16z" },
+      ],
+    },
+    {
+      id: "shopping",
+      icon: "🛍️",
+      title_en: "Shopping & Lifestyle",
+      title_es: "Compras y Estilo de Vida",
+      items: [
+        { id: "malls", icon: "🏬", label_en: "Malls & Shopping Centers", label_es: "Centros Comerciales", desc_en: "El Tesoro, Santafé, Oviedo — the main shopping centers near El Poblado.", desc_es: "El Tesoro, Santafé, Oviedo — los principales centros comerciales cerca de El Poblado.", url: "https://maps.app.goo.gl/py9zWU1eQoFXgBCy6" },
+        { id: "boutiques", icon: "👗", label_en: "Boutiques & Local Brands", label_es: "Boutiques y Marcas Locales", desc_en: "Colombian fashion, handcrafted goods, and artisan shops in El Poblado and Laureles.", desc_es: "Moda colombiana, productos artesanales y tiendas locales en El Poblado y Laureles.", url: "https://www.google.com/maps/search/boutiques+tiendas+El+Poblado+Medellin/@6.2088,-75.5700,14z" },
+        { id: "spa", icon: "🧖", label_en: "Spas & Wellness", label_es: "Spas y Bienestar", desc_en: "Massages, facials, and relaxation treatments — Medellín's beauty scene is excellent.", desc_es: "Masajes, faciales y tratamientos de relajación — la industria de la belleza en Medellín es excelente.", url: "https://www.google.com/maps/search/spa+bienestar+El+Poblado+Medellin/@6.2088,-75.5700,14z" },
+        { id: "hair", icon: "✂️", label_en: "Hair & Barber Shops", label_es: "Peluquerías y Barberías", desc_en: "Top-rated spots for haircuts, styling, and grooming.", desc_es: "Los mejores lugares para corte de cabello, estilismo y arreglo personal.", url: "https://www.google.com/maps/search/barberia+peluqueria+El+Poblado+Medellin/@6.2088,-75.5700,14z" },
+      ],
+    },
+    {
       id: "essentials",
       icon: "⚙️",
       title_en: "Essentials & Services",
       title_es: "Servicios Esenciales",
       items: [
-        { id: "atms", icon: "💳", label_en: "ATMs", label_es: "Cajeros Automáticos", desc_en: "Cash machines throughout the city.", desc_es: "Cajeros automáticos por toda la ciudad.", url: "https://maps.app.goo.gl/e1zPvaZC59aCKqnG8" },
-        { id: "malls", icon: "🛍️", label_en: "Malls & Shopping", label_es: "Centros Comerciales", desc_en: "Main shopping centers around El Poblado.", desc_es: "Principales centros comerciales cerca de El Poblado.", url: "https://maps.app.goo.gl/py9zWU1eQoFXgBCy6" },
+        { id: "atms", icon: "💳", label_en: "ATMs", label_es: "Cajeros Automáticos", desc_en: "Cash machines throughout El Poblado and the city.", desc_es: "Cajeros automáticos en El Poblado y toda la ciudad.", url: "https://maps.app.goo.gl/e1zPvaZC59aCKqnG8" },
         { id: "pharmacies", icon: "💊", label_en: "Pharmacies 24/7", label_es: "Farmacias 24/7", desc_en: "Round-the-clock pharmacies in El Poblado.", desc_es: "Farmacias disponibles las 24 horas en El Poblado.", url: "https://maps.app.goo.gl/Q45XVrX5YUs5GrX7A" },
+        { id: "supermarkets", icon: "🛒", label_en: "Supermarkets", label_es: "Supermercados", desc_en: "Carulla, Éxito and local tiendas for everyday needs.", desc_es: "Carulla, Éxito y tiendas locales para las necesidades del día a día.", url: "https://www.google.com/maps/search/supermarket+Carulla+El+Poblado+Medellin/@6.2088,-75.5700,14z" },
         { id: "emergency", icon: "🏥", label_en: "Hospitals & Police Stations", label_es: "Hospitales y Policía", desc_en: "Nearby emergency services. Police: 123 · Ambulance: 125 · Fire: 119.", desc_es: "Servicios de emergencia cercanos. Policía: 123 · Ambulancia: 125 · Bomberos: 119.", url: "https://maps.app.goo.gl/p3ra3bxP3NjXK5kr7" },
       ],
     },
