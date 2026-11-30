@@ -854,6 +854,11 @@ function render(){
   }
   if(!items.length){ main.innerHTML = html; return; }
 
+  html += `<div style="margin-bottom:6px;display:flex;align-items:center;gap:10px">
+    <span style="font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)">World Office</span>
+    <span style="font-size:10px;color:var(--ink3)">${items.length} comisión${items.length!==1?'es':''} · NIT · IVA · ReteFte · N° FVT</span>
+  </div>`;
+
   html += `<div class="table-wrap"><table class="ptable">
     <thead><tr>
       <th>Fecha</th>
