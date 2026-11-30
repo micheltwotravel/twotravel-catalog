@@ -136,7 +136,7 @@ html,body{height:100%;font-family:'Jost',sans-serif;background:var(--sand);color
     <option value="cobrado">Cobrada</option>
     <option value="vencida">Vencida</option>
   </select>
-  <select class="filter-sel" onchange="filterPerson=this.value;render()">
+  <select class="filter-sel" id="person-filter-sel" onchange="filterPerson=this.value;render()">
     <option value="">Todos</option>
     <option value="Caro">Caro</option>
     <option value="Dani">Dani</option>
@@ -597,7 +597,16 @@ function load(){
   if(saved){ try{ comisiones = JSON.parse(saved); }catch{} }
 }
 async function syncToGAS(){
-  if(COUNTRY_MODE === 'bodas') return;
+  if(COUNTRY_MODE === 'bodas'){
+    try{
+      await fetch(`${SB_URL}/rest/v1/kickoffs`,{
+        method:'POST',
+        headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},
+        body:JSON.stringify({id:'comisiones_bodas_v1',data:{comisiones}})
+      });
+    }catch{}
+    return;
+  }
   const action = COUNTRY_MODE === 'mx' ? 'saveComisionesMX' : 'saveComisiones';
   try{
     await fetch(GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
@@ -605,7 +614,26 @@ async function syncToGAS(){
   }catch{}
 }
 async function loadFromGAS(){
-  if(COUNTRY_MODE === 'bodas'){ setSyncInfo('Local'); render(); return; }
+  if(COUNTRY_MODE === 'bodas'){
+    setSyncInfo('Sincronizando...');
+    try{
+      const r = await fetch(`${SB_URL}/rest/v1/kickoffs?id=eq.comisiones_bodas_v1&select=data`,{
+        headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}
+      });
+      const arr = await r.json();
+      if(arr.length && arr[0].data?.comisiones?.length){
+        comisiones = arr[0].data.comisiones;
+        localStorage.setItem(COMIS_KEY, JSON.stringify(comisiones));
+        setSyncInfo('Sincronizado · '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}));
+      } else {
+        setSyncInfo('Local');
+      }
+    }catch{
+      setSyncInfo('Local (sin conexión)');
+    }
+    render();
+    return;
+  }
   setSyncInfo('Sincronizando...');
   const getAction = COUNTRY_MODE === 'mx' ? 'getComisionesMX' : 'getComisiones';
   try{
@@ -759,6 +787,26 @@ function render(){
     <div class="stat-card"><div class="stat-label">Vencidas</div><div class="stat-val" style="color:#e05c5c">${vencidas}</div><div class="stat-sub">urgente</div></div>
     <div class="stat-card"><div class="stat-label">Cobradas</div><div class="stat-val" style="color:#5cb87a">${cobradas}</div><div class="stat-sub">${COUNTRY_CURRENCY} $${totalCobrado.toLocaleString('es',{minimumFractionDigits:2})}</div></div>
   </div>`;
+  if(COUNTRY_MODE === 'bodas'){
+    const bodasPersons = ['Angelica','Alexandra','Julith'];
+    html += `<div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">`;
+    bodasPersons.forEach(p => {
+      const myItems = comisiones.filter(c => c.person === p);
+      const myPend = myItems.filter(c => c.status === 'pend' || c.status === 'vencida');
+      const myCob  = myItems.filter(c => c.status === 'cobrado');
+      const pendTotal = myPend.reduce((s,c) => s + (parseFloat(c.amount)||0), 0);
+      const cobTotal  = myCob.reduce((s,c)  => s + (parseFloat(c.amount)||0), 0);
+      const isActive = filterPerson === p;
+      html += `<div class="stat-card" style="cursor:pointer;border:2px solid ${isActive?'#9b59b6':'var(--border2)'};flex:1;min-width:150px" onclick="filterPerson=filterPerson==='${p}'?'':'${p}';document.getElementById('person-filter-sel').value=filterPerson;render()">
+        <div class="stat-label" style="color:${isActive?'#9b59b6':'inherit'}">${p}</div>
+        <div class="stat-val" style="font-size:18px">${myItems.length}</div>
+        <div class="stat-sub">${myPend.length} pend · <span style="color:#5cb87a">${myCob.length} cobradas</span></div>
+        ${cobTotal > 0 ? `<div style="font-size:10px;color:#5cb87a;margin-top:2px">USD ${cobTotal.toLocaleString('es',{minimumFractionDigits:0})} cobrado</div>` : ''}
+        ${pendTotal > 0 ? `<div style="font-size:10px;color:var(--gold);margin-top:2px">USD ${pendTotal.toLocaleString('es',{minimumFractionDigits:0})} pendiente</div>` : ''}
+      </div>`;
+    });
+    html += `</div>`;
+  }
 
   // Handoff commissions section
   if(hfItems.length){
@@ -1421,6 +1469,13 @@ function loadDemo(){
     else { el.style.background = ''; el.style.color = ''; el.style.borderColor = ''; }
   });
   document.title = 'Two Travel · Comisiones ' + (isMX ? 'México' : isBodas ? 'Bodas' : 'Colombia');
+  if(isBodas){
+    const bodasPersons = ['Angelica','Alexandra','Julith'];
+    const filterSel = document.getElementById('person-filter-sel');
+    if(filterSel) filterSel.innerHTML = '<option value="">Todas</option>' + bodasPersons.map(p=>`<option value="${p}">${p}</option>`).join('');
+    const formSel = document.getElementById('n-person');
+    if(formSel) formSel.innerHTML = '<option value="">—</option>' + bodasPersons.map(p=>`<option value="${p}">${p}</option>`).join('');
+  }
 })();
 
 /* ── INIT ── */
