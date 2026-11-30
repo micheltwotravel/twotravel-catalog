@@ -929,7 +929,11 @@ function renderRow(c, today){
     <td><div class="cell" style="font-size:11px;color:#b45309;font-variant-numeric:tabular-nums">${base?fmtT(ret):'—'}</div></td>
     <td><div class="cell" style="font-size:11px;font-weight:600;color:#15803d;font-variant-numeric:tabular-nums">${base?fmtT(totalDoc):'—'}</div></td>
     <td><div class="cell" style="gap:6px;padding:5px 8px">${avatar}<span style="font-size:11px;color:var(--ink3)">${c.person||'—'}</span></div></td>
-    <td><div class="cell editable" ondblclick="editField('${c.id}','fvt')" style="font-size:11px;color:#1565c0;font-weight:500;white-space:nowrap">${esc(c.fvt||'—')}</div></td>
+    <td><div class="cell" style="justify-content:center">
+      ${c.fvt
+        ? `<span onclick="registrarEnWO('${c.id}')" title="Clic para editar" style="display:inline-flex;align-items:center;gap:3px;padding:3px 8px;font-size:10px;background:#e8f0fe;color:#1565c0;border-radius:3px;cursor:pointer;font-family:Jost,sans-serif;font-weight:600">✓ ${esc(c.fvt)}</span>`
+        : `<button onclick="registrarEnWO('${c.id}')" style="padding:3px 9px;font-size:10px;font-family:Jost,sans-serif;background:#1565c0;color:#fff;border:none;border-radius:3px;cursor:pointer;white-space:nowrap">→ WO</button>`}
+    </div></td>
     <td><div class="cell" style="font-size:11px;${dueStyle}">${fmtDate(c.dueDate)||'—'}</div></td>
     <td><div class="cell" style="justify-content:center;flex-direction:column;gap:3px;padding:4px 6px">
       ${c.phone ? `
@@ -1272,6 +1276,44 @@ async function registrarEnQB(id){
       showToast('❌ ' + e.message, 4000);
     }
   };
+}
+
+/* ── WORLD OFFICE ── */
+function registrarEnWO(id){
+  const c = comisiones.find(x=>x.id===id);
+  if(!c) return;
+  const modal = document.createElement('div');
+  modal.style.cssText='position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)';
+  modal.innerHTML=`
+    <div style="background:#fff;border-radius:10px;padding:28px 28px 22px;min-width:320px;max-width:400px;box-shadow:0 12px 40px rgba(0,0,0,.2);font-family:Jost,sans-serif">
+      <div style="font-size:13px;font-weight:600;color:#1a1814;margin-bottom:4px">World Office · N° Factura</div>
+      <div style="font-size:11px;color:#7a7570;margin-bottom:18px">${esc(c.vendor||'')} — ${esc(c.client||'')}</div>
+      <label style="font-size:11px;color:#7a7570;display:block;margin-bottom:4px">N° FVT</label>
+      <input id="wo-fvt" type="text" value="${esc(c.fvt||'')}" placeholder="ej. FVT-737" autocomplete="off"
+        style="width:100%;padding:9px 12px;border:1.5px solid #ddd;border-radius:6px;font-size:13px;font-family:Jost,sans-serif;box-sizing:border-box;outline:none;transition:border-color .12s"
+        onfocus="this.style.borderColor='#1565c0'" onblur="this.style.borderColor='#ddd'">
+      <div style="display:flex;gap:10px;margin-top:20px;justify-content:flex-end">
+        <button id="wo-cancel" style="padding:8px 18px;border:1px solid #ddd;border-radius:6px;background:none;font-family:Jost,sans-serif;font-size:12px;cursor:pointer">Cancelar</button>
+        <button id="wo-confirm" style="padding:8px 18px;border:none;border-radius:6px;background:#1565c0;color:#fff;font-family:Jost,sans-serif;font-size:12px;font-weight:500;cursor:pointer">Guardar</button>
+        ${c.fvt?`<button id="wo-clear" style="padding:8px 14px;border:1px solid #fee2e2;border-radius:6px;background:none;color:#b91c1c;font-family:Jost,sans-serif;font-size:12px;cursor:pointer">Quitar</button>`:''}
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+  const inp = document.getElementById('wo-fvt');
+  inp.focus(); inp.select();
+  document.getElementById('wo-cancel').onclick = () => modal.remove();
+  if(document.getElementById('wo-clear')) document.getElementById('wo-clear').onclick = () => {
+    c.fvt=''; saveComisiones(); renderPanel(); modal.remove();
+  };
+  document.getElementById('wo-confirm').onclick = () => {
+    const val = inp.value.trim();
+    if(!val){ inp.style.borderColor='#dc2626'; return; }
+    c.fvt = val;
+    saveComisiones(); renderPanel(); modal.remove();
+    showToast(`✓ World Office: ${val} guardado`);
+  };
+  inp.addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('wo-confirm').click(); if(e.key==='Escape') modal.remove(); });
+  modal.addEventListener('click', e => { if(e.target===modal) modal.remove(); });
 }
 
 /* ── VIEW TOGGLE ── */
