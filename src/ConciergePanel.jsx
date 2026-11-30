@@ -5603,16 +5603,32 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
       ? canvasCartRef.current
       : (Array.isArray(kickoff?.cart) ? kickoff.cart
         : (() => { try { return JSON.parse(kickoff?.cart || "[]"); } catch { return []; } })());
-    const items = rawCart.map((item, i) => ({
-      key: `${String(item.dayLabel||item.day||"").trim()}__${i}`,
-      dayLabel: String(item.dayLabel || item.day || (kickoff?.lang === "es" ? "Itinerario" : "Itinerary")).trim() || "Itinerario",
-      name: String(item.displayName || item.name || "Servicio").trim(),
-      priceUsd: Number(item.priceUsd ?? 0),
-      pax: Number(item.pax || 1),
-      selected: true,
-      overridePrice: "",
-      _orig: item,
-    }));
+    const fxRate = liveFxRate || 3900;
+    const items = rawCart.map((item, i) => {
+      // Name: skip displayName if it's the same as the QB code (accidentally saved as name)
+      const qbCode = String(item.quickbooksCode || item.qbCode || "").toUpperCase().trim();
+      const rawDisplayName = String(item.displayName || "").trim();
+      const name = (rawDisplayName && rawDisplayName.toUpperCase() !== qbCode)
+        ? rawDisplayName
+        : String(item.name_en || item.name || "Servicio").trim() || "Servicio";
+      // Price: use priceUsd if set, else convert COP → USD
+      let priceUsd = Number(item.priceUsd ?? 0);
+      if (!priceUsd) {
+        const cop = Number(item.priceOverride_cop ?? item.price_cop ?? 0);
+        if (cop > 0) priceUsd = Math.round((cop / fxRate) * 100) / 100;
+      }
+      return {
+        key: `${String(item.dayLabel||item.day||"").trim()}__${i}`,
+        dayLabel: String(item.dayLabel || item.day || (kickoff?.lang === "es" ? "Itinerario" : "Itinerary")).trim() || "Itinerario",
+        name,
+        priceUsd,
+        pax: Number(item.pax || 1),
+        // Pre-select confirmed + neutral items; deselect only explicitly rejected (confirmed: false)
+        selected: item.confirmed !== false,
+        overridePrice: "",
+        _orig: item,
+      };
+    });
     setBillingModalItems(items);
     setBillingModalType(type);
     setShowBillingModal(true);
