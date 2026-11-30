@@ -200,11 +200,49 @@ export default async function handler(req, res) {
         return { value: acc.Id, name: acc.FullyQualifiedName };
       }
 
-      const [incomeAcc, ivaAcc, retAcc, bankAcc] = await Promise.all([
+      // Find QB Class by name (for city/location tracking) — returns null if not found
+      async function findClass(name) {
+        if (!name) return null;
+        const q = `SELECT * FROM Class WHERE FullyQualifiedName LIKE '%${name.replace(/'/g,"\\'")}%' MAXRESULTS 1`;
+        const r = await fetch(
+          `${QB_BASE}/${realm_id}/query?query=${encodeURIComponent(q)}&minorversion=65`,
+          { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } }
+        );
+        const j = await r.json();
+        const cls = j?.QueryResponse?.Class?.[0];
+        return cls ? { value: cls.Id, name: cls.FullyQualifiedName } : null;
+      }
+
+      // Find or create QB Customer — returns { value: id, name }
+      async function findOrCreateCustomer(displayName) {
+        if (!displayName) return null;
+        const safe = displayName.replace(/'/g, "\\'");
+        const sq = await fetch(
+          `${QB_BASE}/${realm_id}/query?query=${encodeURIComponent(`SELECT * FROM Customer WHERE DisplayName = '${safe}'`)}&minorversion=65`,
+          { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } }
+        );
+        const sj = await sq.json();
+        let id = sj?.QueryResponse?.Customer?.[0]?.Id;
+        if (!id) {
+          const cr = await fetch(`${QB_BASE}/${realm_id}/customer?minorversion=65`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json" },
+            body: JSON.stringify({ DisplayName: displayName }),
+          });
+          const cj = await cr.json();
+          id = cj?.Customer?.Id;
+          if (!id) throw new Error(`Could not create QB customer "${displayName}": ${JSON.stringify(cj)}`);
+        }
+        return { value: id, name: displayName };
+      }
+
+      const [incomeAcc, ivaAcc, retAcc, bankAcc, classRef, customerRef] = await Promise.all([
         findAccount("Concierge Commission"),
         findAccount("IVA 19%"),
         findAccount("Retenciones Practicadas"),
         findAccount(bankAccount),
+        findClass(ciudad),
+        findOrCreateCustomer(clientName),
       ]);
 
       const memo = `Comisión ${vendorName}${clientName ? " — " + clientName : ""}`;
@@ -221,8 +259,8 @@ export default async function handler(req, res) {
             JournalEntryLineDetail: {
               PostingType: "Credit",
               AccountRef: incomeAcc,
-              ...(ciudad ? { ClassRef: { name: ciudad } } : {}),
-              ...(clientName ? { Entity: { Type: "Customer", EntityRef: { name: clientName } } } : {}),
+              ...(classRef  ? { ClassRef: classRef } : {}),
+              ...(customerRef ? { Entity: { Type: "Customer", EntityRef: customerRef } } : {}),
             },
           },
           {
