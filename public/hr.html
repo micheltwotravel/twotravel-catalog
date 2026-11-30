@@ -327,6 +327,32 @@ let panelType = null;
 let modalMode = null; // { type, id? }
 let currentWeek = getMonday(new Date());
 let projSortDate = false;
+let _turnosSynced = false;
+
+// ── TURNOS CLOUD SYNC ─────────────────────────────────────
+function saveTurnos() {
+  save(KEY.turnos, turnos);
+  fetch(`${SB_URL}/rest/v1/kickoffs`, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({ id: 'hr_turnos_v1', data: { turnos, updatedAt: new Date().toISOString() } })
+  }).catch(() => {});
+}
+
+async function loadTurnosCloud() {
+  if (_turnosSynced) return;
+  _turnosSynced = true;
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/kickoffs?id=eq.hr_turnos_v1&select=data`, {
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
+    });
+    const arr = await r.json();
+    if (arr.length && arr[0].data?.turnos?.length) {
+      turnos = arr[0].data.turnos;
+      save(KEY.turnos, turnos);
+    }
+  } catch(e) {}
+}
 
 // ── HELPERS ──────────────────────────────────────────────
 function getMonday(d) {
@@ -1346,7 +1372,7 @@ function setTurno(staffId, staffName, date, shift) {
     const entry = { id:`tn_${staffId}_${date}`, staffId, staffName, date, shift };
     if (idx >= 0) turnos[idx] = entry; else turnos.push(entry);
   }
-  save(KEY.turnos, turnos);
+  saveTurnos();
   renderTurnos();
 }
 
@@ -1524,6 +1550,7 @@ async function fetchWeekClients(days) {
 async function loadWeekEvents() {
   _eventsLoading = true;
   renderTurnos();
+  await loadTurnosCloud();
   _weekEvents = await fetchWeekClients(getTurnosWeek(turnosWeekOffset));
   _eventsLoading = false;
   renderTurnos();
@@ -1541,7 +1568,7 @@ function autoFillJulian() {
     }
   });
   if (!filled) { alert('Julián ya tiene turnos asignados esta semana.'); return; }
-  save(KEY.turnos, turnos);
+  saveTurnos();
   renderTurnos();
 }
 
@@ -1649,7 +1676,7 @@ function applyAutoSuggestions() {
     });
   });
   if (applied) {
-    save(KEY.turnos, turnos);
+    saveTurnos();
     renderTurnos();
   }
   const lines = [];
@@ -1665,7 +1692,7 @@ function clearWeek() {
   const before = turnos.length;
   turnos = turnos.filter(t => !daySet.has(t.date));
   if (turnos.length === before) { showToast('Esta semana ya está vacía', '#6b7280'); return; }
-  save(KEY.turnos, turnos);
+  saveTurnos();
   renderTurnos();
   showToast(`🗑 Semana limpiada — ahora usa 💡 Sugerencias`, '#d97706');
 }
