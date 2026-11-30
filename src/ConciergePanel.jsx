@@ -5873,6 +5873,9 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
   const [tripAdvisorReviewStars, setTripAdvisorReviewStars]  = useState(Number(kickoff?.tripAdvisorReviewStars) || 0);
   const [preBillSentAt,          setPreBillSentAt]           = useState(kickoff?.preBillSentAt || "");
   const [lynaInvoiceSentAt,      setLynaInvoiceSentAt]       = useState(kickoff?.lynaInvoiceSentAt || "");
+  const [qbEstimateNum,          setQbEstimateNum]           = useState(kickoff?.qbEstimateNum || "");
+  const [qbInvoiceNum,           setQbInvoiceNum]            = useState(kickoff?.qbInvoiceNum || "");
+  const [qbCustomerId,           setQbCustomerId]            = useState(kickoff?.qbCustomerId || "");
   const drinkOrder = kickoff?.drinkOrder || "";
   const [billingCurrency, setBillingCurrency] = useState("USD");
   const [billingSending, setBillingSending] = useState(false);
@@ -6371,6 +6374,9 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
   updates.tripAdvisorReviewStars = tripAdvisorReviewStars;
   updates.preBillSentAt          = preBillSentAt;
   updates.lynaInvoiceSentAt      = lynaInvoiceSentAt;
+  updates.qbEstimateNum          = qbEstimateNum;
+  updates.qbInvoiceNum           = qbInvoiceNum;
+  updates.qbCustomerId           = qbCustomerId;
   updates.preInvoiceSnapshot     = preInvoiceSnapshot ? JSON.stringify(preInvoiceSnapshot) : "";
 
   // Trip-level / itinerary fields
@@ -7406,6 +7412,24 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
               <div>
                 <label className="text-[11px] text-neutral-500 block mb-1">Lyna envió factura</label>
                 <input type="date" value={lynaInvoiceSentAt} onChange={e => setLynaInvoiceSentAt(e.target.value)}
+                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm bg-white outline-none" />
+              </div>
+              <div>
+                <label className="text-[11px] text-neutral-500 block mb-1">QB Estimate #</label>
+                <input type="text" value={qbEstimateNum} onChange={e => setQbEstimateNum(e.target.value)}
+                  placeholder="ej. 1042"
+                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm bg-white outline-none" />
+              </div>
+              <div>
+                <label className="text-[11px] text-neutral-500 block mb-1">QB Invoice #</label>
+                <input type="text" value={qbInvoiceNum} onChange={e => setQbInvoiceNum(e.target.value)}
+                  placeholder="ej. INV-0387"
+                  className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm bg-white outline-none" />
+              </div>
+              <div className="col-span-2">
+                <label className="text-[11px] text-neutral-500 block mb-1">QB Customer ID</label>
+                <input type="text" value={qbCustomerId} onChange={e => setQbCustomerId(e.target.value)}
+                  placeholder="ej. 215"
                   className="w-full border border-neutral-200 rounded-lg px-3 py-2 text-sm bg-white outline-none" />
               </div>
             </div>
