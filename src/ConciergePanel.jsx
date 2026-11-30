@@ -1908,6 +1908,19 @@ function ActivityRow({ item, onUpdate, onRemove, onDuplicate, onResync, availabl
               className="flex-1 text-xs text-neutral-500 border-b border-dashed border-neutral-200 focus:outline-none py-0.5 bg-transparent placeholder-neutral-300"
             />
           </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[9px] text-neutral-400 uppercase tracking-wider w-20 shrink-0">PDF</span>
+            <input
+              value={item.pdf_url || ""}
+              onChange={e => onUpdate(item._uid, { pdf_url: e.target.value })}
+              placeholder="https://… (link al PDF)"
+              className="flex-1 text-xs text-neutral-500 border-b border-dashed border-neutral-200 focus:outline-none py-0.5 bg-transparent placeholder-neutral-300"
+            />
+            {item.pdf_url && (
+              <a href={item.pdf_url} target="_blank" rel="noreferrer"
+                className="text-[9px] text-blue-500 hover:text-blue-700 shrink-0">↗</a>
+            )}
+          </div>
           {/* Boating — modalidad + tipo de bote + add-ons (beach-clubs excluded: they are always Day Pass) */}
           {String(item.category||"").toLowerCase().includes("boating") && (
             <>

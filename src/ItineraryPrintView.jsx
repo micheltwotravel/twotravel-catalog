@@ -578,6 +578,7 @@ function matchCart(cartRaw, catalog, kickoff) {
       deposit: item.deposit || "",
       menuUrl: item.menuUrl || "",
       mapsUrl: item.mapsUrl || "",
+      pdf_url: item.pdf_url || "",
       quickbooksCode: item.quickbooksCode || "",
       family_friendly: false,
       highlights: [],
@@ -651,6 +652,7 @@ function buildDays(matched, lang, dayMeta, tripCityRaw, clientType = 1) {
       cancellation : cartItem.cancellation !== undefined ? cartItem.cancellation : (service.cancellation || ""),
       menuUrl      : service.menuUrl    || "",
       mapsUrl      : service.mapsUrl    || "",
+      pdf_url      : cartItem.pdf_url   || service.pdf_url || "",
       image        : service.image || driveImgUrl(cartItem.image || "") || "",
       serviceImages: (() => {
         const imgs = Array.isArray(service.images) ? service.images : (service.image ? [service.image] : []);
@@ -2426,8 +2428,8 @@ function EventBlock({ it, lang, editMode, onRemove, onDuplicate, hasFamilies, pa
           </span>
         )}
 
-        {/* Links: menu + map */}
-        {(it.menuUrl || it.mapsUrl) && (
+        {/* Links: menu + map + PDF */}
+        {(it.menuUrl || it.mapsUrl || it.pdf_url) && (
           <div className="ev-links">
             {it.menuUrl && (
               <a href={it.menuUrl} className="ev-link" target="_blank" rel="noreferrer">
@@ -2437,6 +2439,11 @@ function EventBlock({ it, lang, editMode, onRemove, onDuplicate, hasFamilies, pa
             {it.mapsUrl && (
               <a href={it.mapsUrl} className="ev-link" target="_blank" rel="noreferrer">
                 {isEs ? "Ver mapa →" : "View on Map →"}
+              </a>
+            )}
+            {it.pdf_url && (
+              <a href={it.pdf_url} className="ev-link" target="_blank" rel="noreferrer">
+                {isEs ? "Ver PDF →" : "View PDF →"}
               </a>
             )}
           </div>
