@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two Travel · Finanzas Bodas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Cormorant+Garamond:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sand:#f7f4ef;--sand2:#efe9e0;--sand3:#e5ddd3;
+  --ink:#1a1814;--ink2:#3d3a35;--ink3:#7a7570;
+  --gold:#9a7d52;--gold2:#c4a272;--gold3:#e8d5b7;
+  --white:#ffffff;
+  --border:rgba(26,24,20,0.09);--border2:rgba(26,24,20,0.15);
+  --purple:#7c3aed;--purple-bg:#ede9fe;
+  --green:#16a34a;--green-bg:#dcfce7;
+  --red:#dc2626;--red-bg:#fee2e2;
+  --blue:#2563eb;--blue-bg:#dbeafe;
+  --orange:#ea580c;--orange-bg:#ffedd5;
+  --gray:#6b7280;--gray-bg:#f3f4f6;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Jost',sans-serif;background:var(--sand);color:var(--ink);font-weight:300}
+button,input,select,textarea{font-family:'Jost',sans-serif}
+
+.hdr{height:52px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:0;position:sticky;top:0;z-index:200}
+.logo{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:500;letter-spacing:.04em;color:var(--ink);text-decoration:none}
+.hdiv{width:1px;height:13px;background:var(--border2);margin:0 12px}
+.hls{font-size:10px;color:var(--ink3);letter-spacing:.12em;text-transform:uppercase}
+.back{margin-left:auto;font-size:11px;color:var(--ink3);text-decoration:none;border:1px solid var(--border2);padding:4px 11px;transition:.12s}
+.back:hover{color:var(--ink);border-color:var(--gold)}
+
+.toolbar{background:var(--white);border-bottom:1px solid var(--border);padding:8px 20px;display:flex;align-items:center;gap:10px;position:sticky;top:52px;z-index:198;flex-wrap:wrap}
+.tbtn{padding:5px 13px;font-size:11px;letter-spacing:.05em;border:1px solid var(--border2);background:transparent;cursor:pointer;color:var(--ink2);transition:.12s}
+.tbtn:hover{border-color:var(--gold);color:var(--gold)}
+.tbtn.primary{background:var(--gold);color:var(--white);border-color:var(--gold)}
+.tbtn.primary:hover{background:var(--gold2);border-color:var(--gold2)}
+.search{display:flex;align-items:center;gap:7px;padding:5px 11px;border:1px solid var(--border2);background:var(--sand);font-size:11px;color:var(--ink3)}
+.search input{border:none;background:transparent;outline:none;font-size:11px;color:var(--ink);width:160px}
+.filter-sel{padding:5px 10px;font-size:11px;border:1px solid var(--border2);background:var(--sand);color:var(--ink2);cursor:pointer;outline:none}
+.sync-info{font-size:10px;color:var(--ink3);margin-left:auto}
+
+.content{padding:20px;max-width:1300px}
+
+/* Stats */
+.stats-bar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.stat-card{background:var(--white);border:1px solid var(--border);padding:14px 18px;flex:1;min-width:140px}
+.stat-label{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);margin-bottom:6px}
+.stat-val{font-size:22px;font-weight:400;color:var(--ink)}
+.stat-sub{font-size:10px;color:var(--ink3);margin-top:3px}
+
+/* Vendedora cards */
+.vend-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.vend-card{background:var(--white);border:2px solid var(--border);padding:12px 16px;flex:1;min-width:140px;cursor:pointer;transition:.12s}
+.vend-card:hover,.vend-card.active{border-color:var(--purple)}
+.vend-card .name{font-size:12px;font-weight:500;color:var(--ink);margin-bottom:4px}
+.vend-card .nums{font-size:11px;color:var(--ink3)}
+.vend-card .amount{font-size:13px;color:var(--green);margin-top:3px;font-weight:400}
+
+/* Boda row */
+.boda-card{background:var(--white);border:1px solid var(--border);margin-bottom:10px;overflow:hidden}
+.boda-head{display:grid;grid-template-columns:1fr auto auto auto auto auto;align-items:center;gap:14px;padding:12px 16px;cursor:pointer;transition:.12s}
+.boda-head:hover{background:var(--sand)}
+.boda-pareja{font-size:13px;font-weight:500;color:var(--ink)}
+.boda-meta{font-size:10px;color:var(--ink3);margin-top:2px}
+.boda-body{border-top:1px solid var(--border);padding:16px;display:none}
+.boda-body.open{display:block}
+
+/* Progress bar */
+.prog-wrap{margin:8px 0 14px}
+.prog-bar{height:6px;background:var(--sand2);border-radius:3px;overflow:hidden;margin-top:4px}
+.prog-fill{height:100%;border-radius:3px;background:var(--green);transition:.3s}
+
+/* Pagos table */
+.ptbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}
+.ptbl th{padding:6px 10px;text-align:left;font-size:10px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);background:var(--sand);border-bottom:1px solid var(--border)}
+.ptbl td{padding:8px 10px;border-bottom:1px solid var(--border)}
+.ptbl tr:last-child td{border-bottom:none}
+.ptbl tr:hover td{background:var(--sand)}
+
+/* Pills */
+.pill{display:inline-block;padding:2px 8px;font-size:10px;font-weight:500;letter-spacing:.05em;border-radius:2px}
+.pill-propuesta{background:#ede9fe;color:#6d28d9}
+.pill-contratado{background:#dbeafe;color:#1d4ed8}
+.pill-en_proceso{background:#fef3c7;color:#92400e}
+.pill-completado{background:#dcfce7;color:#15803d}
+.pill-cancelado{background:#f3f4f6;color:#6b7280}
+
+.pill-pend{background:#fffbeb;color:#92400e}
+.pill-pagado{background:#dcfce7;color:#15803d}
+.pill-facturado{background:#dbeafe;color:#1d4ed8}
+
+/* Modal */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:400;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--white);width:min(580px,96vw);border-radius:2px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.2);max-height:92vh;display:flex;flex-direction:column}
+.modal-head{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;flex-shrink:0}
+.modal-title{font-size:14px;font-weight:400;letter-spacing:.03em}
+.modal-x{margin-left:auto;background:none;border:none;font-size:18px;cursor:pointer;color:var(--ink3)}
+.modal-body{padding:20px;overflow-y:auto;flex:1}
+.modal-foot{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-shrink:0}
+.form-row{display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.form-group{display:flex;flex-direction:column;flex:1;min-width:120px}
+.form-group.full{flex:100%}
+.form-label{font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-bottom:5px}
+.form-input,.form-select,.form-textarea{border:1px solid var(--border2);padding:7px 10px;font-size:12px;color:var(--ink);outline:none;background:var(--white);font-family:'Jost',sans-serif;width:100%}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--gold)}
+.form-select{cursor:pointer;appearance:none}
+.section-ttl{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:14px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+
+.empty{text-align:center;padding:48px 20px;color:var(--ink3);font-size:13px}
+.empty-icon{font-size:28px;margin-bottom:8px}
+
+.icon-btn{background:none;border:none;cursor:pointer;color:var(--ink3);font-size:14px;padding:3px 5px;transition:.1s}
+.icon-btn:hover{color:var(--gold)}
+
+@media(max-width:600px){
+  .boda-head{grid-template-columns:1fr auto;grid-template-rows:auto auto auto;}
+  .stats-bar,.vend-row{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <a href="/" class="logo">Two Travel</a>
+  <div class="hdiv"></div>
+  <span class="hls">Finanzas Bodas</span>
+  <a href="/menu.html#finanzas" class="back">← Menú</a>
+</div>
+
+<div class="toolbar">
+  <button class="tbtn primary" onclick="openModal()">+ Nueva Boda</button>
+  <div class="search">
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="5"/><line x1="10" y1="10" x2="14" y2="14"/></svg>
+    <input type="text" id="search-input" placeholder="Buscar pareja, lugar..." oninput="searchQ=this.value;render()">
+  </div>
+  <select class="filter-sel" onchange="filterStatus=this.value;render()">
+    <option value="">Todos los estados</option>
+    <option value="propuesta">Propuesta</option>
+    <option value="contratado">Contratado</option>
+    <option value="en_proceso">En Proceso</option>
+    <option value="completado">Completado</option>
+    <option value="cancelado">Cancelado</option>
+  </select>
+  <select class="filter-sel" id="vend-filter" onchange="filterVend=this.value;render()">
+    <option value="">Todas las vendedoras</option>
+    <option value="Alexandra">Alexandra</option>
+    <option value="Angelica">Angelica</option>
+    <option value="Julith">Julith</option>
+  </select>
+  <button class="tbtn" onclick="exportCSV()">⬇ Excel</button>
+  <span class="sync-info" id="sync-info">Cargando...</span>
+</div>
+
+<div class="content" id="content"></div>
+
+<!-- MODAL nueva/editar boda -->
+<div class="overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title" id="modal-title">Nueva Boda</span>
+      <button class="modal-x" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label class="form-label">Pareja *</label>
+          <input class="form-input" id="f-pareja" placeholder="ej. María & Juan García">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha de Boda *</label>
+          <input class="form-input" type="date" id="f-fecha">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Ciudad / Lugar</label>
+          <input class="form-input" id="f-lugar" placeholder="ej. Cartagena - Club de Pesca">
+        </div>
+        <div class="form-group">
+          <label class="form-label">N° de Invitados</label>
+          <input class="form-input" type="number" id="f-pax" placeholder="100">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Vendedora</label>
+          <select class="form-select" id="f-vend">
+            <option value="">—</option>
+            <option value="Alexandra">Alexandra</option>
+            <option value="Angelica">Angelica</option>
+            <option value="Julith">Julith</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Estado</label>
+          <select class="form-select" id="f-status">
+            <option value="propuesta">Propuesta</option>
+            <option value="contratado">Contratado</option>
+            <option value="en_proceso">En Proceso</option>
+            <option value="completado">Completado</option>
+            <option value="cancelado">Cancelado</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Moneda</label>
+          <select class="form-select" id="f-currency">
+            <option value="USD">USD</option>
+            <option value="COP">COP</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-ttl">Contrato</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Valor total contrato</label>
+          <input class="form-input" type="number" id="f-contrato" placeholder="0" oninput="updateProgHint()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Anticipo recibido</label>
+          <input class="form-input" type="number" id="f-anticipo" placeholder="0" oninput="updateProgHint()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Total recibido</label>
+          <input class="form-input" type="number" id="f-recibido" placeholder="0" oninput="updateProgHint()">
+        </div>
+      </div>
+      <div id="prog-hint" style="font-size:11px;color:var(--ink3);margin:-8px 0 12px"></div>
+
+      <div class="section-ttl">Gastos / Proveedores</div>
+
+      <div id="gastos-list"></div>
+      <button type="button" class="tbtn" onclick="addGasto()" style="margin-top:4px;font-size:11px">+ Agregar gasto</button>
+
+      <div class="section-ttl" style="margin-top:20px">Notas</div>
+      <textarea class="form-textarea" id="f-notes" rows="3" placeholder="Detalles del contrato, cliente, referencias..."></textarea>
+
+    </div>
+    <div class="modal-foot">
+      <button class="tbtn" onclick="closeModal()">Cancelar</button>
+      <button class="tbtn primary" onclick="saveBoda()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SB_URL = 'https://zcgisoigfzytpanoaomq.supabase.co';
+const SB_KEY = 'sb_publishable_7k9A4WP1x7hDQdrsHY52jQ_Rpj3ASjU';
+const LS_KEY = 'tt_bodas_finance';
+
+let bodas = [];
+let searchQ = '';
+let filterStatus = '';
+let filterVend = '';
+let _editId = null;
+let _gastoRows = []; // temp gastos while form is open
+
+/* ── LOAD / SAVE ── */
+function lsLoad() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null') || []; } catch { return []; }
+}
+function lsSave(arr) { try { localStorage.setItem(LS_KEY, JSON.stringify(arr)); } catch {} }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+async function loadCloud() {
+  setSyncInfo('Sincronizando...');
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/kickoffs?id=eq.bodas_finance_v1&select=data`, {
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
+    });
+    const arr = await r.json();
+    if (arr.length && arr[0].data?.bodas?.length) {
+      bodas = arr[0].data.bodas;
+      lsSave(bodas);
+      setSyncInfo('Sincronizado · ' + new Date().toLocaleTimeString('es', { hour:'2-digit', minute:'2-digit' }));
+    } else {
+      setSyncInfo('Local');
+    }
+  } catch {
+    setSyncInfo('Local (sin conexión)');
+  }
+  render();
+}
+
+function saveCloud() {
+  lsSave(bodas);
+  fetch(`${SB_URL}/rest/v1/kickoffs`, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({ id: 'bodas_finance_v1', data: { bodas } })
+  }).catch(() => {});
+}
+
+function setSyncInfo(t) { document.getElementById('sync-info').textContent = t; }
+
+/* ── RENDER ── */
+const STATUS_MAP = {
+  propuesta:   { label: 'Propuesta',   cls: 'pill-propuesta' },
+  contratado:  { label: 'Contratado',  cls: 'pill-contratado' },
+  en_proceso:  { label: 'En Proceso',  cls: 'pill-en_proceso' },
+  completado:  { label: 'Completado',  cls: 'pill-completado' },
+  cancelado:   { label: 'Cancelado',   cls: 'pill-cancelado' },
+};
+const GASTO_STATUS = {
+  pend:       { label: 'Pendiente', cls: 'pill-pend' },
+  facturado:  { label: 'Facturado', cls: 'pill-facturado' },
+  pagado:     { label: 'Pagado',    cls: 'pill-pagado' },
+};
+
+function fmt(n, cur) {
+  if (!n) return '—';
+  const v = parseFloat(n);
+  if (isNaN(v)) return '—';
+  if (cur === 'COP') return 'COP $' + Math.round(v).toLocaleString('es');
+  return 'USD ' + v.toLocaleString('es', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso + 'T12:00:00');
+  return d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function pill(status, map) {
+  const s = map[status] || { label: status, cls: 'pill-propuesta' };
+  return `<span class="pill ${s.cls}">${s.label}</span>`;
+}
+
+function render() {
+  const ct = document.getElementById('content');
+
+  // Filter
+  const items = bodas.filter(b => {
+    const q = searchQ.toLowerCase();
+    if (q && ![(b.pareja||''), (b.lugar||''), (b.vendedora||'')].some(s => s.toLowerCase().includes(q))) return false;
+    if (filterStatus && b.status !== filterStatus) return false;
+    if (filterVend && b.vendedora !== filterVend) return false;
+    return true;
+  }).sort((a, b) => (a.fecha || '') > (b.fecha || '') ? 1 : -1);
+
+  // Totals
+  const allActive = bodas.filter(b => b.status !== 'cancelado');
+  const totalContrato = allActive.reduce((s, b) => s + (parseFloat(b.contrato) || 0), 0);
+  const totalRecibido = allActive.reduce((s, b) => s + (parseFloat(b.recibido) || 0), 0);
+  const totalGastos   = allActive.reduce((s, b) => s + (b.gastos || []).reduce((g, x) => g + (parseFloat(x.monto) || 0), 0), 0);
+  const totalPendPago = allActive.reduce((s, b) => s + (b.gastos || []).filter(g => g.status === 'pend').reduce((g, x) => g + (parseFloat(x.monto) || 0), 0), 0);
+
+  // Per-vendedora
+  const vendedoras = ['Alexandra', 'Angelica', 'Julith'];
+
+  let html = `<div class="stats-bar">
+    <div class="stat-card"><div class="stat-label">Bodas activas</div><div class="stat-val">${allActive.length}</div><div class="stat-sub">${bodas.length} total</div></div>
+    <div class="stat-card"><div class="stat-label">Valor contratos</div><div class="stat-val" style="font-size:16px">USD ${Math.round(totalContrato).toLocaleString('es')}</div><div class="stat-sub">activos</div></div>
+    <div class="stat-card"><div class="stat-label">Total cobrado</div><div class="stat-val" style="font-size:16px;color:#16a34a">USD ${Math.round(totalRecibido).toLocaleString('es')}</div><div class="stat-sub">${totalContrato ? Math.round(totalRecibido / totalContrato * 100) + '% del total' : ''}</div></div>
+    <div class="stat-card"><div class="stat-label">Gastos totales</div><div class="stat-val" style="font-size:16px;color:#dc2626">USD ${Math.round(totalGastos).toLocaleString('es')}</div><div class="stat-sub">${fmt(totalPendPago, 'USD')} pendiente de pago</div></div>
+  </div>`;
+
+  // Vendedora summary cards
+  html += `<div class="vend-row">`;
+  vendedoras.forEach(v => {
+    const vBodas = bodas.filter(b => b.vendedora === v && b.status !== 'cancelado');
+    const vContrato = vBodas.reduce((s, b) => s + (parseFloat(b.contrato) || 0), 0);
+    const vRec = vBodas.reduce((s, b) => s + (parseFloat(b.recibido) || 0), 0);
+    const isActive = filterVend === v;
+    html += `<div class="vend-card${isActive ? ' active' : ''}" onclick="filterVend=filterVend==='${v}'?'':'${v}';document.getElementById('vend-filter').value=filterVend;render()">
+      <div class="name">${v}</div>
+      <div class="nums">${vBodas.length} boda${vBodas.length !== 1 ? 's' : ''}</div>
+      ${vContrato ? `<div class="amount">USD ${Math.round(vContrato).toLocaleString('es')}</div>` : '<div class="nums">Sin contratos</div>'}
+      ${vRec ? `<div style="font-size:10px;color:var(--green);margin-top:1px">Cobrado: USD ${Math.round(vRec).toLocaleString('es')}</div>` : ''}
+    </div>`;
+  });
+  html += `</div>`;
+
+  if (!items.length) {
+    ct.innerHTML = html + `<div class="empty"><div class="empty-icon">💍</div>${bodas.length ? 'Sin resultados para este filtro.' : 'No hay bodas registradas aún. Agrega la primera.'}</div>`;
+    return;
+  }
+
+  items.forEach(b => {
+    const contrato = parseFloat(b.contrato) || 0;
+    const recibido = parseFloat(b.recibido) || 0;
+    const gastos   = (b.gastos || []).reduce((s, g) => s + (parseFloat(g.monto) || 0), 0);
+    const pct = contrato ? Math.min(100, Math.round(recibido / contrato * 100)) : 0;
+    const utilidad = recibido - gastos;
+
+    const gastosRows = (b.gastos || []).map((g, gi) => `
+      <tr>
+        <td>${esc(g.desc || '—')}</td>
+        <td>${esc(g.proveedor || '—')}</td>
+        <td>${fmt(g.monto, b.currency)}</td>
+        <td>${pill(g.status || 'pend', GASTO_STATUS)}</td>
+        <td style="text-align:right">
+          <button class="icon-btn" onclick="toggleGastoStatus('${b.id}',${gi})">🔄</button>
+          <button class="icon-btn" onclick="deleteGasto('${b.id}',${gi})">🗑</button>
+        </td>
+      </tr>`).join('');
+
+    html += `<div class="boda-card" id="boda-${b.id}">
+      <div class="boda-head" onclick="toggleBoda('${b.id}')">
+        <div>
+          <div class="boda-pareja">${esc(b.pareja || '—')}</div>
+          <div class="boda-meta">${fmtDate(b.fecha)}${b.lugar ? ' · ' + esc(b.lugar) : ''}${b.pax ? ' · ' + b.pax + ' pax' : ''}</div>
+        </div>
+        <div>${pill(b.status, STATUS_MAP)}</div>
+        <div style="text-align:right;min-width:90px">
+          <div style="font-size:11px;color:var(--ink3)">Contrato</div>
+          <div style="font-size:13px;font-weight:500">${fmt(b.contrato, b.currency)}</div>
+        </div>
+        <div style="text-align:right;min-width:80px">
+          <div style="font-size:11px;color:var(--ink3)">Cobrado</div>
+          <div style="font-size:13px;color:${recibido >= contrato && contrato ? 'var(--green)' : 'var(--ink)'}">${fmt(b.recibido, b.currency)}</div>
+        </div>
+        <div style="text-align:right;min-width:70px">
+          <div style="font-size:11px;color:var(--ink3)">Utilidad</div>
+          <div style="font-size:13px;color:${utilidad >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(utilidad, b.currency)}</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          ${b.vendedora ? `<span style="font-size:10px;padding:2px 7px;background:var(--purple-bg);color:var(--purple)">${esc(b.vendedora)}</span>` : ''}
+          <button class="icon-btn" onclick="event.stopPropagation();openModal('${b.id}')">✏️</button>
+          <button class="icon-btn" onclick="event.stopPropagation();deleteBoda('${b.id}')">🗑</button>
+          <span style="font-size:12px;color:var(--ink3)">▾</span>
+        </div>
+      </div>
+      <div class="boda-body" id="body-${b.id}">
+        <div class="prog-wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:11px;color:var(--ink3)">Cobro</span>
+            <span style="font-size:11px;font-weight:500;color:${pct>=100?'var(--green)':'var(--ink2)'}">${pct}%</span>
+          </div>
+          <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${pct>=100?'var(--green)':'var(--gold)'}"></div></div>
+        </div>
+        ${b.notes ? `<div style="font-size:12px;color:var(--ink2);background:var(--sand);padding:8px 12px;margin-bottom:12px;white-space:pre-wrap">${esc(b.notes)}</div>` : ''}
+        <div style="font-size:11px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px">Gastos / Proveedores</div>
+        ${b.gastos?.length ? `<table class="ptbl">
+          <thead><tr>
+            <th>Descripción</th><th>Proveedor</th><th>Monto</th><th>Estado</th><th></th>
+          </tr></thead>
+          <tbody>${gastosRows}</tbody>
+          <tfoot>
+            <tr style="background:var(--sand)">
+              <td colspan="2" style="font-weight:500;font-size:11px;padding:7px 10px">Total gastos</td>
+              <td style="font-weight:500;font-size:12px;padding:7px 10px">${fmt(gastos, b.currency)}</td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
+        </table>` : `<p style="font-size:12px;color:var(--ink3)">Sin gastos registrados.</p>`}
+        <button class="tbtn" style="margin-top:10px;font-size:11px" onclick="addGastoInline('${b.id}')">+ Agregar gasto</button>
+      </div>
+    </div>`;
+  });
+
+  ct.innerHTML = html;
+}
+
+function toggleBoda(id) {
+  const body = document.getElementById('body-' + id);
+  if (body) body.classList.toggle('open');
+}
+
+/* ── GASTO STATUS CYCLE ── */
+const GASTO_CYCLE = ['pend', 'facturado', 'pagado'];
+function toggleGastoStatus(id, gi) {
+  const b = bodas.find(x => x.id === id);
+  if (!b || !b.gastos?.[gi]) return;
+  const cur = b.gastos[gi].status || 'pend';
+  b.gastos[gi].status = GASTO_CYCLE[(GASTO_CYCLE.indexOf(cur) + 1) % GASTO_CYCLE.length];
+  saveCloud(); render();
+}
+
+function deleteGasto(id, gi) {
+  const b = bodas.find(x => x.id === id);
+  if (!b) return;
+  b.gastos.splice(gi, 1);
+  saveCloud(); render();
+}
+
+/* ── MODAL ── */
+function openModal(id) {
+  _editId = id || null;
+  _gastoRows = [];
+  document.getElementById('modal-title').textContent = id ? 'Editar Boda' : 'Nueva Boda';
+
+  const b = id ? bodas.find(x => x.id === id) : null;
+  document.getElementById('f-pareja').value   = b?.pareja || '';
+  document.getElementById('f-fecha').value    = b?.fecha || '';
+  document.getElementById('f-lugar').value    = b?.lugar || '';
+  document.getElementById('f-pax').value      = b?.pax || '';
+  document.getElementById('f-vend').value     = b?.vendedora || '';
+  document.getElementById('f-status').value   = b?.status || 'propuesta';
+  document.getElementById('f-currency').value = b?.currency || 'USD';
+  document.getElementById('f-contrato').value = b?.contrato || '';
+  document.getElementById('f-anticipo').value = b?.anticipo || '';
+  document.getElementById('f-recibido').value = b?.recibido || '';
+  document.getElementById('f-notes').value    = b?.notes || '';
+
+  _gastoRows = JSON.parse(JSON.stringify(b?.gastos || []));
+  renderGastoRows();
+  updateProgHint();
+
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('f-pareja').focus();
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  _editId = null;
+}
+
+function renderGastoRows() {
+  const wrap = document.getElementById('gastos-list');
+  if (!_gastoRows.length) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = _gastoRows.map((g, i) => `
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+      <input class="form-input" value="${esc(g.desc||'')}" placeholder="Descripción" oninput="_gastoRows[${i}].desc=this.value" style="flex:2;min-width:120px">
+      <input class="form-input" value="${esc(g.proveedor||'')}" placeholder="Proveedor" oninput="_gastoRows[${i}].proveedor=this.value" style="flex:1;min-width:100px">
+      <input class="form-input" type="number" value="${g.monto||''}" placeholder="Monto" oninput="_gastoRows[${i}].monto=this.value" style="width:100px;flex:none">
+      <select class="form-select" onchange="_gastoRows[${i}].status=this.value" style="width:120px;flex:none">
+        ${['pend','facturado','pagado'].map(s=>`<option value="${s}"${(g.status||'pend')===s?' selected':''}>${GASTO_STATUS[s].label}</option>`).join('')}
+      </select>
+      <button class="icon-btn" onclick="_gastoRows.splice(${i},1);renderGastoRows()">🗑</button>
+    </div>`).join('');
+}
+
+function addGasto() {
+  _gastoRows.push({ desc: '', proveedor: '', monto: '', status: 'pend' });
+  renderGastoRows();
+}
+
+function updateProgHint() {
+  const c = parseFloat(document.getElementById('f-contrato').value) || 0;
+  const r = parseFloat(document.getElementById('f-recibido').value) || 0;
+  const hint = document.getElementById('prog-hint');
+  if (c && r) hint.textContent = `Cobrado: ${Math.round(r/c*100)}% del contrato`;
+  else hint.textContent = '';
+}
+
+function saveBoda() {
+  const pareja = document.getElementById('f-pareja').value.trim();
+  if (!pareja) { alert('Ingresa el nombre de la pareja.'); return; }
+  const b = {
+    id:       _editId || uid(),
+    pareja,
+    fecha:      document.getElementById('f-fecha').value,
+    lugar:      document.getElementById('f-lugar').value.trim(),
+    pax:        document.getElementById('f-pax').value,
+    vendedora:  document.getElementById('f-vend').value,
+    status:     document.getElementById('f-status').value,
+    currency:   document.getElementById('f-currency').value,
+    contrato:   parseFloat(document.getElementById('f-contrato').value) || 0,
+    anticipo:   parseFloat(document.getElementById('f-anticipo').value) || 0,
+    recibido:   parseFloat(document.getElementById('f-recibido').value) || 0,
+    notes:      document.getElementById('f-notes').value.trim(),
+    gastos:     _gastoRows.filter(g => g.desc || g.monto),
+    createdAt:  _editId ? (bodas.find(x=>x.id===_editId)?.createdAt || new Date().toISOString()) : new Date().toISOString(),
+    updatedAt:  new Date().toISOString(),
+  };
+  if (_editId) { const idx = bodas.findIndex(x => x.id === _editId); if (idx >= 0) bodas[idx] = b; }
+  else bodas.unshift(b);
+  saveCloud();
+  closeModal();
+  render();
+}
+
+function deleteBoda(id) {
+  if (!confirm('¿Eliminar esta boda? Esta acción no se puede deshacer.')) return;
+  bodas = bodas.filter(b => b.id !== id);
+  saveCloud(); render();
+}
+
+/* ── INLINE GASTO ── */
+function addGastoInline(id) {
+  const b = bodas.find(x => x.id === id);
+  if (!b) return;
+  const desc = prompt('Descripción del gasto:');
+  if (!desc?.trim()) return;
+  const montoStr = prompt('Monto (' + (b.currency || 'USD') + '):');
+  const monto = parseFloat(montoStr) || 0;
+  if (!monto) return;
+  const prov = prompt('Proveedor (opcional):') || '';
+  if (!b.gastos) b.gastos = [];
+  b.gastos.push({ desc: desc.trim(), proveedor: prov.trim(), monto, status: 'pend' });
+  saveCloud(); render();
+  setTimeout(() => {
+    const body = document.getElementById('body-' + id);
+    if (body) body.classList.add('open');
+  }, 50);
+}
+
+/* ── EXPORT CSV ── */
+function exportCSV() {
+  const rows = [['Pareja','Fecha','Lugar','Pax','Vendedora','Estado','Moneda','Contrato','Anticipo','Recibido','Gastos','Utilidad','Notas']];
+  bodas.forEach(b => {
+    const gastos = (b.gastos||[]).reduce((s,g)=>s+(parseFloat(g.monto)||0),0);
+    rows.push([b.pareja,b.fecha,b.lugar,b.pax,b.vendedora,b.status,b.currency,b.contrato,b.anticipo,b.recibido,gastos,(parseFloat(b.recibido)||0)-gastos,b.notes]);
+  });
+  const csv = rows.map(r => r.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download = 'bodas_finance.csv'; a.click();
+}
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ── INIT ── */
+bodas = lsLoad();
+render();
+loadCloud();
+</script>
+</body>
+</html>
