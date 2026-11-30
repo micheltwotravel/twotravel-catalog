@@ -3634,6 +3634,25 @@ function ItineraryCanvas({ kickoff, onSave, onCartChange, onLangChange, clientTy
             }]);
             setCatalogTargetDay(null);
           }}
+          onPickMany={(svcs) => {
+            const ctType = clientTypeOverride ?? kickoff?.clientType ?? 1;
+            const grpSize = parseInt(kickoff?.groupSize || "1") || 1;
+            const baseCount = cart.filter(i => (i.dayLabel || "Sin día") === catalogTargetDay).length;
+            setCart(prev => [
+              ...prev,
+              ...svcs.map((svc, idx) => {
+                const newItem = mapServiceToCartItem(svc, ctType, grpSize);
+                return {
+                  ...newItem,
+                  _uid: `${newItem.id}_${Date.now()}_${Math.random()}_${idx}`,
+                  dayLabel: catalogTargetDay,
+                  sortOrder: baseCount + idx,
+                  displayName: lang === "en" ? (svc.name_en || svc.name || "") : (svc.name || ""),
+                };
+              }),
+            ]);
+            setCatalogTargetDay(null);
+          }}
         />
       )}
     </div>
@@ -4332,9 +4351,195 @@ const SUGGESTION_CATS = [
   { id: "paquetes",       ids: ["paquetes","packages"],      label: "📦 Paquetes" },
 ];
 
-function CatalogPickerModal({ services, clientType = 1, lang = "en", city = "", onClose, onPick }) {
+// ── Listas Fijas helpers ─────────────────────────────────────────────────────
+const LISTAS_KEY = "listas_fijas_v1";
+
+async function loadListasFijas() {
+  try {
+    const { data } = await supabase.from("kickoffs").select("data").eq("id", LISTAS_KEY).maybeSingle();
+    return data?.data?.listas || [];
+  } catch { return []; }
+}
+
+async function saveListasFijas(listas) {
+  try {
+    await supabase.from("kickoffs").upsert({ id: LISTAS_KEY, data: { listas } }, { onConflict: "id" });
+  } catch {}
+}
+
+function ListasFijasTab({ services, cityCode, lang, onApplyList }) {
+  const [listas, setListas] = useState(null); // null = loading
+  const [editingId, setEditingId] = useState(null);
+  const [newName, setNewName] = useState("");
+  const [newCity, setNewCity] = useState(cityCode || "CTG");
+  const [newDesc, setNewDesc] = useState("");
+  const [newSkus, setNewSkus] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [applyingId, setApplyingId] = useState(null);
+
+  useEffect(() => {
+    loadListasFijas().then(setListas);
+  }, []);
+
+  const cityListas = useMemo(() => {
+    if (!listas) return [];
+    if (!cityCode) return listas;
+    return listas.filter(l => !l.city || l.city === cityCode);
+  }, [listas, cityCode]);
+
+  const resolveSkus = (skuList) => {
+    const names = skuList.map(s => s.trim().toLowerCase()).filter(Boolean);
+    return (services || []).filter(svc =>
+      names.some(n =>
+        (svc.sku || "").toLowerCase() === n ||
+        (svc.name || "").toLowerCase().includes(n)
+      )
+    );
+  };
+
+  const handleApply = async (lista) => {
+    setApplyingId(lista.id);
+    const resolved = resolveSkus(lista.skus || []);
+    onApplyList(resolved, lista.name);
+    setTimeout(() => setApplyingId(null), 400);
+  };
+
+  const handleSave = async () => {
+    if (!newName.trim()) return;
+    const skuArr = newSkus.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+    const updated = listas ? [...listas] : [];
+    if (editingId) {
+      const idx = updated.findIndex(l => l.id === editingId);
+      if (idx >= 0) updated[idx] = { ...updated[idx], name: newName.trim(), city: newCity, desc: newDesc.trim(), skus: skuArr };
+    } else {
+      updated.push({ id: `lista_${Date.now()}`, name: newName.trim(), city: newCity, desc: newDesc.trim(), skus: skuArr });
+    }
+    setListas(updated);
+    await saveListasFijas(updated);
+    setShowForm(false);
+    setEditingId(null);
+    setNewName(""); setNewDesc(""); setNewSkus("");
+  };
+
+  const handleEdit = (lista) => {
+    setEditingId(lista.id);
+    setNewName(lista.name);
+    setNewCity(lista.city || "CTG");
+    setNewDesc(lista.desc || "");
+    setNewSkus((lista.skus || []).join("\n"));
+    setShowForm(true);
+  };
+
+  const handleDelete = async (id) => {
+    const updated = (listas || []).filter(l => l.id !== id);
+    setListas(updated);
+    await saveListasFijas(updated);
+  };
+
+  const CITY_LABELS_L = { CTG:"Cartagena", MDE:"Medellín", CDMX:"Mexico City", TUL:"Tulum", BOG:"Bogotá", CAB:"Los Cabos" };
+
+  if (listas === null) return <div className="text-sm text-neutral-500 py-6 text-center">Cargando listas…</div>;
+
+  return (
+    <div className="space-y-3">
+      {/* New list form */}
+      {showForm ? (
+        <div className="border rounded-xl p-3 bg-neutral-50 space-y-2">
+          <div className="text-xs font-semibold text-neutral-700">{editingId ? "Editar Lista" : "Nueva Lista"}</div>
+          <input
+            className="w-full border rounded px-2 py-1.5 text-sm"
+            placeholder="Nombre de la lista"
+            value={newName}
+            onChange={e => setNewName(e.target.value)}
+          />
+          <div className="flex gap-2">
+            <select className="flex-1 border rounded px-2 py-1.5 text-sm" value={newCity} onChange={e => setNewCity(e.target.value)}>
+              {Object.entries(CITY_LABELS_L).map(([code, label]) => (
+                <option key={code} value={code}>{label}</option>
+              ))}
+            </select>
+          </div>
+          <input
+            className="w-full border rounded px-2 py-1.5 text-sm"
+            placeholder="Descripción (opcional)"
+            value={newDesc}
+            onChange={e => setNewDesc(e.target.value)}
+          />
+          <textarea
+            className="w-full border rounded px-2 py-1.5 text-xs font-mono"
+            rows={4}
+            placeholder={"SKUs o nombres, uno por línea:\nDuster Privado\nSkyBar_CTG\nTour Chiva"}
+            value={newSkus}
+            onChange={e => setNewSkus(e.target.value)}
+          />
+          <div className="flex gap-2">
+            <button type="button" onClick={handleSave}
+              className="px-3 py-1.5 bg-neutral-900 text-white text-xs rounded-lg hover:bg-neutral-700">
+              Guardar
+            </button>
+            <button type="button" onClick={() => { setShowForm(false); setEditingId(null); setNewName(""); setNewDesc(""); setNewSkus(""); }}
+              className="px-3 py-1.5 border text-xs rounded-lg text-neutral-600 hover:bg-neutral-100">
+              Cancelar
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={() => { setNewCity(cityCode || "CTG"); setShowForm(true); }}
+          className="text-xs px-3 py-1.5 border border-dashed border-neutral-300 rounded-lg text-neutral-500 hover:border-neutral-500 hover:text-neutral-700 w-full">
+          + Nueva lista fija
+        </button>
+      )}
+
+      {cityListas.length === 0 && !showForm && (
+        <div className="text-sm text-neutral-500 py-4 text-center">
+          No hay listas para esta ciudad. Crea la primera.
+        </div>
+      )}
+
+      {cityListas.map(lista => {
+        const resolved = resolveSkus(lista.skus || []);
+        return (
+          <div key={lista.id} className="border rounded-xl p-3 bg-white space-y-1.5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="text-sm font-semibold text-neutral-900">{lista.name}</div>
+                {lista.desc && <div className="text-[11px] text-neutral-500">{lista.desc}</div>}
+                <div className="text-[10px] text-neutral-400 mt-0.5">{CITY_LABELS_L[lista.city] || lista.city} · {lista.skus?.length || 0} items ({resolved.length} resueltos)</div>
+              </div>
+              <div className="flex gap-1 shrink-0">
+                <button type="button" onClick={() => handleEdit(lista)} className="text-[11px] px-2 py-1 border rounded text-neutral-500 hover:bg-neutral-50">✏️</button>
+                <button type="button" onClick={() => handleDelete(lista.id)} className="text-[11px] px-2 py-1 border rounded text-red-400 hover:bg-red-50">🗑</button>
+              </div>
+            </div>
+            {resolved.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {resolved.slice(0, 6).map(svc => (
+                  <span key={svc.id || svc.sku} className="text-[10px] bg-neutral-100 px-1.5 py-0.5 rounded">
+                    {lang === "en" ? (svc.name_en || svc.name) : svc.name}
+                  </span>
+                ))}
+                {resolved.length > 6 && <span className="text-[10px] text-neutral-400">+{resolved.length - 6} más</span>}
+              </div>
+            )}
+            <button
+              type="button"
+              disabled={resolved.length === 0 || applyingId === lista.id}
+              onClick={() => handleApply(lista)}
+              className="w-full py-1.5 text-xs font-medium bg-neutral-900 text-white rounded-lg hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
+            >
+              {applyingId === lista.id ? "✓ Aplicada" : `Aplicar lista (${resolved.length} items)`}
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function CatalogPickerModal({ services, clientType = 1, lang = "en", city = "", onClose, onPick, onPickMany }) {
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("all");
+  const [catalogTab, setCatalogTab] = useState("catalog"); // "catalog" | "listas"
 
   // Resolve city code (CTG, MDE, CDMX, TUL, BOG) from any format
   const CITY_ALIASES = {
@@ -4448,6 +4653,31 @@ function CatalogPickerModal({ services, clientType = 1, lang = "en", city = "", 
       }
     >
       <div className="space-y-3">
+        {/* Tab switcher */}
+        <div className="flex gap-1 border-b pb-2">
+          {[
+            { id: "catalog", label: "📋 Catálogo" },
+            { id: "listas",  label: "📌 Listas Fijas" },
+          ].map(({ id, label }) => (
+            <button key={id} type="button" onClick={() => setCatalogTab(id)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition ${catalogTab === id ? "bg-neutral-900 text-white" : "text-neutral-500 hover:text-neutral-800 hover:bg-neutral-100"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {catalogTab === "listas" ? (
+          <ListasFijasTab
+            services={services}
+            cityCode={kickoffCityCode}
+            lang={lang}
+            onApplyList={(svcs, listName) => {
+              if (onPickMany) { onPickMany(svcs, listName); onClose(); }
+              else svcs.forEach(s => onPick(s));
+            }}
+          />
+        ) : (<>
+
         {!kickoffCityCode && (
           <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
             ⚠️ Este cliente no tiene ciudad asignada — se muestran todos los servicios. Asigna la ciudad al kickoff para filtrar correctamente.
@@ -4602,9 +4832,11 @@ const priceDisplay = usesLevels
             
           </div>
         )}
-        
+
+        </>)}
+
       </div>
-      
+
     </Modal>
   );
 }
