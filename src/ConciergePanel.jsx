@@ -8239,10 +8239,13 @@ function PresetMessages({ kickoff, lang }) {
     }] : []),
     {
       key: "pre", icon: "📋", label: "Pre Check-in",
-      url: `${base}/ci/${id}`,
-      text: isEs
-        ? `Hola ${first}!\n\nPor favor completa este formulario de pre check-in antes de tu llegada. Es importante que todos en el grupo lo completen. Esto nos ayuda a organizar la logística de tu viaje, como:\n• Información de vuelos (para transporte y solicitudes de check-in/check-out temprano).\n• Alergias e intolerancias alimentarias (para informar al staff y restaurantes).\n• Datos del pasaporte (requeridos para el check-in de la villa y entrada a la marina el día de bote).\n\n${base}/ci/${id}\n\n¡Gracias!`
-        : `Hi ${first}!\n\nPlease fill out this quick pre check-in form before your arrival. It's important that everyone in the group completes it. This helps us organize the logistics for your trip, like:\n• Flight information (for transport & early check-in/out requests).\n• Food allergies & restrictions (so we can inform staff and restaurants).\n• Passport details (required for villa check-in and marina entry on your boat day).\n\n${base}/ci/${id}\n\nThank you!`,
+      url: kickoff.checkInFormUrl || `${base}/ci/${id}`,
+      text: (() => {
+        const formUrl = kickoff.checkInFormUrl || `${base}/ci/${id}`;
+        return isEs
+          ? `Hola ${first}!\n\nPor favor comparte este formulario con todo tu grupo para que podamos preparar cada detalle de tu estadía. Esta información nos ayuda con:\n• Datos del pasaporte: Requeridos por la mayoría de villas como parte del proceso oficial de check-in, y a veces para el acceso al muelle o seguros de actividades.\n• Alergias e intolerancias alimentarias: Esto nos permite elegir restaurantes adecuados, notificar a los establecimientos con anticipación e informar al staff de la villa para los desayunos y comidas en la casa.\n• Información de vuelos: Esto nos permite coordinar el transporte al aeropuerto y organizar el número correcto de vehículos para la llegada y salida de tu grupo.\n\nPor favor asegúrate de que todos en el grupo lo completen antes de llegar. Nos ayuda a evitar retrasos y tener todo listo para ustedes.\n\n${formUrl}`
+          : `Hi ${first}!\n\nPlease share this form with your entire group so we can prepare every detail of your stay in advance. This information helps us with:\n• Passport details: Required by most villas as part of their official check-in process, and sometimes for dock access or activity insurance.\n• Dietary needs & allergies: This allows us to select suitable restaurants, notify venues in advance, and brief the villa staff for breakfasts and any meals at the house.\n• Flight information: This allows us to coordinate airport transportation and arrange the right number of vehicles for your group's arrival and departure.\n\nPlease make sure everyone in your group completes this before arrival. It helps us avoid delays and have everything ready for you.\n\n${formUrl}`;
+      })(),
     },
     {
       key: "catalogo", icon: "📖", label: isEs ? "Catálogo" : "Catalog",
@@ -9696,6 +9699,7 @@ export default function ConciergePanel({ onLogout, currentUser, panelMode }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [conciergeFilter, setConciergeFilter] = useState("all");
   const [filterCity, setFilterCity] = useState("all");
+  const [filterProps, setFilterProps] = useState(new Set()); // multi-select property filter
 
   const [selectedForSummary, setSelectedForSummary] = useState(null);
   const [infoPopup, setInfoPopup] = useState(null); // { title, text } for diet/passport popups
@@ -9988,6 +9992,23 @@ const loadKickoffs = async (forceRefresh = false) => {
     return ["all", ...CONCIERGE_LIST.filter(c=>!c.hidden).map((c) => c.name)];
   }, []);
 
+  const propertyOptions = useMemo(() => {
+    const seen = new Set();
+    kickoffs.forEach(k => {
+      const n = String(k.accommodationName || "").trim();
+      if (n) seen.add(n);
+    });
+    return [...seen].sort();
+  }, [kickoffs]);
+
+  const togglePropFilter = (name) => {
+    setFilterProps(prev => {
+      const next = new Set(prev);
+      next.has(name) ? next.delete(name) : next.add(name);
+      return next;
+    });
+  };
+
   const cityOptions = useMemo(() => {
     const FULL_TO_CODE = { CARTAGENA:"CTG", MEDELLÍN:"MDE", MEDELLIN:"MDE", "CIUDAD DE MÉXICO":"CDMX", "CIUDAD DE MEXICO":"CDMX", "MEXICO CITY":"CDMX", CDMX:"CDMX", TULUM:"TUL", "LOS CABOS":"CAB", CABOS:"CAB", CAB:"CAB", BOGOTÁ:"BOG", BOGOTA:"BOG", CALI:"CLO" };
     const LATAM = ["CTG","MDE","CDMX","TUL","CAB","BOG","CLO"];
@@ -10063,6 +10084,11 @@ const loadKickoffs = async (forceRefresh = false) => {
           if (!codes.includes(filterCity)) return false;
         }
 
+        if (filterProps.size > 0) {
+          const name = String(k.accommodationName || "").trim();
+          if (!filterProps.has(name)) return false;
+        }
+
         if (!q) return true;
         const text = [
           k.id,
@@ -10085,7 +10111,7 @@ const loadKickoffs = async (forceRefresh = false) => {
         if (!tB) return -1;
         return tB.localeCompare(tA);
       });
-  }, [kickoffs, search, statusFilter, conciergeFilter, filterCity]);
+  }, [kickoffs, search, statusFilter, conciergeFilter, filterCity, filterProps]);
 
   // Updates kickoff locally + in sheet but does NOT close the drawer
   const broadcastKickoffUpdate = (id, updates) => {
@@ -10431,6 +10457,32 @@ const loadKickoffs = async (forceRefresh = false) => {
                       style={active && code !== "all" ? { background: CITY_COLORS[code] || undefined, color: CITY_TEXT[code] || undefined, borderColor: CITY_TEXT[code] || undefined } : {}}
                     >
                       {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {propertyOptions.length > 0 && (
+              <div style={{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap"}}>
+                {filterProps.size > 0 && (
+                  <button
+                    onClick={() => setFilterProps(new Set())}
+                    className="tt-pill"
+                    style={{color:"#6b7280"}}
+                  >Todas las villas</button>
+                )}
+                {propertyOptions.map((name) => {
+                  const active = filterProps.has(name);
+                  return (
+                    <button
+                      key={name}
+                      onClick={() => togglePropFilter(name)}
+                      className={`tt-pill${active ? " active" : ""}`}
+                      style={active ? { background:"#fef3c7", color:"#92400e", borderColor:"#f59e0b" } : {}}
+                      title={name}
+                    >
+                      🏠 {name.length > 20 ? name.slice(0, 18) + "…" : name}
                     </button>
                   );
                 })}
