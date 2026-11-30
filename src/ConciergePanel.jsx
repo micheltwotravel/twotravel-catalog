@@ -2181,16 +2181,25 @@ function DaySection({ label, meta, items, loadingServices, availableDays,
     if (localLabel.trim() && localLabel !== label) onRenameLabel(localLabel.trim());
   };
 
+  const isSection = meta?.isSection;
+  const headerBg = isSection ? "bg-neutral-200" : "bg-neutral-900";
+  const labelColor = isSection ? "text-neutral-700" : "text-white";
+  const handleColor = isSection ? "text-neutral-400 hover:text-neutral-600" : "text-neutral-600 hover:text-neutral-400";
+  const closeColor = isSection ? "text-neutral-400 hover:text-red-500" : "text-neutral-600 hover:text-red-400";
+  const toggleColor = isSection ? "text-neutral-500 hover:text-neutral-700" : "text-neutral-500 hover:text-white";
+  const countColor = isSection ? "text-neutral-500" : "text-neutral-500";
+  const inputColor = isSection ? "text-neutral-500 placeholder-neutral-400 focus:text-neutral-700" : "text-neutral-400 placeholder-neutral-700 focus:text-white";
+
   return (
     <div className="border border-neutral-200 rounded-2xl overflow-hidden shadow-sm">
-      {/* ── Day header band ── */}
-      <div className="bg-neutral-900 px-4 py-3">
+      {/* ── Day / Section header band ── */}
+      <div className={`${headerBg} px-4 py-3`}>
         <div className="flex items-center justify-between gap-2">
           {/* Drag handle for day reordering */}
           {dragHandleProps && (
             <button type="button" {...dragHandleProps}
-              className="text-neutral-600 hover:text-neutral-400 cursor-grab active:cursor-grabbing touch-none flex-shrink-0 select-none mr-1"
-              title="Arrastrar para reordenar días"
+              className={`${handleColor} cursor-grab active:cursor-grabbing touch-none flex-shrink-0 select-none mr-1`}
+              title="Arrastrar para reordenar"
             >⠿</button>
           )}
           {/* Editable date / day label */}
@@ -2199,33 +2208,34 @@ function DaySection({ label, meta, items, loadingServices, availableDays,
               onChange={e => setLocalLabel(e.target.value)}
               onBlur={commitLabel}
               onKeyDown={e => { if (e.key === "Enter") commitLabel(); }}
-              className="bg-neutral-800 text-white text-sm font-bold rounded px-2 py-0.5 w-52 focus:outline-none border border-neutral-600"
+              className={`${isSection ? "bg-neutral-100 text-neutral-800 border-neutral-300" : "bg-neutral-800 text-white border-neutral-600"} text-sm font-bold rounded px-2 py-0.5 w-52 focus:outline-none border`}
             />
           ) : (
             <button type="button" onClick={() => setEditingLabel(true)}
-              title="Click para editar nombre/fecha del día"
-              className="text-sm font-bold text-white hover:text-neutral-300 text-left truncate max-w-[200px]">
+              title="Click para editar nombre"
+              className={`text-sm font-bold ${labelColor} hover:opacity-70 text-left truncate max-w-[200px]`}>
+              {isSection && <span className="text-[10px] font-normal mr-1.5 opacity-60">§</span>}
               {label}
             </button>
           )}
           <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-[10px] text-neutral-500">{items.length} act.</span>
+            <span className={`text-[10px] ${countColor}`}>{items.length} act.</span>
             <button type="button" onClick={() => setCollapsed(v => !v)}
-              className="text-neutral-500 hover:text-white text-xs w-5 text-center">
+              className={`${toggleColor} text-xs w-5 text-center`}>
               {collapsed ? "▼" : "▲"}
             </button>
             <button type="button" onClick={onRemoveDay}
-              className="text-neutral-600 hover:text-red-400 text-xs w-4 text-center">
+              className={`${closeColor} text-xs w-4 text-center`}>
               ✕
             </button>
           </div>
         </div>
-        {/* Editable day description (what goes into Travefy day title) */}
+        {/* Editable description */}
         <input
           value={meta.title || ""}
           onChange={e => onUpdateMeta({ title: e.target.value })}
-          placeholder="Descripción del día: ARRIVALS + CHECK IN + DINNER AT LA VITROLA…"
-          className="mt-1.5 w-full bg-transparent text-[11px] text-neutral-400 placeholder-neutral-700 focus:outline-none focus:text-white transition-colors"
+          placeholder={isSection ? "Notas o descripción de esta sección…" : "Descripción del día: ARRIVALS + CHECK IN + DINNER AT LA VITROLA…"}
+          className={`mt-1.5 w-full bg-transparent text-[11px] ${inputColor} transition-colors focus:outline-none`}
         />
       </div>
 
@@ -2408,6 +2418,12 @@ function ItineraryCanvas({ kickoff, onSave, onCartChange, onLangChange, clientTy
 
   const [cart,     setCart]     = useState(normalizeTierPrices(withUid(parseArr(kickoff?.cart))));
   const [dayMeta,  setDayMeta]  = useState(parseArr(kickoff?.dayMeta));
+
+  // Re-normalize prices when clientType changes (Tier 1 ↔ Tier 2)
+  useEffect(() => {
+    setCart(prev => normalizeTierPrices(prev));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resolvedClientType]);
   const [lang,     setLang]     = useState(kickoff?.lang || "en");
   const [services, setServices] = useState([]);
   const [loadingServices, setLoadingServices] = useState(false);
@@ -2586,27 +2602,58 @@ function ItineraryCanvas({ kickoff, onSave, onCartChange, onLangChange, clientTy
     setDayMeta(prev => [...prev, { label, title: "", sortOrder: prev.length }]);
   };
 
+  const addSection = () => {
+    const count = dayMeta.filter(dm => dm.isSection).length;
+    const label = count === 0 ? "Otros" : `Otros ${count + 1}`;
+    setDayMeta(prev => [...prev, { label, title: "", sortOrder: prev.length, isSection: true }]);
+  };
+
   const autoFillDayTitles = () => {
     const arrDate = kickoff?.arrivalDate;
     if (!arrDate) { alert("Necesitas configurar la fecha de llegada primero."); return; }
-    const loc  = lang === "es" ? "es-CO" : "en-US";
+    const loc = lang === "es" ? "es-CO" : "en-US";
 
-    // Calculate total days from arrival to departure
-    const depDate = kickoff?.departureDate;
-    const totalDays = (() => {
-      if (!depDate) return Math.max(days.length, 1);
-      const diff = Math.round(
-        (new Date(depDate + "T12:00:00") - new Date(arrDate + "T12:00:00")) / 86400000
-      );
-      return Math.max(diff + 1, 1);
-    })();
+    const is2Cities = kickoff?.city2 && kickoff?.arrivalDate2;
+    let dateLabels = [];
 
-    // Build date labels for each day slot
-    const dateLabels = Array.from({ length: totalDays }, (_, idx) => {
-      const d = new Date(arrDate + "T12:00:00");
-      d.setDate(d.getDate() + idx);
-      return d.toLocaleDateString(loc, { weekday: "long", month: "long", day: "numeric" });
-    });
+    if (is2Cities) {
+      // City 1: arrivalDate up to (not including) arrivalDate2
+      const arr1 = new Date(arrDate + "T12:00:00");
+      const arr2 = new Date(kickoff.arrivalDate2 + "T12:00:00");
+      const days1 = Math.max(1, Math.round((arr2 - arr1) / 86400000));
+      for (let i = 0; i < days1; i++) {
+        const d = new Date(arrDate + "T12:00:00");
+        d.setDate(d.getDate() + i);
+        dateLabels.push(d.toLocaleDateString(loc, { weekday: "long", month: "long", day: "numeric" }));
+      }
+      // City 2: arrivalDate2 through departureDate2
+      const depDate2 = kickoff?.departureDate2;
+      const days2 = (() => {
+        if (!depDate2) return 1;
+        const diff = Math.round((new Date(depDate2 + "T12:00:00") - arr2) / 86400000);
+        return Math.max(diff + 1, 1);
+      })();
+      for (let i = 0; i < days2; i++) {
+        const d = new Date(kickoff.arrivalDate2 + "T12:00:00");
+        d.setDate(d.getDate() + i);
+        dateLabels.push(d.toLocaleDateString(loc, { weekday: "long", month: "long", day: "numeric" }));
+      }
+    } else {
+      // Single city: arrivalDate through departureDate
+      const depDate = kickoff?.departureDate;
+      const totalDays = (() => {
+        if (!depDate) return Math.max(days.length, 1);
+        const diff = Math.round(
+          (new Date(depDate + "T12:00:00") - new Date(arrDate + "T12:00:00")) / 86400000
+        );
+        return Math.max(diff + 1, 1);
+      })();
+      dateLabels = Array.from({ length: totalDays }, (_, idx) => {
+        const d = new Date(arrDate + "T12:00:00");
+        d.setDate(d.getDate() + idx);
+        return d.toLocaleDateString(loc, { weekday: "long", month: "long", day: "numeric" });
+      });
+    }
 
     // Build rename map from existing day labels → new date labels
     const labelMap = {};
@@ -3406,6 +3453,11 @@ function ItineraryCanvas({ kickoff, onSave, onCartChange, onLangChange, clientTy
           <button type="button" onClick={addDay}
             className="px-3 py-1.5 rounded-lg border border-neutral-200 text-xs hover:bg-neutral-50 text-neutral-600">
             + Agregar día
+          </button>
+          <button type="button" onClick={addSection}
+            title="Agregar una sección libre (no cuenta como día)"
+            className="px-3 py-1.5 rounded-lg border border-neutral-200 text-xs hover:bg-neutral-50 text-neutral-500">
+            + Sección
           </button>
           <button type="button" onClick={autoFillWithDefaults}
             title="Generar días desde fechas de llegada/salida + agrega check-in, check-out y desayunos"

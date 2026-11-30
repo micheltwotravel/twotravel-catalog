@@ -728,7 +728,7 @@ function buildDays(matched, lang, dayMeta, tripCityRaw, clientType = 1) {
       return 0;
     });
     // Day band shows label; subtitle shows the descriptive title if set
-    return { label, title: dm?.title || "", date: dm?.date || "", items };
+    return { label, title: dm?.title || "", date: dm?.date || "", items, isSection: dm?.isSection || false };
   });
 }
 
@@ -963,6 +963,15 @@ const CSS = `
   .day-band-title{
     font-size:16px;color:#fff;margin-top:4px;
     font-weight:700;letter-spacing:-.1px;text-transform:none;
+  }
+  .day-band--section{
+    background:#f4f4f4;border-top:1px solid #e5e7eb;
+  }
+  .day-band--section .day-band-label{
+    font-size:14px;font-weight:600;color:#374151;letter-spacing:.2px;
+  }
+  .day-band--section .day-band-title{
+    color:#6b7280;
   }
 
   /* ══════════════════════════════════════
@@ -1671,10 +1680,16 @@ function SummaryPage({ kickoff, days, page, total, lang, editMode }) {
       <div className="section-title">{isEs ? "Resumen del Viaje" : "Trip Summary"}</div>
 
       <div className="sum-body">
-        {days.map((day, di) => (
-          <div key={day.label} className="sum-day-block">
+        {(() => { let dayNum = 0; return days.map((day) => {
+          if (!day.isSection) dayNum++;
+          return (
+          <div key={day.label} className={day.isSection ? "sum-day-block sum-day-block--section" : "sum-day-block"}>
             <div className="sum-day-header">
-              <span className="sum-day-num">{isEs ? "Día" : "Day"} {di + 1}</span>
+              {day.isSection ? (
+                <span className="sum-day-num" style={{ background: "#f3f4f6", color: "#6b7280" }}>§</span>
+              ) : (
+                <span className="sum-day-num">{isEs ? "Día" : "Day"} {dayNum}</span>
+              )}
               <Editable value={day.label} tag="span" className="sum-day-label" editMode={editMode}/>
               {day.title && (
                 <Editable value={day.title} tag="span" className="sum-day-sub" editMode={editMode}/>
@@ -1693,7 +1708,8 @@ function SummaryPage({ kickoff, days, page, total, lang, editMode }) {
               </div>
             ))}
           </div>
-        ))}
+          );
+        }); })()}
       </div>
 
       <PF n={page} total={total}/>
@@ -3182,12 +3198,18 @@ function DayPage({ kickoff, day, page, total, lang, editMode, onRemoveDay, onRem
     <div className="page" style={{ position: "relative" }}>
       <PH kickoff={kickoff}/>
 
-      {/* Day band — with remove-day button in edit mode */}
-      <div className="day-band" style={{ position: "relative" }}>
+      {/* Day / Section band — with remove button in edit mode */}
+      <div className={day.isSection ? "day-band day-band--section" : "day-band"} style={{ position: "relative" }}>
         <div className="day-band-inner">
           <div className="day-band-row">
-            <span className="day-band-sup">{lang === "es" ? "Día" : "Day"}</span>
-            <Editable value={day.label} tag="span" className="day-band-label" editMode={editMode} onChange={v => patchDay?.("label", v)}/>
+            {day.isSection ? (
+              <Editable value={day.label} tag="span" className="day-band-label" editMode={editMode} onChange={v => patchDay?.("label", v)}/>
+            ) : (
+              <>
+                <span className="day-band-sup">{lang === "es" ? "Día" : "Day"}</span>
+                <Editable value={day.label} tag="span" className="day-band-label" editMode={editMode} onChange={v => patchDay?.("label", v)}/>
+              </>
+            )}
           </div>
           {day.title && (
             <Editable value={day.title} tag="div" className="day-band-title" editMode={editMode} onChange={v => patchDay?.("title", v)}/>
@@ -3197,14 +3219,14 @@ function DayPage({ kickoff, day, page, total, lang, editMode, onRemoveDay, onRem
           <button
             onClick={onRemoveDay}
             className="no-print"
-            title="Remove this entire day"
+            title="Remove this section"
             style={{
               background: "#ef4444", color: "#fff", border: "none",
               borderRadius: 6, padding: "4px 10px", fontSize: 11,
               fontWeight: 700, cursor: "pointer", flexShrink: 0,
               marginLeft: 12,
             }}
-          >✕ Remove day</button>
+          >✕ Remove</button>
         )}
       </div>
 
