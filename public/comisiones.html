@@ -1282,38 +1282,63 @@ async function registrarEnQB(id){
 function registrarEnWO(id){
   const c = comisiones.find(x=>x.id===id);
   if(!c) return;
+  const base   = parseFloat(c.amount)||0;
+  const iva    = Math.round(base * 0.19);
+  const ret    = Math.round(base * 0.11);
+  const total  = base + iva - ret;
+  const fmtN   = n => n.toLocaleString('es-CO', {minimumFractionDigits:0});
+  const rows = [
+    ['Proveedor',     c.vendor||'—'],
+    ['Cliente / NIT', (c.client||'—') + (c.nit ? '  ·  NIT ' + c.nit : '')],
+    ['Descripción',   c.desc||c.description||'—'],
+    ['Fecha',         c.date||'—'],
+    ['Base comisión', fmtN(base) + ' ' + (c.currency||'COP')],
+    ['IVA 19%',       fmtN(iva)  + ' ' + (c.currency||'COP')],
+    ['ReteFte 11%',   fmtN(ret)  + ' ' + (c.currency||'COP')],
+    ['Total doc',     fmtN(total)+ ' ' + (c.currency||'COP')],
+    ['N° FVT',        c.fvt||'(pendiente)'],
+  ];
   const modal = document.createElement('div');
   modal.style.cssText='position:fixed;inset:0;z-index:900;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)';
   modal.innerHTML=`
-    <div style="background:#fff;border-radius:10px;padding:28px 28px 22px;min-width:320px;max-width:400px;box-shadow:0 12px 40px rgba(0,0,0,.2);font-family:Jost,sans-serif">
-      <div style="font-size:13px;font-weight:600;color:#1a1814;margin-bottom:4px">World Office · N° Factura</div>
-      <div style="font-size:11px;color:#7a7570;margin-bottom:18px">${esc(c.vendor||'')} — ${esc(c.client||'')}</div>
-      <label style="font-size:11px;color:#7a7570;display:block;margin-bottom:4px">N° FVT</label>
-      <input id="wo-fvt" type="text" value="${esc(c.fvt||'')}" placeholder="ej. FVT-737" autocomplete="off"
-        style="width:100%;padding:9px 12px;border:1.5px solid #ddd;border-radius:6px;font-size:13px;font-family:Jost,sans-serif;box-sizing:border-box;outline:none;transition:border-color .12s"
-        onfocus="this.style.borderColor='#1565c0'" onblur="this.style.borderColor='#ddd'">
-      <div style="display:flex;gap:10px;margin-top:20px;justify-content:flex-end">
-        <button id="wo-cancel" style="padding:8px 18px;border:1px solid #ddd;border-radius:6px;background:none;font-family:Jost,sans-serif;font-size:12px;cursor:pointer">Cancelar</button>
-        <button id="wo-confirm" style="padding:8px 18px;border:none;border-radius:6px;background:#1565c0;color:#fff;font-family:Jost,sans-serif;font-size:12px;font-weight:500;cursor:pointer">Guardar</button>
-        ${c.fvt?`<button id="wo-clear" style="padding:8px 14px;border:1px solid #fee2e2;border-radius:6px;background:none;color:#b91c1c;font-family:Jost,sans-serif;font-size:12px;cursor:pointer">Quitar</button>`:''}
+    <div style="background:#fff;border-radius:10px;padding:28px 28px 22px;min-width:380px;max-width:460px;box-shadow:0 12px 40px rgba(0,0,0,.2);font-family:Jost,sans-serif">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
+        <span style="font-size:14px;font-weight:600;color:#1a1814">World Office</span>
+        <span style="font-size:10px;background:#e8f0fe;color:#1565c0;padding:2px 8px;border-radius:3px;font-weight:600">Factura de venta</span>
+      </div>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:18px">
+        ${rows.map(([k,v])=>`<tr>
+          <td style="padding:5px 10px 5px 0;font-size:11px;color:#7a7570;white-space:nowrap;width:40%">${k}</td>
+          <td style="padding:5px 0;font-size:12px;font-weight:500;color:#1a1814">${v}</td>
+          <td style="padding:5px 0 5px 8px;width:28px">
+            <button onclick="wocopiar(this,'${v.replace(/'/g,'\\\'')}')" title="Copiar" style="background:none;border:none;cursor:pointer;color:#9a7d52;font-size:13px;padding:1px 4px;border-radius:3px;transition:background .1s" onmouseover="this.style.background='#f7f4ef'" onmouseout="this.style.background='none'">⎘</button>
+          </td>
+        </tr>`).join('')}
+      </table>
+      <div style="border-top:1px solid #eee;padding-top:16px;display:flex;gap:10px;align-items:center">
+        <label style="font-size:11px;color:#7a7570">N° FVT</label>
+        <input id="wo-fvt" type="text" value="${esc(c.fvt||'')}" placeholder="ej. FVT-737" autocomplete="off"
+          style="flex:1;padding:7px 10px;border:1.5px solid #ddd;border-radius:6px;font-size:12px;font-family:Jost,sans-serif;outline:none;transition:border-color .12s"
+          onfocus="this.style.borderColor='#1565c0'" onblur="this.style.borderColor='#ddd'">
+        <button id="wo-confirm" style="padding:7px 16px;border:none;border-radius:6px;background:#1565c0;color:#fff;font-family:Jost,sans-serif;font-size:12px;font-weight:500;cursor:pointer">Guardar N°</button>
+        <button id="wo-cancel" style="padding:7px 14px;border:1px solid #ddd;border-radius:6px;background:none;font-family:Jost,sans-serif;font-size:12px;cursor:pointer">Cerrar</button>
       </div>
     </div>`;
   document.body.appendChild(modal);
   const inp = document.getElementById('wo-fvt');
-  inp.focus(); inp.select();
   document.getElementById('wo-cancel').onclick = () => modal.remove();
-  if(document.getElementById('wo-clear')) document.getElementById('wo-clear').onclick = () => {
-    c.fvt=''; saveComisiones(); renderPanel(); modal.remove();
-  };
   document.getElementById('wo-confirm').onclick = () => {
     const val = inp.value.trim();
-    if(!val){ inp.style.borderColor='#dc2626'; return; }
-    c.fvt = val;
-    saveComisiones(); renderPanel(); modal.remove();
+    if(!val){ inp.style.borderColor='#dc2626'; inp.focus(); return; }
+    c.fvt = val; saveComisiones(); renderPanel(); modal.remove();
     showToast(`✓ World Office: ${val} guardado`);
   };
   inp.addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('wo-confirm').click(); if(e.key==='Escape') modal.remove(); });
   modal.addEventListener('click', e => { if(e.target===modal) modal.remove(); });
+}
+function wocopiar(btn, txt){
+  try{ navigator.clipboard.writeText(txt).then(()=>{ btn.textContent='✓'; setTimeout(()=>btn.textContent='⎘',1200); }); }
+  catch(e){ btn.textContent='✓'; setTimeout(()=>btn.textContent='⎘',1200); }
 }
 
 /* ── VIEW TOGGLE ── */
