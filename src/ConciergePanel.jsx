@@ -300,13 +300,17 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
   // Build accommodation URL (Airbnb / Booking link if concierge set one)
   const accomUrl = cl(kickoff.accommodationUrl || "");
 
-  // Detect 2-city trip
+  // Detect multi-city trip
   const cityRaw   = cl(kickoff.city || "");
-  const is2Cities = cityRaw.includes(",");
-  const city1Code = cityRaw.split(",")[0].trim();
-  const city2Code = cityRaw.split(",")[1]?.trim() || "";
+  const cityParts3 = cityRaw.split(",").map(s => s.trim()).filter(Boolean);
+  const is2Cities = cityParts3.length >= 2;
+  const is3Cities = cityParts3.length >= 3;
+  const city1Code = cityParts3[0] || "";
+  const city2Code = cityParts3[1] || "";
+  const city3Code = cityParts3[2] || "";
   const city1Name = cityFullName(city1Code);
   const city2Name = cityFullName(city2Code);
+  const city3Name = cityFullName(city3Code);
 
   // Info rows — each: { label, val, url?, sub? }
   const guestsVal = (() => { const raw = cl(kickoff.groupSize||""); if (!raw) return ""; if (/[a-zA-Z\(\)]/.test(raw)) return raw; const n = parseInt(raw)||0; if (!n) return raw; return `${n} ${n===1 ? t("person_singular",lang) : t("person_plural",lang)}`; })();
@@ -323,7 +327,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
     { label: is2Cities ? `${t("field_accommodation",lang)} — ${city1Name}` : t("field_accommodation",lang),
       val: cl(kickoff.accommodationName || ""), sub: cl(kickoff.barrio || "") },
     { label: t("field_address",lang), val: cl(kickoff.accommodationAddr || ""), url: accomUrl || null },
-    // City 2 dates & accommodation (only for 2-city trips)
+    // City 2 dates & accommodation (only for multi-city trips)
     ...(is2Cities && kickoff.arrivalDate2 ? [
       { label: t("field_arrival",lang)   + ` — ${city2Name}`, val: fmtDate(kickoff.arrivalDate2) },
       { label: t("field_departure",lang) + ` — ${city2Name}`, val: fmtDate(kickoff.departureDate2) },
@@ -331,6 +335,11 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
         val: cl(kickoff.accommodationName2 || ""), sub: cl(kickoff.barrio2 || "") },
       ...(kickoff.accommodationAddr2 ? [{ label: `${t("field_address",lang)} — ${city2Name}`,
         val: cl(kickoff.accommodationAddr2 || ""), url: cl(kickoff.accommodationUrl2 || "") || null }] : []),
+    ] : []),
+    // City 3 dates (only for 3-city trips)
+    ...(is3Cities && kickoff.arrivalDate3 ? [
+      { label: t("field_arrival",lang)   + ` — ${city3Name}`, val: fmtDate(kickoff.arrivalDate3) },
+      { label: t("field_departure",lang) + ` — ${city3Name}`, val: fmtDate(kickoff.departureDate3) },
     ] : []),
     // Concierge
     { label: "Concierge",                       val: cl(kickoff.assignedConciergeName || kickoff.assignedConcierge || ""), sub: cl(kickoff.conciergeTitle || "") },
@@ -6188,6 +6197,32 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arrivalDate2, departureDate2]);
 
+  // City 3 stay dates
+  const [arrivalDate3,   setArrivalDate3]   = useState(kickoff?.arrivalDate3   || "");
+  const [departureDate3, setDepartureDate3] = useState(kickoff?.departureDate3 || "");
+  const [tripDates3,     setTripDates3]     = useState(() => {
+    const a = kickoff?.arrivalDate3, d = kickoff?.departureDate3;
+    if (a && d) {
+      try {
+        const fmt = (s) => new Date(s + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" });
+        const yr  = new Date(d + "T12:00:00").getFullYear();
+        return `${fmt(a)} – ${fmt(d)}, ${yr}`;
+      } catch {}
+    }
+    return kickoff?.tripDates3 || "";
+  });
+
+  // Auto-sync tripDates3 when city 3 dates change
+  useEffect(() => {
+    if (!arrivalDate3 || !departureDate3) return;
+    try {
+      const fmt = (s) => new Date(s + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" });
+      const yr  = new Date(departureDate3 + "T12:00:00").getFullYear();
+      setTripDates3(`${fmt(arrivalDate3)} – ${fmt(departureDate3)}, ${yr}`);
+    } catch {}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrivalDate3, departureDate3]);
+
   const [checkIn,            setCheckIn]            = useState(kickoff?.checkIn            || "3:00 PM");
   const [checkOut,           setCheckOut]           = useState(kickoff?.checkOut           || "11:00 AM");
   const [welcomePdfUrl,      setWelcomePdfUrl]      = useState(kickoff?.welcomePdfUrl      || "https://drive.google.com/file/d/1-FMeJcmJUVz-9ULTXt6-7eIi_lGa0Y2X/view?usp=sharing");
@@ -6310,6 +6345,10 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
     arrivalDate2:      arrivalDate2.trim(),
     departureDate2:    departureDate2.trim(),
     tripDates2:        tripDates2.trim(),
+    // City 3 dates
+    arrivalDate3:      arrivalDate3.trim(),
+    departureDate3:    departureDate3.trim(),
+    tripDates3:        tripDates3.trim(),
     accommodationName2:  accommodationName2.trim(),
     accommodationAddr2:  accommodationAddr2.trim(),
     accommodationUrl2:   accommodationUrl2.trim(),
@@ -6387,6 +6426,9 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
   updates.departureDate          = departureDate;
   updates.arrivalDate2           = arrivalDate2;
   updates.departureDate2         = departureDate2;
+  updates.arrivalDate3           = arrivalDate3;
+  updates.departureDate3         = departureDate3;
+  updates.tripDates3             = tripDates3;
   updates.arrivalDateB           = arrivalDateB;
   updates.departureDateB         = departureDateB;
   updates.tripDates              = tripDates;
@@ -6776,6 +6818,33 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
                     <input value={tripDates2} onChange={(e) => setTripDates2(e.target.value)}
                       className="mt-0.5 w-full border border-neutral-200 rounded-lg px-2 py-1.5 text-xs bg-white focus:outline-none"
                       placeholder="Jun 1-5, 2026" />
+                  </div>
+                </div>
+              )}
+              {city.split(",").length >= 3 && (
+                <div className="col-span-2 border border-blue-200 rounded-xl px-3 py-3 space-y-2 bg-blue-50">
+                  <p className="text-[11px] font-semibold text-blue-700 uppercase tracking-wide">📅 Fechas de estadía — Ciudad 3 — {cityFullName(city.split(",")[2]?.trim())}</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[10px] text-neutral-500 mb-1">Llegada</label>
+                      <input type="date" value={arrivalDate3} min={departureDate2 || undefined} onChange={e => setArrivalDate3(e.target.value)}
+                        className="w-full border border-neutral-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400/30 bg-white" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-neutral-500 mb-1">Salida</label>
+                      <input type="date" value={departureDate3} min={arrivalDate3 || undefined} onChange={e => setDepartureDate3(e.target.value)}
+                        className="w-full border border-neutral-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400/30 bg-white" />
+                    </div>
+                  </div>
+                  {arrivalDate3 && departureDate3 && (() => {
+                    const n = Math.round((new Date(departureDate3) - new Date(arrivalDate3)) / 86400000);
+                    return n > 0 ? <p className="text-[10px] text-blue-600">🌙 {n} noche{n !== 1 ? "s" : ""}</p> : null;
+                  })()}
+                  <div>
+                    <label className="text-[10px] text-neutral-400">Texto portada ({cityFullName(city.split(",")[2]?.trim())})</label>
+                    <input value={tripDates3} onChange={(e) => setTripDates3(e.target.value)}
+                      className="mt-0.5 w-full border border-neutral-200 rounded-lg px-2 py-1.5 text-xs bg-white focus:outline-none"
+                      placeholder="Jun 8-12, 2026" />
                   </div>
                 </div>
               )}
