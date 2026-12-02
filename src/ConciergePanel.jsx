@@ -4557,9 +4557,10 @@ function CatalogPickerModal({ services, clientType = 1, lang = "en", city = "", 
   const CITY_ALIASES = {
     CTG:  ["ctg","cartagena","cartagena de indias"],
     MDE:  ["mde","medellin","medellín"],
-    CDMX: ["cdmx","mexico","ciudad de mexico","ciudad de méxico","cdmx"],
+    CDMX: ["cdmx","mexico","mexico city","ciudad de mexico","ciudad de méxico"],
     TUL:  ["tul","tulum"],
     BOG:  ["bog","bogota","bogotá"],
+    CAB:  ["cab","los cabos","cabos"],
   };
   const toCityCode = (raw) => {
     const s = String(raw || "").split(",")[0].trim().toLowerCase();
@@ -4573,7 +4574,7 @@ function CatalogPickerModal({ services, clientType = 1, lang = "en", city = "", 
 
   // All city codes in this kickoff (multi-city trips have comma-separated values)
   const kickoffCityCodes = useMemo(() => {
-    return String(city || "").split(",").map(c => toCityCode(c.trim())).filter(Boolean);
+    return [...new Set(String(city || "").split(",").map(c => toCityCode(c.trim())).filter(Boolean))];
   }, [city]);
   const kickoffCityCode = kickoffCityCodes[0] || ""; // primary city
 
@@ -6434,7 +6435,11 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
   updates.tripDates              = tripDates;
   updates.tripDates2             = tripDates2;
   updates.groupSize              = groupSize;
-  updates.city                   = cityFullName(city) || city;
+  // Normalize and deduplicate city codes on every save (fixes corrupted multi-city data)
+  const _n2c = Object.fromEntries(Object.entries(CITY_NAMES).map(([k,v]) => [v.toLowerCase(), k]));
+  const _normCityCode = s => { const t = s.trim(); return (CITY_NAMES[t.toUpperCase()] ? t.toUpperCase() : (_n2c[t.toLowerCase()] || t.toUpperCase())); };
+  const _dedupedCodes = [...new Set(city.split(",").map(_normCityCode).filter(Boolean))];
+  updates.city = _dedupedCodes.map(code => cityFullName(code) || code).join(", ");
   updates.conciergeTitle         = conciergeTitle.trim();
   updates.checkIn                = checkIn;
   updates.checkOut               = checkOut;
@@ -6650,7 +6655,9 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
                 )}
               </label>
               {(() => {
-                const kickoffCityList = city.split(",").map(c => c.trim().toUpperCase()).filter(Boolean);
+                const _n2cChips = Object.fromEntries(Object.entries(CITY_NAMES).map(([k,v]) => [v.toLowerCase(), k]));
+                const _normChip = s => { const t = s.trim(); return (CITY_NAMES[t.toUpperCase()] ? t.toUpperCase() : (_n2cChips[t.toLowerCase()] || t.toUpperCase())); };
+                const kickoffCityList = [...new Set(city.split(",").map(_normChip).filter(Boolean))];
                 const multiCity = kickoffCityList.length > 1;
                 return (
                   <div className="border rounded-lg divide-y bg-white">
@@ -6851,7 +6858,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
               <div>
                 <label className="text-[11px] text-neutral-500">Ciudad / Destino</label>
                 <div className="mt-1 flex flex-wrap gap-1">
-                  {[{code:"CTG",label:"Cartagena"},{code:"MDE",label:"Medellín"},{code:"CDMX",label:"CDMX"},{code:"TUL",label:"Tulum"},{code:"CAB",label:"Los Cabos"}].map(({code,label}) => {
+                  {[{code:"CTG",label:"Cartagena"},{code:"MDE",label:"Medellín"},{code:"CDMX",label:"Mexico City"},{code:"TUL",label:"Tulum"},{code:"CAB",label:"Los Cabos"}].map(({code,label}) => {
                     const cities = city ? city.split(",").map(s=>s.trim().toUpperCase()) : [];
                     const active = cities.includes(code) || cities.includes(label.toUpperCase()) || city.toUpperCase()===code || city.toUpperCase()===label.toUpperCase();
                     return (
