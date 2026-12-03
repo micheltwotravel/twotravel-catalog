@@ -6525,6 +6525,24 @@ const PROTECTED_MODES = new Set(["concierge","clientes-checkin","clientes-bodas"
 // ─── ITINERARY CATALOG (client-facing viewer) ─────────────────────
 const GAS_URL_IC = import.meta.env.VITE_GAS_URL;
 
+function renderMd(text) {
+  if (!text) return null;
+  const re = /\[([^\]]+)\]\((https?:\/\/[^)]+)\)|\*\*([^*]+)\*\*/g;
+  const nodes = []; let last = 0, m, k = 0;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) nodes.push(text.slice(last, m.index));
+    if (m[1] !== undefined) {
+      nodes.push(<a key={k++} href={m[2]} target="_blank" rel="noopener noreferrer"
+        style={{color:"#9a7d52",fontWeight:600,textDecoration:"none"}}>{m[1]}</a>);
+    } else {
+      nodes.push(<strong key={k++}>{m[3]}</strong>);
+    }
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+  return nodes;
+}
+
 function ItineraryCatalog() {
   const params    = new URLSearchParams(window.location.search);
   const kickoffId = params.get("kickoffId") || "";
@@ -6672,19 +6690,27 @@ function ItineraryCatalog() {
                 return all.filter(Boolean);
               })();
               return (
-                <div key={i} style={{background:"#fff",borderRadius:14,border:"1px solid #e5ddd3",overflow:"hidden",display:"flex"}}>
-                  {/* Photo */}
-                  {imgs.length > 0 && (
+                <div key={i} style={{background:"#fff",borderRadius:14,border:"1px solid #e5ddd3",overflow:"hidden",
+                  display:"flex",flexDirection: imgs.length > 1 ? "column" : "row"}}>
+                  {/* Photos — horizontal grid when 2+, left column when 1 */}
+                  {imgs.length > 1 ? (
+                    <div style={{display:"grid",
+                      gridTemplateColumns: imgs.length >= 3 ? "2fr 1fr" : "1fr 1fr",
+                      gridTemplateRows: imgs.length >= 3 ? "1fr 1fr" : "1fr",
+                      gap:2, height:140, flexShrink:0}}>
+                      {imgs.slice(0, 3).map((url, j) => (
+                        <img key={j} src={url} alt="" style={{
+                          width:"100%", height:"100%", objectFit:"cover", display:"block",
+                          gridRow: imgs.length >= 3 && j === 0 ? "1 / 3" : "auto",
+                        }} onError={e=>e.target.style.display="none"}/>
+                      ))}
+                    </div>
+                  ) : imgs.length === 1 ? (
                     <div style={{width:"38%",flexShrink:0,overflow:"hidden",position:"relative",minHeight:120}}>
                       <img src={imgs[0]} alt="" style={{width:"100%",height:"100%",objectFit:"cover",position:"absolute",inset:0}}
                         onError={e=>e.target.parentElement.style.display="none"}/>
-                      {imgs.length > 1 && (
-                        <div style={{position:"absolute",bottom:6,right:6,background:"rgba(0,0,0,.55)",color:"#fff",fontSize:9,borderRadius:10,padding:"2px 6px"}}>
-                          +{imgs.length-1}
-                        </div>
-                      )}
                     </div>
-                  )}
+                  ) : null}
                   {/* Content */}
                   <div style={{flex:1,padding:"14px 16px",display:"flex",flexDirection:"column",gap:4,minWidth:0}}>
                     {it.time && (
@@ -6696,8 +6722,8 @@ function ItineraryCatalog() {
                       {it.title || (en?"Untitled event":"Evento")}
                     </p>
                     {it.notes && (
-                      <p style={{fontSize:12,color:"#7a7570",margin:0,lineHeight:1.55}}>
-                        {it.notes}
+                      <p style={{fontSize:12,color:"#7a7570",margin:0,lineHeight:1.55,whiteSpace:"pre-line"}}>
+                        {renderMd(it.notes)}
                       </p>
                     )}
                     {it.location && (
