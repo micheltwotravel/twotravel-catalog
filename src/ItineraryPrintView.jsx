@@ -408,8 +408,18 @@ function NotesField({ notes, onSave }) {
 function noteToHtml(text) {
   if (!text) return "";
   const linkStyle = 'color:#2563eb;text-decoration:underline;';
-  return text
+
+  // Process line by line to handle bullets (- / • prefix) and boxes (> prefix)
+  const lines = text
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .split("\n");
+
+  const htmlLines = [];
+  let inBulletList = false;
+  let inBox = false;
+  const boxLines = [];
+
+  const inlineFormat = (s) => s
     .replace(/\[([^\]]+)\]\(\s*(https?:\/\/[^)]+?)\s*\)/g,
       (_, t, u) => `<a href="${driveViewUrl(u.trim())}" target="_blank" rel="noopener noreferrer" style="${linkStyle}">${t}</a>`)
     .replace(/(?<!href=")https?:\/\/[^\s<>"']+/g,
@@ -421,6 +431,39 @@ function noteToHtml(text) {
     .replace(/\^\^(.+?)\^\^/gs, '<mark style="background:#bbf7d0;padding:0 2px;">$1</mark>')
     .replace(/==(.+?)==/gs, '<mark style="background:#bfdbfe;padding:0 2px;">$1</mark>')
     .replace(/%%(.+?)%%/gs, '<mark style="background:#fecaca;padding:0 2px;">$1</mark>');
+
+  const flushBullets = () => { if (inBulletList) { htmlLines.push("</ul>"); inBulletList = false; } };
+  const flushBox    = () => {
+    if (inBox) {
+      const inner = boxLines.map(inlineFormat).join("<br>");
+      htmlLines.push(`<div style="border-left:3px solid #a5b4fc;background:#f5f3ff;padding:6px 10px;margin:4px 0;border-radius:0 6px 6px 0;font-size:inherit;">${inner}</div>`);
+      boxLines.length = 0;
+      inBox = false;
+    }
+  };
+
+  for (const raw of lines) {
+    const isBullet = /^[-•*]\s+/.test(raw);
+    const isBox    = /^>\s*/.test(raw);
+
+    if (isBullet) {
+      flushBox();
+      if (!inBulletList) { htmlLines.push('<ul style="margin:4px 0 4px 1.2em;padding:0;list-style:disc;">'); inBulletList = true; }
+      htmlLines.push(`<li style="margin-bottom:2px;">${inlineFormat(raw.replace(/^[-•*]\s+/, ""))}</li>`);
+    } else if (isBox) {
+      flushBullets();
+      inBox = true;
+      boxLines.push(raw.replace(/^>\s*/, ""));
+    } else {
+      flushBullets();
+      flushBox();
+      htmlLines.push(raw === "" ? "<br>" : inlineFormat(raw));
+    }
+  }
+  flushBullets();
+  flushBox();
+
+  return htmlLines.join("\n");
 }
 const NoteText = ({ text, style }) => (
   <span dangerouslySetInnerHTML={{ __html: noteToHtml(text) }} style={style} />

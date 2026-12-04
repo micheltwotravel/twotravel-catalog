@@ -1706,6 +1706,48 @@ function ActivityRow({ item, onUpdate, onRemove, onDuplicate, onResync, availabl
       setTimeout(() => { el.focus(); el.setSelectionRange(start + wrapped.length, start + wrapped.length); }, 0);
       return;
     }
+    if (marker === "bullet") {
+      // Prefix each selected line with "- ", or insert on current line
+      const before = el.value.slice(0, start);
+      const selText = el.value.slice(start, end) || "";
+      const after   = el.value.slice(end);
+      const lineStart = before.lastIndexOf("\n") + 1;
+      if (selText.includes("\n")) {
+        // Multi-line: prefix each line
+        const prefixed = selText.split("\n").map(l => /^[-•*]\s/.test(l) ? l : `- ${l}`).join("\n");
+        const newVal = el.value.slice(0, start) + prefixed + after;
+        el.value = newVal;
+        onUpdate(item._uid, { notes: newVal });
+      } else {
+        // Single line: prefix at line start
+        const prefix = "- ";
+        const newVal = el.value.slice(0, lineStart) + prefix + el.value.slice(lineStart);
+        el.value = newVal;
+        onUpdate(item._uid, { notes: newVal });
+        setTimeout(() => { el.focus(); el.setSelectionRange(lineStart + prefix.length + (start - lineStart), lineStart + prefix.length + (end - lineStart)); }, 0);
+      }
+      return;
+    }
+    if (marker === "box") {
+      // Prefix each selected line with "> ", or current line
+      const before = el.value.slice(0, start);
+      const selText = el.value.slice(start, end) || "";
+      const after   = el.value.slice(end);
+      const lineStart = before.lastIndexOf("\n") + 1;
+      if (selText.includes("\n")) {
+        const prefixed = selText.split("\n").map(l => /^>\s/.test(l) ? l : `> ${l}`).join("\n");
+        const newVal = el.value.slice(0, start) + prefixed + after;
+        el.value = newVal;
+        onUpdate(item._uid, { notes: newVal });
+      } else {
+        const prefix = "> ";
+        const newVal = el.value.slice(0, lineStart) + prefix + el.value.slice(lineStart);
+        el.value = newVal;
+        onUpdate(item._uid, { notes: newVal });
+        setTimeout(() => { el.focus(); el.setSelectionRange(lineStart + prefix.length + (start - lineStart), lineStart + prefix.length + (end - lineStart)); }, 0);
+      }
+      return;
+    }
     const wrap  = { b: `**${sel}**`, i: `_${sel}_`, u: `__${sel}__`, c: `~~${sel}~~`, c2: `^^${sel}^^`, c3: `==${sel}==`, c4: `%%${sel}%%` };
     const newVal = el.value.slice(0, start) + wrap[marker] + el.value.slice(end);
     el.value = newVal;
@@ -1994,6 +2036,8 @@ function ActivityRow({ item, onUpdate, onRemove, onDuplicate, onResync, availabl
                   ["i","I","italic","Cursiva"],
                   ["u","U","underline","Subrayado"],
                   ["link","🔗","text-blue-600 bg-blue-50","Hipervínculo"],
+                  ["bullet","•","text-neutral-700 bg-neutral-50","Viñeta (- línea)"],
+                  ["box","□","text-violet-700 bg-violet-50","Cuadro destacado (> línea)"],
                   ["c","◈","text-amber-600 bg-amber-50","Amarillo"],
                   ["c2","◈","text-green-700 bg-green-50","Verde"],
                   ["c3","◈","text-blue-600 bg-blue-50","Azul"],
