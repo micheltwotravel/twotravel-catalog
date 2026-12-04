@@ -1231,15 +1231,18 @@ function statusLabel(status, lang = "es") {
   return STATUS_LABELS[status]?.[lang] ?? status;
 }
 
-// Convert Google Drive share/folder links → thumbnail URL (works cross-origin in browser)
+// Convert Google Drive share/folder links → thumbnail URL (works cross-origin for public files)
 function driveImgUrl(url) {
   if (!url) return url;
+  // Non-Drive URL or already a good direct URL — return as-is
   if (!url.includes("drive.google.com")) return url;
+  if (url.includes("thumbnail?") || url.includes("lh3.google") || url.includes("/uc?")) return url;
+  // Folder links can't be used as images
+  if (url.includes("/folders/")) return url;
   const fileMatch = url.match(/\/file\/d\/([^/?]+)/);
-  if (fileMatch) return `https://lh3.googleusercontent.com/d/${fileMatch[1]}`;
+  if (fileMatch) return `https://drive.google.com/thumbnail?id=${fileMatch[1]}&sz=w800`;
   const openMatch = url.match(/[?&]id=([^&]+)/);
-  if (openMatch) return `https://lh3.googleusercontent.com/d/${openMatch[1]}`;
-  if (url.includes("lh3.google") || url.includes("thumbnail?")) return url;
+  if (openMatch) return `https://drive.google.com/thumbnail?id=${openMatch[1]}&sz=w800`;
   return url;
 }
 
