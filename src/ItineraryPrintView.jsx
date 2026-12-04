@@ -1453,6 +1453,37 @@ function CoverPage({ kickoff, total, lang, editMode, checkinResponses = [] }) {
         )}
 
 
+        {/* City 3 dates block (no accommodation fields yet — just dates) */}
+        {(a.tripDates3 || a.arrivalDate3 || a.departureDate3) && (() => {
+          const cityCodes3 = String(a.city||"").split(",").map(c=>c.trim()).filter(Boolean);
+          const city3Code = cityCodes3[2]?.toUpperCase();
+          const CITY_NAMES3 = { CTG:"Cartagena", MDE:"Medellín", CDMX:"Ciudad de México", TUL:"Tulum", BOG:"Bogotá" };
+          const city3Name = city3Code ? (CITY_NAMES3[city3Code] || city3Code) : (isEs ? "Ciudad 3" : "City 3");
+          const dateStr = (() => {
+            if (a.arrivalDate3 && (a.departureDate3 || a.departureDate)) {
+              return `${fmtFullDate(a.arrivalDate3)} – ${fmtFullDate(a.departureDate3 || a.departureDate)}`;
+            }
+            return a.tripDates3 || "";
+          })();
+          return (
+            <div style={{ marginTop: 8 }}>
+              <div className="cover-info-card" style={{ padding: "12px 16px" }}>
+                <div className="cover-info-label">
+                  {isEs ? "Alojamiento" : "Accommodation"}{` — ${city3Name}`}
+                </div>
+                {dateStr && (
+                  <div style={{ display: "flex", gap: 16, marginTop: 6, flexWrap: "wrap" }}>
+                    <div style={{ fontSize: 11, color: "#374151" }}>
+                      <span style={{ color: "#aaa", fontSize: 9, textTransform: "uppercase", letterSpacing: 1 }}>📅 </span>
+                      {dateStr}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
         {/* Schedule kickoff call link */}
         {a.kickoffCallUrl && (
           <a href={a.kickoffCallUrl} target="_blank" rel="noreferrer" style={{
@@ -1547,9 +1578,14 @@ function CoverPage({ kickoff, total, lang, editMode, checkinResponses = [] }) {
                 const end = a.arrivalDate2 || a.departureDate;
                 if (start && end) return `${fmtFullDate(start)} – ${fmtFullDate(end)}`;
                 if (start) return fmtFullDate(start);
-              } else {
+              } else if (i === 1) {
                 const start = a.arrivalDate2;
-                const end = a.departureDate2 || a.departureDate;
+                const end = a.arrivalDate3 || a.departureDate2 || a.departureDate;
+                if (start && end) return `${fmtFullDate(start)} – ${fmtFullDate(end)}`;
+                if (start) return fmtFullDate(start);
+              } else if (i === 2) {
+                const start = a.arrivalDate3;
+                const end = a.departureDate3 || a.departureDate;
                 if (start && end) return `${fmtFullDate(start)} – ${fmtFullDate(end)}`;
                 if (start) return fmtFullDate(start);
               }
@@ -3597,12 +3633,17 @@ export default function ItineraryPrintView() {
   };
 
   const saveSnapshot = async () => {
+    if (saving) return; // prevent double-click
+    // Save scroll position — disabling a button moves browser focus to body → scrolls to top.
+    const savedScroll = window.scrollY;
     // Use ref to get the latest editDays synchronously — avoids losing an inline
     // edit that triggered setEditDays just before the save button click (React
     // batches setState so the state variable may still hold the previous value).
     const currentDays = editDaysRef.current || editDays;
     if (!kickoffId || !currentDays) return;
     setSaving(true);
+    // Restore scroll after React re-render (double rAF ensures paint cycle is done).
+    requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, savedScroll)));
     const now = new Date().toISOString();
 
     // Rebuild cart and dayMeta from editDays so the ItineraryCanvas stays in sync.
@@ -3732,7 +3773,7 @@ export default function ItineraryPrintView() {
       const raw = localStorage.getItem(`tt_kp_${kickoffId}`);
       if (raw) {
         const { ts, data } = JSON.parse(raw);
-        if (data && Date.now() - ts < 5 * 60 * 1000) {
+        if (data && Date.now() - ts < 12 * 60 * 60 * 1000) {
           fetchServicesFromSheet()
             .then(cats => { setKickoff(data); setCatalog(cats); })
             .catch(e => setError(e.message))
@@ -3911,16 +3952,18 @@ export default function ItineraryPrintView() {
             {" "}— click any text field to edit. Changes print as-is.
           </span>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            {savedAt && <span style={{ fontSize: 11, color: "rgba(255,255,255,.6)" }}>Guardado {savedAt}</span>}
+            {savedAt && (
+              <span style={{ fontSize: 11, color: savedAt.startsWith("⚠️") ? "#fca5a5" : "rgba(255,255,255,.7)", fontWeight: savedAt.startsWith("⚠️") ? 700 : 400 }}>
+                {savedAt.startsWith("⚠️") ? savedAt : `✓ Guardado ${savedAt}`}
+              </span>
+            )}
             <button
               onClick={saveSnapshot}
-              disabled={saving}
-              style={{ ...ctrl, background: saving ? "rgba(255,255,255,.2)" : "#22c55e", color: "#fff", border: "none", fontWeight: 700, opacity: saving ? .7 : 1 }}>
+              style={{ ...ctrl, background: saving ? "rgba(255,255,255,.2)" : "#22c55e", color: "#fff", border: "none", fontWeight: 700, opacity: saving ? .7 : 1, pointerEvents: saving ? "none" : "auto" }}>
               {saving ? "Guardando…" : "💾 Guardar"}
             </button>
             <button onClick={async () => { await saveSnapshot(); setEditMode(false); }}
-              disabled={saving}
-              style={{ ...ctrl, background: "rgba(255,255,255,.15)", color: "#fff", border: "1px solid rgba(255,255,255,.35)", opacity: saving ? .7 : 1 }}>
+              style={{ ...ctrl, background: "rgba(255,255,255,.15)", color: "#fff", border: "1px solid rgba(255,255,255,.35)", opacity: saving ? .7 : 1, pointerEvents: saving ? "none" : "auto" }}>
               ✓ Guardar y Cerrar
             </button>
             <button onClick={() => window.print()}
