@@ -2403,6 +2403,7 @@ function SeatingTab({ boda, onPatch }) {
   const [showGrid,setShowGrid]=useState(true);
   const [gridScale,setGridScale]=useState(100); // cm per grid square
   const [tableVizScale,setTableVizScale]=useState(0.5); // display scale for table SVGs
+  const [bgScale,setBgScale]=useState(1); // zoom del plano de fondo
   const canvasRef=useRef(null);
   const scrollRef=useRef(null);
   const seatingRef=useRef(seating);
@@ -2523,6 +2524,20 @@ function SeatingTab({ boda, onPatch }) {
           <option value={1.5}>Mesas 150%</option>
           <option value={2}>Mesas 200%</option>
         </select>
+        {floorUrl&&(
+          <select value={bgScale} onChange={e=>setBgScale(Number(e.target.value))}
+            title="Zoom del plano de fondo"
+            style={{fontSize:11,border:`1px solid ${R.border}`,borderRadius:6,padding:"4px 8px",background:R.card,color:R.text,fontFamily:"'Jost',sans-serif",cursor:"pointer"}}>
+            <option value={0.3}>Plano 30%</option>
+            <option value={0.5}>Plano 50%</option>
+            <option value={0.75}>Plano 75%</option>
+            <option value={1}>Plano 100%</option>
+            <option value={1.25}>Plano 125%</option>
+            <option value={1.5}>Plano 150%</option>
+            <option value={2}>Plano 200%</option>
+            <option value={3}>Plano 300%</option>
+          </select>
+        )}
         <button onClick={()=>setShowFloor(v=>!v)} style={BTN_SM}>Plano</button>
         <button onClick={()=>{
           const url=`${window.location.origin}/?mode=bodas-mesas&id=${boda.id}`;
@@ -2635,7 +2650,7 @@ function SeatingTab({ boda, onPatch }) {
           {!floorUrl&&<div style={{position:"absolute",inset:0,pointerEvents:"none",opacity:.22}} dangerouslySetInnerHTML={{__html:DEFAULT_FLOOR_SVG}}/>}
 
           {/* Custom floor plan */}
-          {floorUrl&&<img src={floorUrl} alt="" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"contain",opacity:.28,pointerEvents:"none"}}/>}
+          {floorUrl&&<img src={floorUrl} alt="" style={{position:"absolute",top:0,left:0,width:"100%",height:"100%",objectFit:"contain",objectPosition:"top left",transform:`scale(${bgScale})`,transformOrigin:"top left",opacity:.28,pointerEvents:"none"}}/>}
 
           {/* Pending guest banner */}
           {pendingGuest&&(
