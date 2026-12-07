@@ -2402,7 +2402,7 @@ function SeatingTab({ boda, onPatch }) {
   const [drag,setDrag]=useState(null);
   const [showGrid,setShowGrid]=useState(true);
   const [gridScale,setGridScale]=useState(100); // cm per grid square
-  const [tableVizScale,setTableVizScale]=useState(1); // display scale for table SVGs
+  const [tableVizScale,setTableVizScale]=useState(0.5); // display scale for table SVGs
   const canvasRef=useRef(null);
   const scrollRef=useRef(null);
   const seatingRef=useRef(seating);
