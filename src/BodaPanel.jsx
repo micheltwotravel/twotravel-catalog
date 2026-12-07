@@ -2094,6 +2094,92 @@ const TABLE_SHAPES=["Redonda","Rectangular","Cuadrada","Imperial"];
 const ELEMENT_TYPES=[{v:"mesa",l:"Mesa"},{v:"decoracion",l:"Decoración"},{v:"arco",l:"Arco/Huppa"},{v:"musico",l:"Músico"},{v:"planta",l:"Planta"},{v:"puerta",l:"Puerta"},{v:"dj",l:"DJ Booth"},{v:"barra",l:"Barra"},{v:"pista",l:"Pista de baile"},{v:"otro",l:"Otro"}];
 const ELEMENT_ICONS={decoracion:"🌸",dj:"🎧",barra:"🍸",pista:"💃",otro:"📦"};
 
+/* Mini SVG preview for library items — fixed 44×34 viewport */
+function LibIcon({r}){
+  const W=44, H=34, gold=R.gold, accent=R.accent;
+  const type=r.elType||(r.shape==="Redonda"?"redonda":"rect");
+  if(type==="redonda"){
+    const cr=Math.min(W,H)*0.3; const sr=2.5; const Rc=cr+sr+2; const n=r.seats||8;
+    return(<svg width={W} height={H} style={{display:"block",overflow:"visible"}}>
+      {Array.from({length:n},(_,i)=>{const a=(i/n)*Math.PI*2-Math.PI/2;return <circle key={i} cx={W/2+Rc*Math.cos(a)} cy={H/2+Rc*Math.sin(a)} r={sr} fill="#d1d5db"/>;})}
+      <circle cx={W/2} cy={H/2} r={cr} fill="rgba(201,169,110,.12)" stroke={accent} strokeWidth={1.5}/>
+    </svg>);
+  }
+  if(type==="rect"){
+    const rw=W-10, rh=H-14; const rx=(W-rw)/2, ry=(H-rh)/2;
+    const nt=Math.max(2,Math.round(rw/9)), nb=nt;
+    return(<svg width={W} height={H} style={{display:"block",overflow:"visible"}}>
+      {Array.from({length:nt},(_,i)=><circle key={`t${i}`} cx={rx+rw*(i+0.5)/nt} cy={ry-4} r={2.5} fill="#d1d5db"/>)}
+      {Array.from({length:nb},(_,i)=><circle key={`b${i}`} cx={rx+rw*(i+0.5)/nb} cy={ry+rh+4} r={2.5} fill="#d1d5db"/>)}
+      <rect x={rx} y={ry} width={rw} height={rh} rx={2} fill="rgba(201,169,110,.12)" stroke={accent} strokeWidth={1.5}/>
+    </svg>);
+  }
+  if(type==="silla"){
+    return(<svg width={W} height={H} style={{display:"block",overflow:"visible"}}>
+      <rect x={W*0.12} y={H*0.3} width={W*0.76} height={H*0.52} rx={3} fill="#d4b896" stroke={accent} strokeWidth={1.2}/>
+      <rect x={W*0.22} y={H*0.14} width={W*0.56} height={H*0.19} rx={2} fill="#b8956e" stroke={accent} strokeWidth={0.8}/>
+    </svg>);
+  }
+  if(type==="dj"){
+    return(<svg width={W} height={H} style={{display:"block",overflow:"visible"}}>
+      <path d={`M${W*0.1},${H*0.08} L${W*0.9},${H*0.08} L${W},${H*0.92} L0,${H*0.92} Z`} fill="#1a0812" stroke={gold} strokeWidth={1.2}/>
+      <circle cx={W*0.3} cy={H*0.68} r={W*0.12} fill="#111" stroke={gold} strokeWidth={0.8}/>
+      <circle cx={W*0.7} cy={H*0.68} r={W*0.12} fill="#111" stroke={gold} strokeWidth={0.8}/>
+      <circle cx={W*0.3} cy={H*0.68} r={W*0.03} fill={gold}/>
+      <circle cx={W*0.7} cy={H*0.68} r={W*0.03} fill={gold}/>
+    </svg>);
+  }
+  if(type==="barra"){
+    return(<svg width={W} height={H} style={{display:"block",overflow:"visible"}}>
+      <rect x={1} y={H*0.28} width={W-2} height={H*0.44} rx={3} fill="#1a0812" stroke={gold} strokeWidth={1}/>
+      {[0.22,0.42,0.62,0.82].map((p,i)=><rect key={i} x={W*p-3} y={H*0.33} width={6} height={H*0.32} rx={2} fill={["#c9a96e","#2d5016","#6b1a2e","#c9a96e"][i]}/>)}
+    </svg>);
+  }
+  if(type==="pista"){
+    const n=4;
+    return(<svg width={W} height={H} style={{display:"block",overflow:"visible"}}>
+      {Array.from({length:n},(_,i)=>Array.from({length:n-1},(_,j)=>(
+        <rect key={`${i}-${j}`} x={i*W/n} y={j*H/(n-1)} width={W/n} height={H/(n-1)}
+          fill={(i+j)%2===0?"rgba(201,169,110,.3)":"rgba(201,169,110,.07)"}
+          stroke="rgba(201,169,110,.25)" strokeWidth={0.4}/>
+      )))}
+    </svg>);
+  }
+  if(type==="arco"){
+    const pw=W*0.1;
+    return(<svg width={W} height={H} style={{display:"block",overflow:"visible"}}>
+      <rect x={1} y={1} width={pw} height={H-2} rx={2} fill="#d4b896" stroke={accent} strokeWidth={1}/>
+      <rect x={W-pw-1} y={1} width={pw} height={H-2} rx={2} fill="#d4b896" stroke={accent} strokeWidth={1}/>
+      <rect x={1} y={1} width={W-2} height={H*0.14} rx={2} fill={gold} stroke={gold} strokeWidth={0}/>
+      <path d={`M${1+pw},${H*0.18} Q${W/2},${H*0.55} ${W-1-pw},${H*0.18}`} fill="rgba(201,169,110,.2)" stroke={gold} strokeWidth={1} strokeDasharray="3,2"/>
+    </svg>);
+  }
+  if(type==="musico"){
+    return(<svg width={W} height={H} style={{display:"block",overflow:"visible"}}>
+      <ellipse cx={W/2} cy={H/2} rx={W*0.38} ry={H*0.42} fill="rgba(154,125,82,.14)" stroke={accent} strokeWidth={1.2}/>
+      <text x={W/2} y={H/2+1} textAnchor="middle" dominantBaseline="middle" fontSize={H*0.52} style={{userSelect:"none"}}>{r.emoji}</text>
+    </svg>);
+  }
+  if(type==="planta"){
+    return(<svg width={W} height={H} style={{display:"block",overflow:"visible"}}>
+      <ellipse cx={W/2} cy={H/2} rx={W*0.38} ry={H*0.42} fill="rgba(34,197,94,.2)" stroke="#16a34a" strokeWidth={1.2}/>
+      <text x={W/2} y={H/2+1} textAnchor="middle" dominantBaseline="middle" fontSize={H*0.52} style={{userSelect:"none"}}>{r.emoji}</text>
+    </svg>);
+  }
+  if(type==="puerta"){
+    return(<svg width={W} height={H} style={{display:"block",overflow:"visible"}}>
+      <rect x={1} y={1} width={W*0.14} height={H-2} rx={1} fill="#d4b896" stroke={accent} strokeWidth={1}/>
+      <rect x={1} y={1} width={W*0.72} height={H*0.22} rx={1} fill="#b8956e" stroke={accent} strokeWidth={0.8}/>
+      <path d={`M${W*0.72+1},${H*0.11} A${H*0.88},${H*0.88} 0 0,0 ${W*0.14+1+H*0.82},${H-1}`} fill="rgba(154,125,82,.1)" stroke={accent} strokeWidth={0.8} strokeDasharray="4,2"/>
+    </svg>);
+  }
+  /* decoracion / otro / fallback */
+  return(<svg width={W} height={H} style={{display:"block",overflow:"visible"}}>
+    <rect x={2} y={2} width={W-4} height={H-4} rx={4} fill="rgba(201,169,110,.08)" stroke={gold} strokeWidth={1} strokeDasharray="4,2"/>
+    <text x={W/2} y={H/2+1} textAnchor="middle" dominantBaseline="middle" fontSize={H*0.6} style={{userSelect:"none"}}>{r.emoji}</text>
+  </svg>);
+}
+
 // SVG table-with-chairs renderer — 1 px = 1 cm, real scale
 function TableViz({table, tGuests, isSelected}) {
   const total=table.seats||0, filled=tGuests.length;
@@ -2894,7 +2980,7 @@ function SeatingTab({ boda, onPatch }) {
                         onMouseEnter={e=>{e.currentTarget.style.borderColor=R.accent;e.currentTarget.style.background=R.white;}}
                         onMouseLeave={e=>{e.currentTarget.style.borderColor=R.border;e.currentTarget.style.background=R.cream;}}
                       >
-                        <div style={{fontSize:20,lineHeight:1,marginBottom:2}}>{r.emoji}</div>
+                        <div style={{display:"flex",justifyContent:"center",alignItems:"center",marginBottom:3,height:34}}><LibIcon r={r}/></div>
                         <p style={{margin:0,fontSize:8,letterSpacing:".04em",textTransform:"uppercase",color:R.muted,lineHeight:1.3}}>{r.tipo}</p>
                         <p style={{margin:"2px 0 0",fontSize:9,fontWeight:600,color:R.text}}>{r.medida}</p>
                         {r.sillas&&<p style={{margin:"1px 0 0",fontSize:8,color:R.muted}}>{r.sillas}</p>}
