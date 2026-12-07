@@ -30,23 +30,21 @@ function driveViewUrl(url) {
   return url;
 }
 
-// renders [text](url) as teal links and **bold** as strong
+// renders [text](url) links, **bold**, and _italic_ as JSX elements
 function renderMd(text) {
   if (!text) return null;
-  const re = /\[([^\]]+)\]\((https?:\/\/[^)]+)\)|\*\*([^*]+)\*\*/g;
-  const nodes = []; let last = 0, m, k = 0;
+  const parts = [];
+  const re = /\[([^\]]*)\]\(\s*(https?:\/\/[^)]+?)\s*\)|\*\*(.+?)\*\*|_(.+?)_/g;
+  let i = 0, m, key = 0;
   while ((m = re.exec(text)) !== null) {
-    if (m.index > last) nodes.push(text.slice(last, m.index));
-    if (m[1] !== undefined) {
-      nodes.push(<a key={k++} href={m[2]} target="_blank" rel="noopener noreferrer"
-        style={{color:"#0c7c84",fontWeight:600,textDecoration:"none"}}>{m[1]}</a>);
-    } else {
-      nodes.push(<strong key={k++}>{m[3]}</strong>);
-    }
-    last = m.index + m[0].length;
+    if (m.index > i) parts.push(text.slice(i, m.index));
+    if (m[1] !== undefined) parts.push(<a key={key++} href={driveViewUrl(m[2].trim())} target="_blank" rel="noreferrer" style={{color:"#0c7c84",fontWeight:600,textDecoration:"none"}}>{m[1]}</a>);
+    else if (m[3] !== undefined) parts.push(<strong key={key++}>{m[3]}</strong>);
+    else parts.push(<em key={key++}>{m[4]}</em>);
+    i = m.index + m[0].length;
   }
-  if (last < text.length) nodes.push(text.slice(last));
-  return nodes;
+  if (i < text.length) parts.push(text.slice(i));
+  return parts;
 }
 
 function Editable({ value, tag: Tag = "span", className = "", editMode, style, onChange, multiline }) {
@@ -136,22 +134,6 @@ function Editable({ value, tag: Tag = "span", className = "", editMode, style, o
 const cl  = (v) => String(v ?? "").trim();
 const num = (v) => { const n = Number(cl(v).replace(/[^0-9.-]/g, "")); return isNaN(n) ? 0 : n; };
 
-// Renders inline markdown: **bold** and _italic_ → JSX elements.
-// Newlines are preserved via white-space: pre-line on the parent.
-function renderMd(text) {
-  const parts = [];
-  const re = /\[([^\]]*)\]\(\s*(https?:\/\/[^)]+?)\s*\)|\*\*(.+?)\*\*|_(.+?)_/g;
-  let i = 0, m, key = 0;
-  while ((m = re.exec(text)) !== null) {
-    if (m.index > i) parts.push(text.slice(i, m.index));
-    if (m[1] !== undefined) parts.push(<a key={key++} href={driveViewUrl(m[2].trim())} target="_blank" rel="noreferrer" style={{color:"#2563eb",textDecoration:"underline"}}>{m[1]}</a>);
-    else if (m[3] !== undefined) parts.push(<strong key={key++}>{m[3]}</strong>);
-    else parts.push(<em key={key++}>{m[4]}</em>);
-    i = m.index + m[0].length;
-  }
-  if (i < text.length) parts.push(text.slice(i));
-  return parts;
-}
 
 /* Default pre-trip content shown when concierge hasn't filled the block yet */
 const DEFAULT_PRETRIP_PDF = `Promo!
