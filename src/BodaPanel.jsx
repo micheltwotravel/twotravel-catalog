@@ -3847,7 +3847,7 @@ function GlobalDashboard({ bodas, onSelectBoda }) {
   return (
     <div>
       {/* KPIs */}
-      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginBottom:24}}>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginBottom:28}}>
         {kpis.map(k=>(
           <div key={k.label} style={{background:R.white,border:`1px solid ${R.border}`,borderRadius:14,padding:"16px 14px",textAlign:"center"}}>
             <p style={{fontSize:22,margin:"0 0 4px"}}>{k.icon}</p>
@@ -3856,6 +3856,51 @@ function GlobalDashboard({ bodas, onSelectBoda }) {
           </div>
         ))}
       </div>
+
+      {/* ── Proyectos grid (Aisle Planner style) ── */}
+      {activas.length>0&&(
+        <div style={{marginBottom:32}}>
+          <div style={{display:"flex",alignItems:"baseline",gap:10,marginBottom:18}}>
+            <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:22,fontWeight:400,fontStyle:"italic",color:R.text,margin:0}}>Proyectos activos</p>
+            <span style={{fontSize:11,color:R.muted,letterSpacing:".04em"}}>{activas.length} bodas</span>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(145px,1fr))",gap:"24px 20px"}}>
+            {[...activas]
+              .sort((a,b)=>{
+                const da=parseDate(a.weddingDate),db=parseDate(b.weddingDate);
+                if(!da&&!db) return 0; if(!da) return 1; if(!db) return -1; return da-db;
+              })
+              .map(boda=>{
+                const days=daysUntil(boda.weddingDate);
+                const initials=boda.clienteName.split(/[&,\/\s]+/).filter(Boolean).map(w=>w[0]?.toUpperCase()||"").slice(0,2).join("");
+                const urgent=days!==null&&days>=0&&days<=7;
+                return (
+                  <button key={boda.id} onClick={()=>onSelectBoda(boda)}
+                    style={{background:"none",border:"none",cursor:"pointer",padding:0,fontFamily:"'Jost',sans-serif",display:"flex",flexDirection:"column",alignItems:"center",gap:10,transition:"opacity .15s"}}
+                    onMouseEnter={e=>e.currentTarget.style.opacity=".78"}
+                    onMouseLeave={e=>e.currentTarget.style.opacity="1"}>
+                    <div style={{width:120,height:120,borderRadius:"50%",overflow:"hidden",background:`linear-gradient(145deg,${R.dark} 0%,#252220 100%)`,border:`2.5px solid ${urgent?"#f59e0b":"rgba(154,125,82,.22)"}`,flexShrink:0,boxShadow:urgent?"0 0 0 3px rgba(245,158,11,.18)":"none"}}>
+                      {boda.coverPhoto?(
+                        <img src={boda.coverPhoto} alt={boda.clienteName} style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}} onError={e=>{e.target.style.display="none";}} />
+                      ):(
+                        <div style={{width:"100%",height:"100%",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                          <span style={{fontFamily:"'Cormorant Garamond',serif",fontSize:36,fontWeight:400,color:R.gold,fontStyle:"italic"}}>{initials||"💍"}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div style={{textAlign:"center",width:"100%",padding:"0 4px"}}>
+                      <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:15,fontWeight:400,fontStyle:"italic",color:R.text,margin:0,lineHeight:1.3}}>{boda.clienteName}</p>
+                      {boda.weddingDate&&<p style={{fontSize:10,color:R.muted,margin:"3px 0 0",letterSpacing:".03em"}}>{fmtDate(boda.weddingDate)}</p>}
+                      {days!==null&&<p style={{fontSize:10,fontWeight:600,margin:"2px 0 0",color:days<0?R.muted:days===0?"#dc2626":days<=7?"#d97706":R.accent}}>{days<0?"Celebrada":days===0?"¡Hoy!":days===1?"Mañana":`${days} días`}</p>}
+                    </div>
+                  </button>
+                );
+              })
+            }
+          </div>
+          <div style={{height:1,background:R.border,margin:"28px 0 0"}} />
+        </div>
+      )}
 
       {/* Pipeline */}
       <div style={{...CARD,marginBottom:20,overflow:"visible"}}>
