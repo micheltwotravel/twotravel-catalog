@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import { supabase } from "./supabaseClient.js";
-import logoImg from "./assets/logo.png";
+import logoImg from "./assets/logo-two-lovers.webp";
 const DirectorioBodas = lazy(() => import("./DirectorioBodas.jsx"));
 
 // ─── BRAND ───────────────────────────────────────────────────────────────────
@@ -4362,7 +4362,7 @@ export default function BodaPanel({ currentUser, onLogout, initialBodaId="", ini
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"16px 0"}}>
           <div style={{display:"flex",alignItems:"center",gap:16}}>
             <div style={{display:"flex",flexDirection:"column",gap:2}}>
-              <img src={logoImg} alt="Two Lovers" style={{height:38,objectFit:"contain",objectPosition:"left center",filter:"brightness(0) sepia(1) saturate(0.6) brightness(1.8)",maxWidth:220}}/>
+              <img src={logoImg} alt="Two Lovers" style={{height:40,objectFit:"contain",objectPosition:"left center",maxWidth:240,mixBlendMode:"screen"}}/>
               <p style={{fontSize:9,color:R.gold,margin:0,letterSpacing:".14em",textTransform:"uppercase",fontFamily:"'Jost',sans-serif",fontWeight:500}}>{bodas.filter(b=>b.status==="Activa").length} bodas activas</p>
             </div>
           </div>
