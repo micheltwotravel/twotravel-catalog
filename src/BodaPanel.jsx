@@ -3711,7 +3711,7 @@ function GlobalTasksView({ bodas, users, onSelectBoda, onAddTask, onPatchTask })
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:8}}>
             <select style={{...INP_SM,gridColumn:"span 2"}} value={addBodaId} onChange={e=>setAddBodaId(e.target.value)}>
               <option value="">💍 Selecciona boda *</option>
-              {bodas.filter(b=>b.status==="Activa"||b.status==="En planificación").map(b=><option key={b.id} value={b.id}>{b.clienteName}</option>)}
+              {bodas.filter(b=>b.status==="Activa"||b.status==="En planificación").sort((a,b)=>(a.clienteName||"").localeCompare(b.clienteName||"","es")).map(b=><option key={b.id} value={b.id}>{b.clienteName}</option>)}
             </select>
             <input style={{...INP_SM,gridColumn:"span 2"}} value={addName} onChange={e=>setAddName(e.target.value)} placeholder="Descripción de la tarea *" />
             <input type="date" style={INP_SM} value={addDate} onChange={e=>setAddDate(e.target.value)} />
@@ -3743,7 +3743,7 @@ function GlobalTasksView({ bodas, users, onSelectBoda, onAddTask, onPatchTask })
         </select>}
         <select value={filterBoda} onChange={e=>setFilterBoda(e.target.value)} style={{...INP_SM,flex:1,minWidth:150}}>
           <option value="">💍 Todas las bodas</option>
-          {bodas.filter(b=>b.tasks?.some(t=>section==="novios"?isNovios(t):!isNovios(t))).map(b=><option key={b.id} value={b.id}>{b.clienteName}</option>)}
+          {bodas.filter(b=>b.tasks?.some(t=>section==="novios"?isNovios(t):!isNovios(t))).sort((a,b)=>(a.clienteName||"").localeCompare(b.clienteName||"","es")).map(b=><option key={b.id} value={b.id}>{b.clienteName}</option>)}
         </select>
       </div>
       <div style={{display:"flex",gap:8,marginBottom:14}}>
