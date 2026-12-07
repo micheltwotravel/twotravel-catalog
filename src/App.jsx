@@ -3474,6 +3474,7 @@ function SoporteDashboard() {
 const CONCIERGE_NAMES = [
   "Carolina Lopez","Daniela Becerra",
   "Nataly Cruz","Giulia Lorini Serrato","Natalia Peniche",
+  "Patricia Capistran",
 ];
 // Email map for task assignment
 const CONCIERGE_EMAILS = {
@@ -3482,6 +3483,7 @@ const CONCIERGE_EMAILS = {
   "Nataly Cruz":           "nataly@two.travel",
   "Giulia Lorini Serrato": "giulia@two.travel",
   "Natalia Peniche":       "natalia@two.travel",
+  "Patricia Capistran":    "patricia@two.travel",
 };
 
 // ── Full team organized by area ───────────────────────────────────────────────
@@ -3492,6 +3494,7 @@ const TEAM_AREAS = [
     { name:"Nataly Cruz",           email:"nataly@two.travel" },
     { name:"Giulia Lorini Serrato", email:"giulia@two.travel" },
     { name:"Natalia Peniche",       email:"natalia@two.travel" },
+    { name:"Patricia Capistran",   email:"patricia@two.travel" },
     { name:"Juan David",            email:"juandavid@two.travel" },
     { name:"Yoyaro",                email:"yoyaro@two.travel" },
   ]},
