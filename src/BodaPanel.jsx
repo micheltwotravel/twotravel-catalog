@@ -2091,7 +2091,7 @@ function DesignStudioTab({ boda, onPatch }) {
 
 // ─── MESAS / SEATING ─────────────────────────────────────────────────────────
 const TABLE_SHAPES=["Redonda","Rectangular","Cuadrada","Imperial"];
-const ELEMENT_TYPES=[{v:"mesa",l:"Mesa"},{v:"decoracion",l:"Decoración"},{v:"dj",l:"DJ Booth"},{v:"barra",l:"Barra"},{v:"pista",l:"Pista de baile"},{v:"otro",l:"Otro"}];
+const ELEMENT_TYPES=[{v:"mesa",l:"Mesa"},{v:"decoracion",l:"Decoración"},{v:"arco",l:"Arco/Huppa"},{v:"musico",l:"Músico"},{v:"planta",l:"Planta"},{v:"puerta",l:"Puerta"},{v:"dj",l:"DJ Booth"},{v:"barra",l:"Barra"},{v:"pista",l:"Pista de baile"},{v:"otro",l:"Otro"}];
 const ELEMENT_ICONS={decoracion:"🌸",dj:"🎧",barra:"🍸",pista:"💃",otro:"📦"};
 
 // SVG table-with-chairs renderer — 1 px = 1 cm, real scale
@@ -2106,8 +2106,11 @@ function TableViz({table, tGuests, isSelected}) {
 
   /* ── Non-table elements ── */
   if(table.type&&table.type!=="mesa"){
-    const bw=Math.max(60,Math.min(400,Number(table.w)||120));
-    const bh=Math.max(40,Math.min(300,Number(table.h)||80));
+    const rawW=Math.max(20,Number(table.w)||120);
+    const rawH=Math.max(20,Number(table.h)||80);
+    const _scl=Math.min(1,600/Math.max(rawW,rawH));
+    const bw=Math.round(rawW*_scl);
+    const bh=Math.round(rawH*_scl);
     const sel=isSelected?R.accent:R.gold;
     const lbl=<text x={2+bw/2} y={bh+16} textAnchor="middle" fontSize={8} fontFamily="'Jost',sans-serif" fill={R.muted}>{nameText(table.name)}</text>;
     const dim=<text x={2+bw/2} y={bh+26} textAnchor="middle" fontSize={7} fontFamily="'Jost',sans-serif" fill={R.gold}>{bw}×{bh}cm</text>;
@@ -2191,12 +2194,62 @@ function TableViz({table, tGuests, isSelected}) {
       );
     }
 
+    if(table.type==="arco"){
+      const pw=Math.max(10,bw*0.08), ph=bh;
+      return(
+        <svg width={bw+4} height={bh+30} style={{display:"block",overflow:"visible"}}>
+          <rect x={2} y={2} width={pw} height={ph} rx={3} fill="#d4b896" stroke={sel} strokeWidth={isSelected?2:1.2}/>
+          <rect x={2+bw-pw} y={2} width={pw} height={ph} rx={3} fill="#d4b896" stroke={sel} strokeWidth={isSelected?2:1.2}/>
+          <rect x={2} y={2} width={bw} height={Math.max(8,ph*0.1)} rx={3} fill="#c9a96e" stroke={sel} strokeWidth={isSelected?2:1}/>
+          <path d={`M${2+pw},${2+Math.max(8,ph*0.12)} Q${2+bw/2},${2+ph*0.3} ${2+bw-pw},${2+Math.max(8,ph*0.12)}`} fill="rgba(201,169,110,.15)" stroke="rgba(201,169,110,.5)" strokeWidth={1} strokeDasharray="4,3"/>
+          <text x={2+bw/2} y={2+ph*0.55} textAnchor="middle" fontSize={Math.min(18,bw*0.14)} style={{userSelect:"none"}}>🌸</text>
+          {lbl}
+        </svg>
+      );
+    }
+
+    if(table.type==="musico"){
+      const emojiMap={Chelo:"🎻",Sax:"🎷",Pianista:"🎹",Violinista:"🎻",Guitarrista:"🎸",DJ:"🎧"};
+      const instr=Object.keys(emojiMap).find(k=>table.name&&table.name.includes(k));
+      const instrEmoji=instr?emojiMap[instr]:"🎵";
+      return(
+        <svg width={bw+4} height={bh+30} style={{display:"block",overflow:"visible"}}>
+          <ellipse cx={2+bw/2} cy={2+bh/2} rx={bw/2} ry={bh/2} fill="rgba(154,125,82,.12)" stroke={sel} strokeWidth={isSelected?2:1.5}/>
+          <text x={2+bw/2} y={2+bh*0.4} textAnchor="middle" fontSize={Math.min(22,bw*0.4)} style={{userSelect:"none"}}>👤</text>
+          <text x={2+bw/2} y={2+bh*0.75} textAnchor="middle" fontSize={Math.min(14,bw*0.25)} style={{userSelect:"none"}}>{instrEmoji}</text>
+          {lbl}
+        </svg>
+      );
+    }
+
+    if(table.type==="planta"){
+      return(
+        <svg width={bw+4} height={bh+30} style={{display:"block",overflow:"visible"}}>
+          <ellipse cx={2+bw/2} cy={2+bh/2} rx={bw/2} ry={bh/2} fill="rgba(34,197,94,.18)" stroke={isSelected?"#16a34a":sel} strokeWidth={isSelected?2:1.2}/>
+          <text x={2+bw/2} y={2+bh*0.5} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(28,Math.min(bw,bh)*0.6)} style={{userSelect:"none"}}>🌿</text>
+          {lbl}
+        </svg>
+      );
+    }
+
+    if(table.type==="puerta"){
+      return(
+        <svg width={bw+bh+4} height={bh+30} style={{display:"block",overflow:"visible"}}>
+          <rect x={2} y={2} width={bw*0.15} height={bh} rx={2} fill="#d4b896" stroke={sel} strokeWidth={isSelected?2:1.2}/>
+          <rect x={2} y={2} width={bw} height={bh*0.18} rx={2} fill="#b8956e" stroke={sel} strokeWidth={1}/>
+          <path d={`M${2+bw},${2+bh*0.09} A${bh},${bh} 0 0,0 ${2+bw*0.15+bh*0.9},${2+bh}`} fill="rgba(154,125,82,.1)" stroke={sel} strokeWidth={1} strokeDasharray="5,3"/>
+          {lbl}
+        </svg>
+      );
+    }
+
     /* decoracion / otro */
     const icons={decoracion:"🌸",otro:"📦"};
+    const dispEmoji=table.emoji||icons[table.type]||"📦";
     return(
       <svg width={bw+4} height={bh+30} style={{display:"block",overflow:"visible"}}>
         <rect x={2} y={2} width={bw} height={bh} rx={8} fill="rgba(201,169,110,.08)" stroke={sel} strokeWidth={isSelected?2:1.5} strokeDasharray="6,3"/>
-        <text x={2+bw/2} y={2+bh*0.45} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(28,bh*0.45)} style={{userSelect:"none"}}>{icons[table.type]||"📦"}</text>
+        <text x={2+bw/2} y={2+bh*0.45} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(28,bh*0.45)} style={{userSelect:"none"}}>{dispEmoji}</text>
         <text x={2+bw/2} y={2+bh*0.78} textAnchor="middle" fontSize={Math.max(7,Math.min(10,bw*0.09))} fontFamily="'Jost',sans-serif" fill={R.muted}>{nameText(table.name)}</text>
         {dim}
       </svg>
@@ -2340,7 +2393,7 @@ const VENUE_FLOORS = {
 function SeatingTab({ boda, onPatch }) {
   const [seating,setSeating]=useState(()=>(boda.seating||[]).map((t,i)=>({x:80+(i%4)*170,y:60+Math.floor(i/4)*160,...t})));
   const [guests,setGuests]=useState(boda.guests||[]);
-  const [floorUrl,setFloorUrl]=useState(()=>{ try{return localStorage.getItem("tt_floor_"+boda.id)||"";}catch{return "";} });
+  const [floorUrl,setFloorUrl]=useState(()=>{ try{return localStorage.getItem("tt_floor_"+boda.id)||boda.floorUrl||"";}catch{return boda.floorUrl||"";} });
   const [showNew,setShowNew]=useState(false);
   const [showFloor,setShowFloor]=useState(false);
   const [saving,setSaving]=useState(false);
@@ -2431,7 +2484,7 @@ function SeatingTab({ boda, onPatch }) {
     reader.onload=ev=>{ const url=ev.target.result; setFloorUrl(url); try{localStorage.setItem("tt_floor_"+boda.id,url);}catch{}; };
     reader.readAsDataURL(file);
   }
-  function clearFloor(){ setFloorUrl(""); try{localStorage.removeItem("tt_floor_"+boda.id);}catch{} }
+  function clearFloor(){ setFloorUrl(""); try{localStorage.removeItem("tt_floor_"+boda.id);}catch{} onPatch({floorUrl:""}); apiSaveNotes(boda.id,{...boda,floorUrl:""}).catch(()=>{}); }
 
   const assigned=guests.filter(g=>g.tableId&&seating.find(t=>t.id===g.tableId));
   const unassigned=guests.filter(g=>!g.tableId||!seating.find(t=>t.id===g.tableId));
@@ -2499,8 +2552,10 @@ function SeatingTab({ boda, onPatch }) {
             defaultValue=""
             onChange={e=>{
               if(!e.target.value) return;
-              setFloorUrl(e.target.value);
-              try{localStorage.setItem("tt_floor_"+boda.id,e.target.value);}catch{}
+              const u=e.target.value;
+              setFloorUrl(u);
+              try{localStorage.setItem("tt_floor_"+boda.id,u);}catch{}
+              if(u.startsWith("/")||u.startsWith("http")){onPatch({floorUrl:u});apiSaveNotes(boda.id,{...boda,floorUrl:u}).catch(()=>{});}
               e.target.value="";
             }}
             style={{fontSize:11,border:`1px solid ${R.border}`,borderRadius:6,padding:"4px 8px",background:R.card,color:R.text,fontFamily:"'Jost',sans-serif",cursor:"pointer"}}
@@ -2754,7 +2809,7 @@ function SeatingTab({ boda, onPatch }) {
               <div style={{background:R.white,border:`1px solid ${R.border}`,borderRadius:0,overflow:"hidden",flex:1,display:"flex",flexDirection:"column",minHeight:0}}>
                 <div style={{padding:"8px 10px",borderBottom:`1px solid ${R.border}`,display:"flex",alignItems:"center",gap:3,flexWrap:"wrap"}}>
                   <span style={{fontSize:11,fontWeight:600,color:R.text,flex:1,minWidth:"fit-content"}}>Elementos</span>
-                  {[["mesas","Mesa"],["sillas","Silla"],["venue","Venue"],["deco","Deco"]].map(([cat,lbl])=>(
+                  {[["mesas","Mesa"],["sillas","Silla"],["venue","Venue"],["arcos","Arcos"],["musicos","Músicos"],["deco","Deco"],["plantas","Plantas"]].map(([cat,lbl])=>(
                     <button key={cat} onClick={()=>setPresetCat(cat)}
                       style={{background:presetCat===cat?R.accent:"transparent",color:presetCat===cat?"#fff":R.muted,border:`1px solid ${presetCat===cat?R.accent:R.border}`,borderRadius:6,padding:"2px 7px",fontSize:9,cursor:"pointer",fontFamily:"'Jost',sans-serif"}}>{lbl}</button>
                   ))}
@@ -2788,11 +2843,44 @@ function SeatingTab({ boda, onPatch }) {
                       {cat:"deco", emoji:"🌿",tipo:"Arco",      elType:"decoracion",medida:"200×220 cm",seats:0, w:200,h:220},
                       {cat:"deco", emoji:"🕯",tipo:"Candelabro",elType:"decoracion",medida:"30×30 cm",  seats:0, w:30,h:30},
                       {cat:"deco", emoji:"🏺",tipo:"Jarrón",    elType:"decoracion",medida:"40×40 cm",  seats:0, w:40,h:40},
+                      /* ── ARCOS ── */
+                      {cat:"arcos",emoji:"🏛",tipo:"Huppa 2 patas",elType:"arco",medida:"200×220 cm",seats:0,w:200,h:220},
+                      {cat:"arcos",emoji:"🏛",tipo:"Huppa 3",      elType:"arco",medida:"250×240 cm",seats:0,w:250,h:240},
+                      {cat:"arcos",emoji:"🏛",tipo:"Huppa 2",      elType:"arco",medida:"180×200 cm",seats:0,w:180,h:200},
+                      {cat:"arcos",emoji:"⬡", tipo:"Hexágono",     elType:"arco",medida:"200×200 cm",seats:0,w:200,h:200},
+                      {cat:"arcos",emoji:"🌿",tipo:"Arco flores",  elType:"arco",medida:"150×200 cm",seats:0,w:150,h:200},
+                      /* ── MÚSICOS ── */
+                      {cat:"musicos",emoji:"🎻",tipo:"Chelo",       elType:"musico",medida:"80×80 cm", seats:0,w:80,h:80},
+                      {cat:"musicos",emoji:"🎷",tipo:"Sax",         elType:"musico",medida:"80×80 cm", seats:0,w:80,h:80},
+                      {cat:"musicos",emoji:"🎹",tipo:"Pianista",    elType:"musico",medida:"150×80 cm",seats:0,w:150,h:80},
+                      {cat:"musicos",emoji:"🎻",tipo:"Violinista",  elType:"musico",medida:"80×80 cm", seats:0,w:80,h:80},
+                      {cat:"musicos",emoji:"🎸",tipo:"Guitarrista", elType:"musico",medida:"80×80 cm", seats:0,w:80,h:80},
+                      {cat:"musicos",emoji:"🎵",tipo:"Banda",       elType:"musico",medida:"300×100 cm",seats:0,w:300,h:100},
+                      /* ── PLANTAS ── */
+                      {cat:"plantas",emoji:"🌿",tipo:"Palmera",     elType:"planta",medida:"80×80 cm", seats:0,w:80,h:80},
+                      {cat:"plantas",emoji:"🪴",tipo:"Jardinera",   elType:"planta",medida:"120×40 cm",seats:0,w:120,h:40},
+                      {cat:"plantas",emoji:"🌱",tipo:"Planta peq.", elType:"planta",medida:"40×40 cm", seats:0,w:40,h:40},
+                      {cat:"plantas",emoji:"🌲",tipo:"Árbol",       elType:"planta",medida:"100×100 cm",seats:0,w:100,h:100},
+                      {cat:"plantas",emoji:"🌾",tipo:"Hedge",       elType:"planta",medida:"200×40 cm",seats:0,w:200,h:40},
+                      /* ── DECO extras ── */
+                      {cat:"deco",emoji:"📸",tipo:"Fotocabina",    elType:"decoracion",medida:"120×120 cm",seats:0,w:120,h:120},
+                      {cat:"deco",emoji:"🔄",tipo:"360°",          elType:"decoracion",medida:"150×150 cm",seats:0,w:150,h:150},
+                      {cat:"deco",emoji:"📞",tipo:"Tel. vintage",  elType:"decoracion",medida:"30×20 cm",  seats:0,w:30,h:20},
+                      {cat:"deco",emoji:"📖",tipo:"Guest Book",    elType:"decoracion",medida:"60×40 cm",  seats:0,w:60,h:40},
+                      {cat:"deco",emoji:"🛖",tipo:"London Cabina", elType:"decoracion",medida:"120×80 cm", seats:0,w:120,h:80},
+                      {cat:"deco",emoji:"🛋",tipo:"Divan",         elType:"decoracion",medida:"180×80 cm", seats:0,w:180,h:80},
+                      {cat:"deco",emoji:"🤿",tipo:"Cigar bar",     elType:"decoracion",medida:"120×60 cm", seats:0,w:120,h:60},
+                      {cat:"deco",emoji:"🥥",tipo:"Cocos",         elType:"decoracion",medida:"40×40 cm",  seats:0,w:40,h:40},
+                      {cat:"deco",emoji:"🎂",tipo:"Cake table",    elType:"decoracion",medida:"90×60 cm",  seats:0,w:90,h:60},
+                      /* ── VENUE extras ── */
+                      {cat:"venue",emoji:"🚪",tipo:"Puerta doble", elType:"puerta",    medida:"180×20 cm", seats:0,w:180,h:20},
+                      {cat:"venue",emoji:"🚪",tipo:"Puerta",       elType:"puerta",    medida:"90×20 cm",  seats:0,w:90,h:20},
+                      {cat:"venue",emoji:"🪜",tipo:"Escalera",     elType:"otro",      medida:"120×60 cm", seats:0,w:120,h:60},
                     ].filter(r=>r.cat===presetCat).map((r,i)=>(
                       <button key={i}
                         onClick={()=>{
                           const fill=r.elType
-                            ?{type:r.elType,name:r.tipo,w:String(r.w),h:String(r.h),seats:0,shape:"",size:r.medida}
+                            ?{type:r.elType,name:r.tipo,w:String(r.w),h:String(r.h),seats:0,shape:"",size:r.medida,emoji:r.emoji}
                             :{type:"mesa",shape:r.shape||"Redonda",seats:r.seats,size:r.medida,w:String(r.w),h:String(r.h),name:""};
                           setBlank(p=>({...p,...fill})); setShowNew(true); setSelected(null);
                         }}
