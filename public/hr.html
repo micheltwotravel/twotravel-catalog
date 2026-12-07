@@ -1563,7 +1563,7 @@ function autoFillJulian() {
   let filled=0;
   days.slice(0,6).forEach(d=>{
     if (!getTurno(julian.id,d)) {
-      turnos.push({ id:`tn_${julian.id}_${d}`, staffId:julian.id, staffName:julian.name, date:d, shift:'DIA' });
+      turnos.push({ id:`tn_${julian.id}_${d}`, staffId:julian.id, staffName:julian.name, date:d, shift:'CAMPO' });
       filled++;
     }
   });
