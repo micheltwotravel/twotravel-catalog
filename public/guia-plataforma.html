@@ -3,1634 +3,929 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Guía Compass — Two Travel</title>
+<title>Guía Completa — Compass by Two Travel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #f8f7f4;
-  --bg2: #ffffff;
-  --bg3: #f0ede8;
-  --text1: #1a1814;
-  --text2: #3d3a35;
-  --text3: #767068;
-  --border: #e4dfd8;
-  --accent: #1a1814;
-  --accent2: #c8a96e;
-  --green: #16a34a;
-  --red: #dc2626;
-  --blue: #2563eb;
-  --yellow: #d97706;
-  --purple: #7c3aed;
-  --teal: #0891b2;
-  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.04);
-  --radius: 12px;
+  --bg: #f8f7f5; --bg2: #ffffff; --bg3: #f0ede8; --fg: #1a1714; --fg2: #4a4540; --fg3: #7a7570;
+  --border: #e2ddd8; --accent: #1d6b4e; --accent2: #2d8b65; --accent-bg: #e8f5ef;
+  --code-bg: #f0ede8; --sidebar-w: 280px; color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #1a1814;
-    --bg2: #24211d;
-    --bg3: #2e2a24;
-    --text1: #f0ede8;
-    --text2: #c8c3bb;
-    --text3: #7d786f;
-    --border: #3a352e;
-    --accent: #f0ede8;
-    --shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.2);
+    --bg: #0f0e0d; --bg2: #1a1917; --bg3: #252320; --fg: #f0ede8; --fg2: #c8c4be; --fg3: #8a8580;
+    --border: #2e2b27; --accent: #34d399; --accent2: #6ee7b7; --accent-bg: #0d2a1e; --code-bg: #252320;
     color-scheme: dark;
   }
 }
+:root[data-theme="dark"] {
+  --bg: #0f0e0d; --bg2: #1a1917; --bg3: #252320; --fg: #f0ede8; --fg2: #c8c4be; --fg3: #8a8580;
+  --border: #2e2b27; --accent: #34d399; --accent2: #6ee7b7; --accent-bg: #0d2a1e; --code-bg: #252320;
+  color-scheme: dark;
+}
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  font-family: 'Inter', system-ui, sans-serif;
-  background: var(--bg);
-  color: var(--text1);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-/* ── Layout ── */
+html { scroll-behavior: smooth; }
+body { font-family: 'Inter', sans-serif; font-size: 15px; line-height: 1.65; color: var(--fg); background: var(--bg); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
 .layout { display: flex; min-height: 100vh; }
-
-/* ── Sidebar ── */
-.sidebar {
-  width: 260px;
-  flex-shrink: 0;
-  background: var(--bg2);
-  border-right: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow-y: auto;
-  padding: 24px 0 40px;
-}
-.sidebar-logo {
-  padding: 0 20px 20px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 16px;
-}
-.sidebar-logo span { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; color: var(--text1); letter-spacing: -.3px; }
-.sidebar-logo small { display: block; font-size: 10px; color: var(--text3); font-weight: 500; letter-spacing: .5px; text-transform: uppercase; margin-top: 1px; }
-.sidebar-section { padding: 6px 12px 2px; font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .7px; margin-top: 12px; }
-.sidebar a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 20px;
-  font-size: 13px;
-  color: var(--text2);
-  text-decoration: none;
-  border-radius: 0;
-  transition: background .1s, color .1s;
-  font-weight: 500;
-}
-.sidebar a:hover, .sidebar a.active { background: var(--bg3); color: var(--text1); }
-.sidebar a .icon { width: 16px; text-align: center; flex-shrink: 0; }
-
-/* ── Main content ── */
-.main { flex: 1; min-width: 0; padding: 40px 48px; max-width: 960px; }
-@media (max-width: 768px) {
-  .layout { flex-direction: column; }
-  .sidebar { width: 100%; height: auto; position: relative; }
-  .main { padding: 24px 20px; }
-}
-
-/* ── Headings ── */
-h1 { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; color: var(--text1); margin-bottom: 8px; text-wrap: balance; }
-h2 { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; color: var(--text1); margin: 48px 0 16px; text-wrap: balance; padding-bottom: 8px; border-bottom: 2px solid var(--border); }
-h3 { font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 600; color: var(--text1); margin: 28px 0 10px; }
-h4 { font-size: 13px; font-weight: 600; color: var(--text2); margin: 16px 0 8px; text-transform: uppercase; letter-spacing: .4px; }
-p { color: var(--text2); margin-bottom: 12px; }
-
-/* ── Search bar ── */
-.search-wrap { margin-bottom: 32px; position: relative; }
-.search-wrap input {
-  width: 100%;
-  padding: 12px 16px 12px 42px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg2);
-  font-size: 14px;
-  color: var(--text1);
-  outline: none;
-  font-family: inherit;
-  transition: border-color .15s;
-}
-.search-wrap input:focus { border-color: var(--accent); }
-.search-wrap svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text3); }
-
-/* ── Cards ── */
-.card {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 20px 24px;
-  margin-bottom: 16px;
-  box-shadow: var(--shadow);
-}
-.card-title { font-weight: 600; font-size: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
-
-/* ── Intro banner ── */
-.intro-banner {
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 20px 24px;
-  margin-bottom: 32px;
-  color: var(--text2);
-  font-size: 13.5px;
-  line-height: 1.6;
-}
-.intro-banner strong { color: var(--text1); }
-
-/* ── UI Mockup ── */
-.mockup {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-  margin: 16px 0 24px;
-  box-shadow: var(--shadow);
-}
-.mockup-bar {
-  background: var(--bg3);
-  border-bottom: 1px solid var(--border);
-  padding: 10px 16px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.mockup-bar .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border); }
-.mockup-bar .dot.r { background: #ff5f57; }
-.mockup-bar .dot.y { background: #ffbd2e; }
-.mockup-bar .dot.g { background: #28ca41; }
-.mockup-title { font-size: 11px; font-weight: 600; color: var(--text3); margin-left: 8px; letter-spacing: .3px; }
-.mockup-body { padding: 16px 20px; }
-
-/* ── Tabs mockup ── */
-.m-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin: -16px -20px 16px; padding: 0 20px; }
-.m-tab {
-  padding: 8px 14px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text3);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  white-space: nowrap;
-}
-.m-tab.active { color: var(--text1); border-bottom-color: var(--text1); font-weight: 600; }
-
-/* ── Buttons ── */
-.btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  color: var(--text1);
-  background: var(--bg);
-  font-family: inherit;
-  white-space: nowrap;
-}
-.btn.primary { background: var(--text1); color: var(--bg2); border-color: var(--text1); }
-.btn.danger { background: #fee2e2; color: var(--red); border-color: #fecaca; }
-.btn.success { background: #dcfce7; color: var(--green); border-color: #bbf7d0; }
-.btn.ghost { background: #f9fafb; color: #6b7280; border-color: #e5e7eb; font-style: italic; }
-.btn.small { padding: 4px 8px; font-size: 11px; }
-.btn.icon-only { padding: 5px 7px; }
-
-/* ── Tables ── */
-.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.tbl th { text-align: left; padding: 8px 12px; background: var(--bg3); color: var(--text3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; border-bottom: 1px solid var(--border); }
-.tbl td { padding: 9px 12px; border-bottom: 1px solid var(--border); color: var(--text2); vertical-align: top; }
-.tbl tr:last-child td { border-bottom: none; }
-.tbl tr:hover td { background: var(--bg3); }
-.tbl-wrap { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin: 12px 0; }
-
-/* ── Status pills ── */
-.pill {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: .2px;
-}
-.pill.new { background: #f3f4f6; color: #374151; }
-.pill.active { background: #dcfce7; color: #166534; }
-.pill.sub { background: #dbeafe; color: #1e40af; }
-.pill.editing { background: #fef9c3; color: #854d0e; }
-.pill.preview { background: #f3e8ff; color: #6b21a8; }
-.pill.contab { background: #fff7ed; color: #9a3412; }
-.pill.feedback { background: #fce7f3; color: #9d174d; }
-.pill.done { background: #f0fdf4; color: #14532d; }
-
-/* ── Status flow ── */
-.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 16px 0; }
-.flow-step { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.flow-step .num { width: 24px; height: 24px; border-radius: 50%; background: var(--text1); color: var(--bg2); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-.flow-step .label { font-size: 10.5px; font-weight: 500; color: var(--text2); text-align: center; max-width: 70px; line-height: 1.2; }
-.flow-arrow { color: var(--text3); font-size: 16px; align-self: flex-start; margin-top: 2px; }
-
-/* ── Item row mockup ── */
-.item-row {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
-  margin: 6px 0;
-  background: var(--bg);
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-.item-row .item-drag { color: var(--text3); font-size: 16px; cursor: grab; }
-.item-row .item-content { flex: 1; min-width: 0; }
-.item-row .item-title { font-size: 13px; font-weight: 600; color: var(--text1); }
-.item-row .item-meta { font-size: 11.5px; color: var(--text3); margin-top: 2px; }
-.item-row .item-actions { display: flex; gap: 4px; flex-shrink: 0; }
-.item-row.ghost-row { opacity: .45; border-style: dashed; }
-
-/* ── Category preset buttons ── */
-.preset-category { margin: 12px 0; }
-.preset-category-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
-.preset-btn-grid { display: flex; flex-wrap: wrap; gap: 5px; }
-.preset-btn {
-  padding: 7px 11px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg2);
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text1);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: inherit;
-  transition: background .1s;
-}
-.preset-btn:hover { background: var(--bg3); }
-.preset-btn.add { background: var(--text1); color: var(--bg2); }
-.preset-btn.note { background: #f0f9ff; color: #0369a1; border-color: #bae6fd; }
-
-/* ── Concierge card ── */
-.concierge-card {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 8px 0;
-}
-.concierge-avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  flex-shrink: 0;
-}
-.concierge-info { flex: 1; min-width: 0; }
-.concierge-info .name { font-weight: 600; font-size: 14px; }
-.concierge-info .role { font-size: 12px; color: var(--text3); }
-.concierge-btns { display: flex; flex-wrap: wrap; gap: 5px; }
-
-/* ── Role table ── */
-.role-row { display: grid; grid-template-columns: 130px repeat(5, 1fr); gap: 1px; }
-.role-cell {
-  padding: 9px 10px;
-  font-size: 12px;
-  text-align: center;
-  background: var(--bg2);
-  border-bottom: 1px solid var(--border);
-}
-.role-cell.head { background: var(--bg3); font-weight: 600; font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .4px; }
-.role-cell.name { text-align: left; font-weight: 500; color: var(--text1); }
-.role-check { color: var(--green); font-weight: 700; }
-.role-no { color: var(--border); }
-
-/* ── Finance cards ── */
-.finance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 12px 0; }
-.finance-card {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px;
-  background: var(--bg2);
-}
-.finance-card .fc-icon { font-size: 24px; margin-bottom: 8px; }
-.finance-card .fc-title { font-weight: 600; font-size: 13px; color: var(--text1); margin-bottom: 4px; }
-.finance-card .fc-desc { font-size: 12px; color: var(--text3); line-height: 1.4; }
-
-/* ── Collapsible section ── */
-details { margin: 8px 0; }
-details summary {
-  cursor: pointer;
-  padding: 10px 14px;
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 13px;
-  color: var(--text1);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  user-select: none;
-  list-style: none;
-}
-details summary::-webkit-details-marker { display: none; }
-details summary::before { content: "▶"; font-size: 10px; color: var(--text3); transition: transform .15s; }
-details[open] summary::before { transform: rotate(90deg); }
-details .details-body { padding: 14px; border: 1px solid var(--border); border-top: none; border-radius: 0 0 8px 8px; background: var(--bg2); }
-
-/* ── Badge ── */
-.badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 600;
-  background: var(--bg3);
-  color: var(--text3);
-  border: 1px solid var(--border);
-}
-.badge.admin { background: #fef3c7; color: #92400e; border-color: #fde68a; }
-.badge.concierge { background: #e0e7ff; color: #3730a3; border-color: #c7d2fe; }
-.badge.junior { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
-.badge.finance { background: #fce7f3; color: #9d174d; border-color: #fbcfe8; }
-.badge.marketing { background: #fff7ed; color: #9a3412; border-color: #fed7aa; }
-.badge.bodas { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }
-
-/* ── Search highlight ── */
-.highlight { background: #fef3c7; border-radius: 2px; }
-
-/* ── Back to top ── */
-.back-top {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--text1);
-  color: var(--bg2);
-  border: none;
-  cursor: pointer;
-  font-size: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,.2);
-  opacity: 0;
-  transition: opacity .2s;
-  z-index: 100;
-}
-.back-top.visible { opacity: 1; }
-
-/* ── Section anchor ── */
-.section-anchor { scroll-margin-top: 24px; }
+.sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w); background: var(--bg2); border-right: 1px solid var(--border); overflow-y: auto; z-index: 100; display: flex; flex-direction: column; }
+.sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); }
+.sidebar-logo .brand { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; color: var(--accent); }
+.sidebar-logo .sub { font-size: 11px; color: var(--fg3); margin-top: 2px; }
+.sidebar-search { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.sidebar-search input { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg3); color: var(--fg); font-size: 13px; font-family: inherit; outline: none; }
+.sidebar-search input:focus { border-color: var(--accent); }
+.sidebar-nav { padding: 8px 0; flex: 1; }
+.nav-section { padding: 12px 16px 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg3); }
+.nav-link { display: flex; align-items: center; gap: 8px; padding: 6px 16px; font-size: 13px; color: var(--fg2); cursor: pointer; transition: background 0.1s; }
+.nav-link:hover { background: var(--bg3); color: var(--fg); text-decoration: none; }
+.nav-link.active { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+.nav-link .icon { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+.main { margin-left: var(--sidebar-w); flex: 1; max-width: 920px; padding: 48px 48px 80px; }
+@media (max-width: 900px) { .sidebar { display: none; } .main { margin-left: 0; padding: 24px 20px 60px; } }
+h1 { font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 700; margin-bottom: 12px; line-height: 1.2; text-wrap: balance; }
+h2 { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; margin-top: 48px; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--border); line-height: 1.3; text-wrap: balance; }
+h3 { font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600; margin-top: 32px; margin-bottom: 10px; color: var(--accent); }
+h4 { font-size: 14px; font-weight: 700; margin-top: 20px; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg3); }
+p { margin-bottom: 14px; color: var(--fg2); }
+p:last-child { margin-bottom: 0; }
+.hero { background: linear-gradient(135deg, var(--accent) 0%, #0d5a3e 100%); color: white; padding: 40px 48px; margin: -48px -48px 40px; }
+.hero h1 { color: white; }
+.hero p { color: rgba(255,255,255,0.85); font-size: 16px; }
+.hero-meta { display: flex; gap: 20px; margin-top: 20px; flex-wrap: wrap; }
+.hero-meta .chip { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+@media (max-width: 900px) { .hero { padding: 28px 20px; margin: -24px -20px 28px; } }
+.section-label { display: inline-flex; align-items: center; gap: 8px; background: var(--accent-bg); color: var(--accent); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; padding: 4px 10px; border-radius: 4px; margin-bottom: 10px; }
+.callout { background: var(--bg3); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; padding: 14px 18px; margin: 20px 0; font-size: 14px; }
+.callout.warning { border-left-color: #f59e0b; }
+.callout.info { border-left-color: #3b82f6; }
+.callout.tip { border-left-color: #8b5cf6; }
+.callout strong { display: block; margin-bottom: 4px; color: var(--fg); }
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { background: var(--bg3); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg3); padding: 10px 14px; text-align: left; border-bottom: 2px solid var(--border); }
+td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--fg2); vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--bg3); }
+td code { font-family: 'JetBrains Mono', monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 3px; font-size: 12px; }
+code { font-family: 'JetBrains Mono', monospace; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; font-size: 12px; color: var(--fg); }
+.mockup { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 16px 0; font-size: 13px; }
+.mockup-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg3); margin-bottom: 12px; }
+.mock-row { display: flex; align-items: center; gap: 6px; padding: 8px; background: var(--bg3); border-radius: 7px; margin-bottom: 6px; flex-wrap: wrap; }
+.mock-time { background: var(--bg2); border: 1px solid var(--border); border-radius: 5px; padding: 4px 8px; font-size: 12px; color: var(--fg2); min-width: 70px; }
+.mock-name { flex: 1; min-width: 120px; font-weight: 500; color: var(--fg); }
+.mock-btn { display: inline-flex; align-items: center; justify-content: center; padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 500; border: 1px solid var(--border); background: var(--bg2); color: var(--fg2); white-space: nowrap; }
+.mock-btn.green { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.mock-btn.gray { background: var(--bg3); }
+.mock-btn.teal { background: #ccfbf1; color: #0f766e; border-color: #99f6e4; }
+.mock-btn.amber { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.mock-btn.blue { background: #dbeafe; color: #1d4ed8; border-color: #bfdbfe; }
+.mock-btn.red { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.mock-btn.purple { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }
+.mock-btn.ghost-btn { opacity: 0.6; border-style: dashed; }
+.status-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+.status-pill.draft { background: #f3f4f6; color: #374151; }
+.status-pill.confirmed { background: #dcfce7; color: #166534; }
+.status-pill.tbc { background: #fef3c7; color: #92400e; }
+.status-pill.reco { background: #ede9fe; color: #5b21b6; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; background: var(--bg3); border-radius: 7px; margin: 8px 0; }
+.tb-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 28px; border-radius: 5px; font-size: 12px; font-weight: 700; background: var(--bg2); border: 1px solid var(--border); color: var(--fg2); cursor: default; }
+.tb-btn.wide { width: auto; padding: 0 8px; font-size: 11px; }
+.tb-btn.amber-c { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.tb-btn.green-c { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.tb-btn.blue-c { background: #dbeafe; color: #1d4ed8; border-color: #bfdbfe; }
+.tb-btn.red-c { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.tb-sep { width: 1px; background: var(--border); height: 20px; align-self: center; }
+.field-list { list-style: none; margin: 12px 0; }
+.field-list li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.field-list li:last-child { border-bottom: none; }
+.field-label { font-weight: 600; color: var(--fg); min-width: 160px; flex-shrink: 0; font-family: 'JetBrains Mono', monospace; font-size: 12px; background: var(--code-bg); padding: 2px 6px; border-radius: 4px; height: fit-content; }
+.field-desc { color: var(--fg2); flex: 1; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+@media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.card-title { font-weight: 700; font-size: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.card-body { font-size: 13px; color: var(--fg2); }
+.back-top { position: fixed; bottom: 24px; right: 24px; width: 40px; height: 40px; background: var(--accent); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 200; box-shadow: 0 4px 12px rgba(0,0,0,0.2); border: none; }
+.back-top.visible { opacity: 1; pointer-events: all; }
+.step-list { counter-reset: steps; list-style: none; margin: 16px 0; }
+.step-list li { position: relative; padding-left: 36px; margin-bottom: 12px; font-size: 14px; color: var(--fg2); }
+.step-list li::before { counter-increment: steps; content: counter(steps); position: absolute; left: 0; top: 2px; width: 22px; height: 22px; background: var(--accent); color: white; border-radius: 50%; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.checklist { list-style: none; margin: 12px 0; }
+.checklist li { display: flex; gap: 8px; padding: 5px 0; font-size: 14px; color: var(--fg2); align-items: flex-start; }
+.checklist li::before { content: "☐"; color: var(--fg3); flex-shrink: 0; }
+.checklist li.done::before { content: "✅"; }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; vertical-align: middle; }
+.badge.admin { background: #fce7f3; color: #9d174d; }
+.badge.concierge { background: #dbeafe; color: #1e40af; }
+.badge.junior { background: #d1fae5; color: #065f46; }
+.badge.finance { background: #fef3c7; color: #78350f; }
+.badge.bodas { background: #f3e8ff; color: #6b21a8; }
+.badge.marketing { background: #fff7ed; color: #9a3412; }
+ul.bullet-list { margin: 8px 0 14px 20px; font-size: 14px; color: var(--fg2); }
+ul.bullet-list li { margin-bottom: 5px; }
 </style>
 </head>
 <body>
-
 <div class="layout">
 
-<!-- ── Sidebar ── -->
 <nav class="sidebar">
   <div class="sidebar-logo">
-    <span>✈ Compass</span>
-    <small>Two Travel — Guía de Usuario</small>
+    <div class="brand">✦ Compass</div>
+    <div class="sub">Guía Completa de la Plataforma</div>
   </div>
-
-  <div class="sidebar-section">Principal</div>
-  <a href="#inicio" class="active"><span class="icon">🏠</span> Inicio</a>
-  <a href="#acceso"><span class="icon">🔐</span> Roles y Acceso</a>
-
-  <div class="sidebar-section">Paneles</div>
-  <a href="#clientes"><span class="icon">👥</span> Panel Clientes</a>
-  <a href="#itinerario"><span class="icon">📋</span> Editor de Itinerario</a>
-  <a href="#estados"><span class="icon">🔄</span> Estados</a>
-  <a href="#tareas"><span class="icon">✅</span> Tareas</a>
-
-  <div class="sidebar-section">Módulos</div>
-  <a href="#finanzas"><span class="icon">💰</span> Finanzas</a>
-  <a href="#bodas"><span class="icon">💍</span> Bodas</a>
-  <a href="#mesas"><span class="icon">🪑</span> Mesas (plano)</a>
-  <a href="#calendarios"><span class="icon">📅</span> Calendarios</a>
-  <a href="#hr"><span class="icon">👤</span> HR / Equipo</a>
-  <a href="#marketing"><span class="icon">📣</span> Marketing</a>
-  <a href="#vistas"><span class="icon">🌐</span> Vistas del Cliente</a>
+  <div class="sidebar-search">
+    <input type="text" id="searchInput" placeholder="Buscar en la guía…" oninput="filterNav(this.value)">
+  </div>
+  <div class="sidebar-nav" id="navTree">
+    <div class="nav-section">General</div>
+    <a href="#overview" class="nav-link"><span class="icon">🗺</span> Vista general</a>
+    <a href="#roles" class="nav-link"><span class="icon">👥</span> Roles de acceso</a>
+    <div class="nav-section">Panel Principal</div>
+    <a href="#clientes" class="nav-link"><span class="icon">👤</span> Panel de Clientes</a>
+    <a href="#kickoff-drawer" class="nav-link"><span class="icon">✏️</span> Drawer de Kickoff</a>
+    <a href="#tier-picker" class="nav-link"><span class="icon">🔗</span> Selector de Tier</a>
+    <div class="nav-section">Editor de Itinerario</div>
+    <a href="#canvas" class="nav-link"><span class="icon">📋</span> Canvas — barra superior</a>
+    <a href="#activity-row" class="nav-link"><span class="icon">📍</span> Fila de Actividad</a>
+    <a href="#confirmation-status" class="nav-link"><span class="icon">⬜</span> Estados de confirmación</a>
+    <a href="#ghost" class="nav-link"><span class="icon">👻</span> Modo Ghost</a>
+    <a href="#notes-toolbar" class="nav-link"><span class="icon">🖊</span> Toolbar de notas</a>
+    <a href="#rich-text" class="nav-link"><span class="icon">✍️</span> Nota libre WYSIWYG</a>
+    <a href="#boating" class="nav-link"><span class="icon">🛥</span> Campos de bote</a>
+    <a href="#media-fields" class="nav-link"><span class="icon">🖼</span> Fotos y Videos</a>
+    <a href="#presets" class="nav-link"><span class="icon">⚡</span> Botones de preset</a>
+    <div class="nav-section">Finanzas</div>
+    <a href="#billing-modal" class="nav-link"><span class="icon">📄</span> Modal de Facturación</a>
+    <a href="#quickbooks" class="nav-link"><span class="icon">🧾</span> QuickBooks</a>
+    <div class="nav-section">Otras Secciones</div>
+    <a href="#tareas" class="nav-link"><span class="icon">✅</span> Tareas</a>
+    <a href="#bodas" class="nav-link"><span class="icon">💍</span> Bodas</a>
+    <a href="#mesas" class="nav-link"><span class="icon">🪑</span> Plano de Mesas</a>
+    <a href="#calendarios" class="nav-link"><span class="icon">📅</span> Calendarios</a>
+    <a href="#hr" class="nav-link"><span class="icon">🧑‍💼</span> HR</a>
+    <a href="#marketing" class="nav-link"><span class="icon">📸</span> Marketing</a>
+    <a href="#kpis" class="nav-link"><span class="icon">📊</span> KPIs</a>
+    <a href="#client-view" class="nav-link"><span class="icon">🌐</span> Vista del Cliente</a>
+  </div>
 </nav>
 
-<!-- ── Main ── -->
 <main class="main">
 
-<!-- Search -->
-<div class="search-wrap">
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-  <input type="text" id="searchInput" placeholder="Buscar en la guía…" oninput="filterContent(this.value)">
+<div class="hero">
+  <h1>Guía Completa — Compass</h1>
+  <p>Documentación detallada de cada botón, campo y función de la plataforma interna de Two Travel.</p>
+  <div class="hero-meta">
+    <span class="chip">📅 Diciembre 2026</span>
+    <span class="chip">🔒 Uso interno</span>
+    <span class="chip">✦ Two Travel</span>
+  </div>
 </div>
 
-<!-- ══ INICIO ══ -->
-<section id="inicio" class="section-anchor">
-  <h1>Guía de la Plataforma Compass</h1>
-  <div class="intro-banner">
-    <strong>Compass</strong> es el sistema interno de Two Travel para gestionar clientes, itinerarios, finanzas, bodas y más. Esta guía documenta <strong>cada botón y función</strong> de cada módulo. Usa la barra de búsqueda arriba o el menú lateral para navegar.
+<!-- OVERVIEW -->
+<section id="overview">
+  <div class="section-label">📌 Inicio</div>
+  <h2>Vista General de Compass</h2>
+  <p>Compass es la plataforma interna de operaciones de Two Travel. Centraliza la gestión de viajeros, itinerarios, finanzas, bodas y equipo en un solo lugar.</p>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">🏗 Módulos principales</div><div class="card-body">Panel Clientes · Editor Itinerario · Finanzas · Bodas · Mesas · Calendarios · HR · Marketing · KPIs</div></div>
+    <div class="card"><div class="card-title">🔑 Acceso</div><div class="card-body">URL interna con login por Google. Cada rol tiene acceso limitado a sus secciones.</div></div>
   </div>
-
-  <div class="card">
-    <div class="card-title">🌐 Módulos disponibles</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:8px">
-      <a href="#clientes" style="text-decoration:none;padding:12px 14px;border:1px solid var(--border);border-radius:10px;display:block;color:var(--text1)"><div style="font-size:20px;margin-bottom:4px">👥</div><div style="font-weight:600;font-size:13px">Panel Clientes</div><div style="font-size:11.5px;color:var(--text3)">Kickoffs, itinerarios, feedback</div></a>
-      <a href="#finanzas" style="text-decoration:none;padding:12px 14px;border:1px solid var(--border);border-radius:10px;display:block;color:var(--text1)"><div style="font-size:20px;margin-bottom:4px">💰</div><div style="font-weight:600;font-size:13px">Finanzas</div><div style="font-size:11.5px;color:var(--text3)">Pagos CO/MX, Payana, QB</div></a>
-      <a href="#bodas" style="text-decoration:none;padding:12px 14px;border:1px solid var(--border);border-radius:10px;display:block;color:var(--text1)"><div style="font-size:20px;margin-bottom:4px">💍</div><div style="font-weight:600;font-size:13px">Bodas</div><div style="font-size:11.5px;color:var(--text3)">Gestión de bodas y eventos</div></a>
-      <a href="#mesas" style="text-decoration:none;padding:12px 14px;border:1px solid var(--border);border-radius:10px;display:block;color:var(--text1)"><div style="font-size:20px;margin-bottom:4px">🪑</div><div style="font-weight:600;font-size:13px">Plano de Mesas</div><div style="font-size:11.5px;color:var(--text3)">Editor drag & drop de salón</div></a>
-      <a href="#tareas" style="text-decoration:none;padding:12px 14px;border:1px solid var(--border);border-radius:10px;display:block;color:var(--text1)"><div style="font-size:20px;margin-bottom:4px">✅</div><div style="font-weight:600;font-size:13px">Tareas</div><div style="font-size:11.5px;color:var(--text3)">Dashboard y asignación</div></a>
-      <a href="#calendarios" style="text-decoration:none;padding:12px 14px;border:1px solid var(--border);border-radius:10px;display:block;color:var(--text1)"><div style="font-size:20px;margin-bottom:4px">📅</div><div style="font-weight:600;font-size:13px">Calendarios</div><div style="font-size:11.5px;color:var(--text3)">Conexiones Google Calendar</div></a>
-      <a href="#hr" style="text-decoration:none;padding:12px 14px;border:1px solid var(--border);border-radius:10px;display:block;color:var(--text1)"><div style="font-size:20px;margin-bottom:4px">👤</div><div style="font-weight:600;font-size:13px">HR / Equipo</div><div style="font-size:11.5px;color:var(--text3)">Perfiles, horas, nómina</div></a>
-      <a href="#marketing" style="text-decoration:none;padding:12px 14px;border:1px solid var(--border);border-radius:10px;display:block;color:var(--text1)"><div style="font-size:20px;margin-bottom:4px">📣</div><div style="font-weight:600;font-size:13px">Marketing</div><div style="font-size:11.5px;color:var(--text3)">Filmación, contenido, métricas</div></a>
-    </div>
-  </div>
+  <h3>Pestañas del menú principal</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Pestaña</th><th>Función</th><th>Roles</th></tr>
+    <tr><td><strong>Clientes</strong></td><td>Lista de kickoffs activos, editor de itinerario, drawer de edición</td><td>Todos excepto Finance</td></tr>
+    <tr><td><strong>Feedback</strong></td><td>Reseñas de clientes (Google / TripAdvisor)</td><td>Admin, Concierge</td></tr>
+    <tr><td><strong>🍹 Menús</strong></td><td>Menús de bebidas y comida para botes y casas</td><td>Admin, Concierge</td></tr>
+    <tr><td><strong>📊 KPIs</strong></td><td>Dashboard de métricas operativas y financieras</td><td>Admin</td></tr>
+    <tr><td><strong>🛠 Updates</strong></td><td>Changelog de la plataforma</td><td>Todos</td></tr>
+  </table></div>
 </section>
 
-<!-- ══ ROLES ══ -->
-<section id="acceso" class="section-anchor">
-  <h2>🔐 Roles y Acceso</h2>
-  <p>Cada usuario tiene un rol que determina qué paneles y funciones puede ver. Los roles se asignan desde el panel de administración.</p>
-
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead>
-        <tr>
-          <th>Rol</th>
-          <th>Clientes</th>
-          <th>Finanzas</th>
-          <th>Bodas</th>
-          <th>HR</th>
-          <th>KPIs / Admin</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><span class="badge admin">admin</span></td>
-          <td>✅ Total</td>
-          <td>✅ Total</td>
-          <td>✅ Total</td>
-          <td>✅ Total</td>
-          <td>✅ Total</td>
-        </tr>
-        <tr>
-          <td><span class="badge concierge">concierge</span></td>
-          <td>✅ Total</td>
-          <td>✅ Operaciones</td>
-          <td>✅ Bodas</td>
-          <td>Propio</td>
-          <td>❌</td>
-        </tr>
-        <tr>
-          <td><span class="badge junior">junior</span></td>
-          <td>✅ Clientes</td>
-          <td>❌</td>
-          <td>❌</td>
-          <td>Propio</td>
-          <td>❌</td>
-        </tr>
-        <tr>
-          <td><span class="badge finance">finance</span></td>
-          <td>❌</td>
-          <td>✅ Pagos</td>
-          <td>❌</td>
-          <td>❌</td>
-          <td>❌</td>
-        </tr>
-        <tr>
-          <td><span class="badge marketing">marketing</span></td>
-          <td>✅ Clientes</td>
-          <td>❌</td>
-          <td>❌</td>
-          <td>Propio</td>
-          <td>✅ Updates</td>
-        </tr>
-        <tr>
-          <td><span class="badge bodas">bodas</span></td>
-          <td>❌</td>
-          <td>❌</td>
-          <td>✅ Bodas</td>
-          <td>❌</td>
-          <td>❌</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <div class="card" style="margin-top:16px">
-    <div class="card-title">🔑 Accesos rápidos para Juniors</div>
-    <p style="font-size:13px;color:var(--text2);margin-bottom:10px">Los usuarios con rol <strong>junior</strong> ven un banner especial con accesos directos en su panel:</p>
-    <div class="btn-row">
-      <span class="btn success">🤝 Check-In & Concierge</span>
-      <span class="btn success">🚗 Transporte</span>
-    </div>
-    <p style="font-size:12px;color:var(--text3);margin-top:8px">Estos botones abrirán la vista de operaciones filtrada para su flujo de trabajo.</p>
-  </div>
+<!-- ROLES -->
+<section id="roles">
+  <h2>Roles de Acceso</h2>
+  <p>El sistema <code>ROLE_ACCESS</code> controla qué módulos ve cada usuario al iniciar sesión.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Rol</th><th>Badge</th><th>Acceso</th></tr>
+    <tr><td><strong>admin</strong></td><td><span class="badge admin">admin</span></td><td>Acceso total a todos los módulos</td></tr>
+    <tr><td><strong>concierge</strong></td><td><span class="badge concierge">concierge</span></td><td>Acceso completo igual que admin</td></tr>
+    <tr><td><strong>junior</strong></td><td><span class="badge junior">junior</span></td><td>Solo módulo Operaciones del panel de clientes</td></tr>
+    <tr><td><strong>finance</strong></td><td><span class="badge finance">finance</span></td><td>Solo módulo Pagos / Finanzas</td></tr>
+    <tr><td><strong>bodas</strong></td><td><span class="badge bodas">bodas</span></td><td>Módulo de bodas y plano de mesas</td></tr>
+    <tr><td><strong>marketing</strong></td><td><span class="badge marketing">marketing</span></td><td>Panel de marketing y métricas</td></tr>
+    <tr><td><strong>pending</strong></td><td>—</td><td>Sin acceso (usuario aún no aprobado)</td></tr>
+  </table></div>
 </section>
 
-<!-- ══ PANEL CLIENTES ══ -->
-<section id="clientes" class="section-anchor">
-  <h2>👥 Panel Clientes</h2>
-  <p>El panel principal para gestionar todos los kickoffs y clientes activos. Se accede desde el menú principal de Compass.</p>
+<!-- PANEL DE CLIENTES -->
+<section id="clientes">
+  <div class="section-label">👤 Panel</div>
+  <h2>Panel de Clientes</h2>
+  <p>Pestaña principal donde viven todos los kickoffs activos. Cada fila es un viaje con su estado, fechas y concierge asignado.</p>
+  <h3>Tarjeta de kickoff — campos visibles</h3>
+  <ul class="field-list">
+    <li><span class="field-label">guestName</span><span class="field-desc">Nombre del viajero o grupo</span></li>
+    <li><span class="field-label">tripName</span><span class="field-desc">Nombre interno del viaje (ej: "Cartagena Enero")</span></li>
+    <li><span class="field-label">status</span><span class="field-desc">Estado del kickoff (ver tabla STATUS_LABELS abajo)</span></li>
+    <li><span class="field-label">checkInCity</span><span class="field-desc">Ciudad principal del viaje</span></li>
+    <li><span class="field-label">assignedConcierges</span><span class="field-desc">Concierges asignados (puede ser múltiple)</span></li>
+    <li><span class="field-label">clientType</span><span class="field-desc">Tipo 1 (básico) o Tipo 2 (premium)</span></li>
+  </ul>
+  <h3>Estados del Itinerario (STATUS_LABELS)</h3>
+  <div class="table-wrap"><table>
+    <tr><th>#</th><th>Etiqueta</th><th>Significado</th></tr>
+    <tr><td>0</td><td>🟡 Kickoff</td><td>Viaje recién ingresado, pendiente de llamada de kickoff</td></tr>
+    <tr><td>1</td><td>🔵 Armando itinerario</td><td>Concierge construyendo el itinerario</td></tr>
+    <tr><td>2</td><td>🟠 Revisión cliente</td><td>Itinerario enviado al cliente, esperando feedback</td></tr>
+    <tr><td>3</td><td>🟣 Ajustes finales</td><td>Cambios post-revisión del cliente</td></tr>
+    <tr><td>4</td><td>🟢 Itinerario aprobado</td><td>Cliente aprobó, listo para operaciones</td></tr>
+    <tr><td>5</td><td>⚙️ En operación</td><td>Viaje en curso</td></tr>
+    <tr><td>6</td><td>✅ Completado</td><td>Viaje finalizado</td></tr>
+    <tr><td>7</td><td>❌ Cancelado</td><td>Viaje cancelado</td></tr>
+  </table></div>
+</section>
 
-  <!-- Tabs mockup -->
+<!-- KICKOFF DRAWER -->
+<section id="kickoff-drawer">
+  <div class="section-label">✏️ Drawer</div>
+  <h2>Drawer de Edición del Kickoff</h2>
+  <p>Al hacer clic en <strong>✏️ Editar</strong> se abre el drawer lateral con todas las secciones del viaje.</p>
+
+  <h3>Sección: Datos del Viaje</h3>
+  <ul class="field-list">
+    <li><span class="field-label">guestName</span><span class="field-desc">Nombre del huésped. Aparece en el itinerario del cliente.</span></li>
+    <li><span class="field-label">tripName</span><span class="field-desc">Nombre interno del viaje para identificarlo en el panel.</span></li>
+    <li><span class="field-label">lang</span><span class="field-desc">Idioma del itinerario: <code>es</code> (Español) o <code>en</code> (Inglés). Afecta textos en la vista del cliente.</span></li>
+    <li><span class="field-label">clientType</span><span class="field-desc">Tipo 1 = cliente básico. Tipo 2 = cliente premium con acceso a catálogo completo + TierPickerModal.</span></li>
+    <li><span class="field-label">guestContact</span><span class="field-desc">Número de WhatsApp o contacto del huésped.</span></li>
+    <li><span class="field-label">kickoffCallUrl</span><span class="field-desc">URL de grabación de la llamada de kickoff (Zoom / Loom).</span></li>
+    <li><span class="field-label">checkInCity</span><span class="field-desc">Ciudad principal del viaje.</span></li>
+    <li><span class="field-label">assignedConcierges</span><span class="field-desc">Concierges responsables. Pueden ser múltiples.</span></li>
+    <li><span class="field-label">conciergesCities</span><span class="field-desc">Ciudades que maneja cada concierge asignado.</span></li>
+    <li><span class="field-label">status</span><span class="field-desc">Estado del itinerario (0–7).</span></li>
+    <li><span class="field-label">internalNotes</span><span class="field-desc">Notas internas del equipo (no visibles para el cliente).</span></li>
+  </ul>
+
+  <h3>Sección: Briefing de Ventas</h3>
+  <ul class="field-list">
+    <li><span class="field-label">briefHasHouse</span><span class="field-desc">¿El grupo alquila casa privada? (checkbox)</span></li>
+    <li><span class="field-label">briefHasBoat</span><span class="field-desc">¿El grupo quiere día de bote? (checkbox)</span></li>
+    <li><span class="field-label">briefBudget</span><span class="field-desc">Presupuesto aproximado del viaje</span></li>
+    <li><span class="field-label">briefDietary</span><span class="field-desc">Restricciones alimentarias del grupo</span></li>
+    <li><span class="field-label">briefPurpose</span><span class="field-desc">Motivo del viaje (cumpleaños, boda, honeymoon, etc.)</span></li>
+    <li><span class="field-label">briefNotes</span><span class="field-desc">Notas generales del briefing de ventas</span></li>
+    <li><span class="field-label">passportInfo</span><span class="field-desc">Información de pasaporte / documento del huésped</span></li>
+  </ul>
+
+  <h3>Sección: Operaciones — Bote</h3>
+  <ul class="field-list">
+    <li><span class="field-label">boatName</span><span class="field-desc">Nombre del bote reservado</span></li>
+    <li><span class="field-label">boatDay</span><span class="field-desc">Fecha del día de bote</span></li>
+    <li><span class="field-label">boatDayType</span><span class="field-desc">Tipo: Day Pass o Bote privado</span></li>
+    <li><span class="field-label">dock</span><span class="field-desc">Muelle de salida</span></li>
+    <li><span class="field-label">boatTitle</span><span class="field-desc">Título visible al cliente en el itinerario</span></li>
+    <li><span class="field-label">boatDepartureTime</span><span class="field-desc">Hora de salida del bote</span></li>
+    <li><span class="field-label">boatDescription</span><span class="field-desc">Descripción larga del bote para el itinerario</span></li>
+    <li><span class="field-label">boatBulletsRaw</span><span class="field-desc">Bullet points de qué incluye el bote</span></li>
+    <li><span class="field-label">boatNote</span><span class="field-desc">Nota especial del bote</span></li>
+    <li><span class="field-label">boatPhotosRaw</span><span class="field-desc">URLs de fotos del bote</span></li>
+    <li><span class="field-label">boatAddons</span><span class="field-desc">Add-ons: DJ, Bartender, Comida en bote (checkboxes)</span></li>
+    <li><span class="field-label">beachClub</span><span class="field-desc">Nombre del beach club reservado</span></li>
+    <li><span class="field-label">beachClubDay</span><span class="field-desc">Fecha del beach club</span></li>
+  </ul>
+
+  <h3>Sección: Junior</h3>
+  <ul class="field-list">
+    <li><span class="field-label">juniorConcierge</span><span class="field-desc">Nombre del junior asignado</span></li>
+    <li><span class="field-label">juniorBoat</span><span class="field-desc">¿El junior está a cargo del día de bote? (checkbox)</span></li>
+    <li><span class="field-label">juniorBeachClub</span><span class="field-desc">¿El junior está a cargo del beach club? (checkbox)</span></li>
+    <li><span class="field-label">juniorPrice</span><span class="field-desc">Tarifa del junior para este viaje</span></li>
+    <li><span class="field-label">juniorCurrency</span><span class="field-desc">Moneda de pago del junior (COP / USD / MXN)</span></li>
+  </ul>
+
+  <h3>Sección: Checklist Operativo</h3>
+  <p>Checkboxes de seguimiento. Cada uno guarda la fecha/hora al marcarse.</p>
+  <ul class="checklist">
+    <li class="done"><strong>earlyCheckin</strong> — Check-in anticipado solicitado al hotel</li>
+    <li><strong>preBillSent</strong> — Pre-factura enviada al cliente</li>
+    <li><strong>preBillPaid</strong> — Pre-factura pagada</li>
+    <li><strong>houseDrinkListSent</strong> — Lista de bebidas de casa enviada</li>
+    <li><strong>boatDrinkListSent</strong> — Lista de bebidas del bote enviada</li>
+    <li><strong>boatFoodReady</strong> — Comida del bote confirmada</li>
+    <li><strong>listSentToBoatOwner</strong> — Lista enviada al dueño del bote</li>
+    <li><strong>foodRestrictionsShared</strong> — Restricciones alimentarias compartidas con proveedores</li>
+    <li><strong>passportOk</strong> — Pasaporte / documento verificado</li>
+  </ul>
+
+  <h3>Sección: Facturación / QuickBooks</h3>
+  <ul class="field-list">
+    <li><span class="field-label">billingCurrency</span><span class="field-desc">Moneda de facturación: USD / COP / MXN</span></li>
+    <li><span class="field-label">billingPdfUrl</span><span class="field-desc">URL de la última factura PDF generada</span></li>
+    <li><span class="field-label">qbEstimateNum</span><span class="field-desc">Número del estimate en QuickBooks</span></li>
+    <li><span class="field-label">qbInvoiceNum</span><span class="field-desc">Número de la invoice en QuickBooks</span></li>
+    <li><span class="field-label">qbCustomerId</span><span class="field-desc">ID del cliente en QuickBooks</span></li>
+    <li><span class="field-label">qbEstimateUrl</span><span class="field-desc">URL directa al estimate en QB Online</span></li>
+    <li><span class="field-label">preBillSentAt</span><span class="field-desc">Fecha/hora de envío de la pre-factura</span></li>
+    <li><span class="field-label">lynaInvoiceSentAt</span><span class="field-desc">Fecha/hora de envío de la invoice final por Lyni/Lyna</span></li>
+  </ul>
+
+  <h3>Botones del Footer del Drawer</h3>
   <div class="mockup">
-    <div class="mockup-bar">
-      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
-      <span class="mockup-title">PANEL CLIENTES — TABS</span>
-    </div>
-    <div class="mockup-body">
-      <div class="m-tabs">
-        <div class="m-tab active">Clientes</div>
-        <div class="m-tab">Feedback</div>
-        <div class="m-tab">🍹 Menús</div>
-        <div class="m-tab">📊 KPIs</div>
-        <div class="m-tab">🛠 Updates</div>
-      </div>
-      <div style="color:var(--text3);font-size:12px;padding-top:8px">↑ Las pestañas visibles dependen del rol del usuario</div>
+    <div class="mockup-title">Footer — Drawer de Edición</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="mock-btn">Cancelar</span>
+      <span class="mock-btn green">Guardar</span>
+      <span class="mock-btn">🔗 Link</span>
+      <span class="mock-btn green">🟢 WA ES</span>
+      <span class="mock-btn green">🟢 WA EN</span>
+      <span class="mock-btn">📋 Mensajes</span>
+      <span class="mock-btn">📤 Exportar reservas</span>
+      <span class="mock-btn amber">🧾 Estimar en QB</span>
     </div>
   </div>
-
-  <h3>Pestañas del Panel</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Pestaña</th><th>Qué contiene</th><th>Quién la ve</th></tr></thead>
-      <tbody>
-        <tr>
-          <td><strong>Clientes</strong></td>
-          <td>Tabla de todos los kickoffs/viajes activos con buscador, filtros y acciones por cliente</td>
-          <td>Todos los roles excepto finance/bodas</td>
-        </tr>
-        <tr>
-          <td><strong>Feedback</strong></td>
-          <td>Formularios de feedback enviados por los clientes al terminar su viaje</td>
-          <td>Admin, Concierge (no junior)</td>
-        </tr>
-        <tr>
-          <td><strong>🍹 Menús</strong></td>
-          <td>Editor de menús de bebidas y comida (panel admin de menús)</td>
-          <td>Admin, Concierge, Junior, Marketing</td>
-        </tr>
-        <tr>
-          <td><strong>📊 KPIs</strong></td>
-          <td>Métricas de rendimiento: número de viajes, clientes, conversiones por concierge</td>
-          <td>Solo Super Admin (admin)</td>
-        </tr>
-        <tr>
-          <td><strong>🛠 Updates</strong></td>
-          <td>Log de actualizaciones semanales y cambios en la plataforma</td>
-          <td>Super Admin + Marketing</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>Tabla de Clientes (pestaña "Clientes")</h3>
-  <div class="mockup">
-    <div class="mockup-bar">
-      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
-      <span class="mockup-title">TABLA DE KICKOFFS</span>
-    </div>
-    <div class="mockup-body">
-      <!-- Search/filter bar -->
-      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
-        <div style="flex:1;min-width:160px;border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:12px;color:var(--text3);background:var(--bg)">🔍 Buscar cliente, destino…</div>
-        <div class="btn">🏙 Ciudad ▾</div>
-        <div class="btn">👤 Concierge ▾</div>
-        <div class="btn">🔄 Estado ▾</div>
-        <div class="btn primary">+ Nuevo Kickoff</div>
-        <div class="btn icon-only">↻</div>
-      </div>
-      <!-- Row example -->
-      <div style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <div style="flex:1;min-width:0">
-          <div style="font-weight:600;font-size:13px">García, Ana — Cartagena</div>
-          <div style="font-size:11.5px;color:var(--text3)">Jun 15–20 • 4 pax • Caro</div>
-        </div>
-        <span class="pill active">Activo</span>
-        <div class="btn-row">
-          <span class="btn small">👁 Ver</span>
-          <span class="btn small">✏️ Editar</span>
-          <span class="btn small">📋 Itinerario</span>
-          <span class="btn small danger">🗑</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <h3>Botones de la barra de acciones</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Botón</th><th>Función</th></tr></thead>
-      <tbody>
-        <tr><td><span class="btn small">🔍 Buscar</span></td><td>Filtrar por nombre del cliente o destino en tiempo real</td></tr>
-        <tr><td><span class="btn small">🏙 Ciudad</span></td><td>Filtrar kickoffs por ciudad (Cartagena, Medellín, CDMX, Tulum, Cabos, Bogotá)</td></tr>
-        <tr><td><span class="btn small">👤 Concierge</span></td><td>Ver solo los kickoffs asignados a un concierge específico</td></tr>
-        <tr><td><span class="btn small">🔄 Estado</span></td><td>Filtrar por estado del itinerario (Nuevo, Activo, Enviado, etc.)</td></tr>
-        <tr><td><span class="btn small primary">+ Nuevo Kickoff</span></td><td>Abre el formulario de creación de un nuevo cliente/viaje</td></tr>
-        <tr><td><span class="btn small icon-only">↻</span></td><td>Recargar la lista de kickoffs desde la base de datos</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>Botones por fila (acciones del kickoff)</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Botón</th><th>Función</th></tr></thead>
-      <tbody>
-        <tr><td><span class="btn small">👁 Ver</span></td><td>Abre el panel detalle del kickoff con toda la información del cliente</td></tr>
-        <tr><td><span class="btn small">✏️ Editar</span></td><td>Editar los datos del kickoff: fechas, pax, ciudad, concierge asignado, etc.</td></tr>
-        <tr><td><span class="btn small">📋 Itinerario</span></td><td>Abre el editor de itinerario de ese cliente (vista principal de trabajo)</td></tr>
-        <tr><td><span class="btn small">📄 PDF</span></td><td>Genera y previsualiza el PDF del itinerario en el idioma configurado</td></tr>
-        <tr><td><span class="btn small">📤 Slack</span></td><td>Envía el PDF del itinerario al canal de Slack correspondiente</td></tr>
-        <tr><td><span class="btn small">🔗 Copiar link</span></td><td>Copia el link del itinerario para enviar al cliente</td></tr>
-        <tr><td><span class="btn small danger">🗑 Eliminar</span></td><td>Eliminar el kickoff (requiere confirmación; solo admins)</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>Formulario de Kickoff (Nuevo / Editar)</h3>
-  <p>Al crear o editar un kickoff se llena un formulario con los siguientes campos principales:</p>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Campo</th><th>Descripción</th></tr></thead>
-      <tbody>
-        <tr><td><strong>Cliente</strong></td><td>Nombre del cliente (apellido, nombre)</td></tr>
-        <tr><td><strong>Ciudad(es)</strong></td><td>Destino(s): CTG, MDE, CDMX, TUL, CAB, BOG</td></tr>
-        <tr><td><strong>Fechas</strong></td><td>Fecha de llegada y salida del viaje</td></tr>
-        <tr><td><strong>Pax</strong></td><td>Número de personas en el grupo</td></tr>
-        <tr><td><strong>Concierge</strong></td><td>Concierge asignado (selección del equipo)</td></tr>
-        <tr><td><strong>Idioma</strong></td><td>ES / EN — idioma del itinerario para el cliente</td></tr>
-        <tr><td><strong>Moneda</strong></td><td>USD / COP — moneda en que se muestran precios</td></tr>
-        <tr><td><strong>Cover photo</strong></td><td>Foto de portada del itinerario (selector de fotos predefinidas por ciudad)</td></tr>
-        <tr><td><strong>checkInFormUrl</strong></td><td>Link del formulario de pre-check-in enviado al cliente</td></tr>
-        <tr><td><strong>Estado</strong></td><td>Estado actual del itinerario en el flujo de trabajo</td></tr>
-        <tr><td><strong>Notas internas</strong></td><td>Notas privadas del equipo sobre el cliente (no visibles al cliente)</td></tr>
-      </tbody>
-    </table>
-  </div>
+  <div class="table-wrap"><table>
+    <tr><th>Botón</th><th>Acción</th></tr>
+    <tr><td><strong>Cancelar</strong></td><td>Cierra el drawer sin guardar cambios</td></tr>
+    <tr><td><strong>Guardar</strong></td><td>Guarda todos los campos. Muestra <code>✓ Guardado</code> en verde por 2s.</td></tr>
+    <tr><td><strong>🔗 Link</strong></td><td>Copia la URL pública del itinerario al portapapeles. Muestra <code>✓ Copiado</code>.</td></tr>
+    <tr><td><strong>🟢 WA ES</strong></td><td>Abre WhatsApp con mensaje pre-escrito en español + link del itinerario.</td></tr>
+    <tr><td><strong>🟢 WA EN</strong></td><td>Igual pero en inglés. Para clientes internacionales.</td></tr>
+    <tr><td><strong>📋 Mensajes</strong></td><td>Despliega mensajes preset adicionales de WhatsApp (confirmaciones, reminders, etc.)</td></tr>
+    <tr><td><strong>📤 Exportar reservas</strong></td><td>Modal para seleccionar items y enviarlos al tablero de Reservas.</td></tr>
+    <tr><td><strong>🧾 Estimar en QB</strong></td><td>Crea un Estimate en QuickBooks con todos los items con código QB. Muestra <code>⏳ QB…</code> durante la creación. Al terminar aparece <strong>Ver en QB →</strong>.</td></tr>
+  </table></div>
 </section>
 
-<!-- ══ EDITOR ITINERARIO ══ -->
-<section id="itinerario" class="section-anchor">
-  <h2>📋 Editor de Itinerario</h2>
-  <p>El corazón de la plataforma. Permite construir el itinerario día a día del cliente con bloques de actividades, notas y recomendaciones.</p>
+<!-- TIER PICKER -->
+<section id="tier-picker">
+  <h2>Selector de Tier (TierPickerModal)</h2>
+  <p>Al hacer clic en el botón de Tier de un kickoff, se abre un modal que muestra los links del catálogo y cuestionario según el tipo de cliente.</p>
+  <div class="mockup">
+    <div class="mockup-title">TierPickerModal</div>
+    <div class="card" style="margin-bottom:10px">
+      <div class="card-title">🌟 Tipo 2 — Premium</div>
+      <div class="card-body" style="display:flex;gap:8px;margin-top:8px">
+        <span class="mock-btn blue">📋 Cuestionario</span>
+        <span class="mock-btn">🔗 Catálogo</span>
+        <span class="mock-btn green">Copiar link</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">⭐ Tipo 1 — Básico</div>
+      <div class="card-body" style="display:flex;gap:8px;margin-top:8px">
+        <span class="mock-btn blue">📋 Cuestionario</span>
+        <span class="mock-btn">🔗 Catálogo</span>
+        <span class="mock-btn green">Copiar link</span>
+      </div>
+    </div>
+  </div>
+  <p>Cada opción tiene botones de <strong>Copiar</strong> (copia al portapapeles) y <strong>Abrir</strong> (abre en nueva pestaña). El link correcto se muestra automáticamente según el <code>clientType</code> del kickoff.</p>
+</section>
+
+<!-- CANVAS TOP BAR -->
+<section id="canvas">
+  <div class="section-label">📋 Canvas</div>
+  <h2>Canvas — Barra Superior del Editor</h2>
+  <div class="mockup">
+    <div class="mockup-title">Barra superior del Canvas</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="mock-btn teal">+ Agregar día</span>
+      <span class="mock-btn">+ Sección</span>
+      <span class="mock-btn amber">🗓️ Fechas + defaults</span>
+      <span class="mock-btn blue">📤 Exportar reservas</span>
+    </div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>Botón</th><th>Qué hace</th><th>Detalle</th></tr>
+    <tr><td><strong>+ Agregar día</strong></td><td>Añade un nuevo bloque de día al itinerario</td><td>Aparece al final con el título "Día N". Se puede renombrar haciendo clic en el título.</td></tr>
+    <tr><td><strong>+ Sección</strong></td><td>Agrega una sección libre que <em>no cuenta como día</em></td><td>Útil para notas generales, información de vuelos, o secciones temáticas. <code>title="Agregar una sección libre (no cuenta como día)"</code></td></tr>
+    <tr><td><strong>🗓️ Fechas + defaults</strong></td><td>Auto-completa el itinerario desde las fechas de llegada/salida</td><td>Crea los días entre check-in y check-out, y agrega items por defecto: traslado llegada, check-in, desayunos, check-out, traslado salida.</td></tr>
+    <tr><td><strong>📤 Exportar reservas</strong></td><td>Abre modal para seleccionar items y exportar al tablero de Reservas</td><td>Permite marcar cuáles items requieren reserva y enviarlos al módulo de seguimiento.</td></tr>
+  </table></div>
+</section>
+
+<!-- ACTIVITY ROW -->
+<section id="activity-row">
+  <div class="section-label">📍 Itinerario</div>
+  <h2>Fila de Actividad (ActivityRow)</h2>
+  <p>Cada item del itinerario es una <strong>ActivityRow</strong> con campos editables inline y controles de acción a la derecha.</p>
 
   <div class="mockup">
-    <div class="mockup-bar">
-      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
-      <span class="mockup-title">EDITOR DE ITINERARIO — ESTRUCTURA</span>
-    </div>
-    <div class="mockup-body">
-      <!-- Day header -->
-      <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg3);border-radius:8px;margin-bottom:12px">
-        <span style="font-weight:700;font-size:13px">📅 Día 1 — Martes 15 Jun</span>
-        <span style="font-size:11.5px;color:var(--text3)">(Cartagena)</span>
-        <div style="margin-left:auto;display:flex;gap:4px">
-          <span class="btn small">✏️ Título</span>
-          <span class="btn small">+ Agregar</span>
-          <span class="btn small icon-only">▼</span>
-        </div>
-      </div>
-
-      <!-- Activity items -->
-      <div class="item-row">
-        <span class="item-drag">⠿</span>
-        <div style="display:flex;flex-direction:column;gap:1px;margin-right:4px">
-          <span class="btn small icon-only">▲</span>
-          <span class="btn small icon-only">▼</span>
-        </div>
-        <div class="item-content">
-          <div class="item-title">✈️ Traslado llegada — Aeropuerto → Hotel</div>
-          <div class="item-meta">$120 USD • 4 pax • 2:30 PM</div>
-        </div>
-        <div class="item-actions">
-          <span class="btn small ghost">👻</span>
-          <span class="btn small">📝</span>
-          <span class="btn small icon-only">⧉</span>
-          <span class="btn small danger">✕</span>
-        </div>
-      </div>
-
-      <div class="item-row">
-        <span class="item-drag">⠿</span>
-        <div style="display:flex;flex-direction:column;gap:1px;margin-right:4px">
-          <span class="btn small icon-only">▲</span>
-          <span class="btn small icon-only">▼</span>
-        </div>
-        <div class="item-content">
-          <div class="item-title">🏨 Check-in — Hotel Casa San Agustín</div>
-          <div class="item-meta">Incluido • 3:00 PM</div>
-        </div>
-        <div class="item-actions">
-          <span class="btn small ghost">👻</span>
-          <span class="btn small">📝</span>
-          <span class="btn small icon-only">⧉</span>
-          <span class="btn small danger">✕</span>
-        </div>
-      </div>
-
-      <div class="item-row ghost-row">
-        <span class="item-drag">⠿</span>
-        <div style="display:flex;flex-direction:column;gap:1px;margin-right:4px">
-          <span class="btn small icon-only">▲</span>
-          <span class="btn small icon-only">▼</span>
-        </div>
-        <div class="item-content">
-          <div class="item-title">🍽 Food on Board <em>(oculto)</em></div>
-          <div class="item-meta">$80 USD • modo ghost — no visible al cliente</div>
-        </div>
-        <div class="item-actions">
-          <span class="btn small" style="background:#f3f4f6;color:#374151">👁 Ghost activo</span>
-          <span class="btn small danger">✕</span>
-        </div>
-      </div>
+    <div class="mockup-title">ActivityRow — todos los campos visibles</div>
+    <div class="mock-row">
+      <span class="mock-time">8:00 AM</span>
+      <span class="mock-name">🍽 Desayuno en La Cevichería</span>
+      <span class="mock-btn" style="font-size:11px;color:#888">$120</span>
+      <span class="mock-btn" title="Cambiar moneda">USD</span>
+      <span class="mock-btn" title="Por persona / grupo / vehículo">×pers</span>
+      <span class="mock-btn">12 pax</span>
+      <span class="mock-btn" style="color:var(--fg3);font-size:11px">= $1,440</span>
+      <span class="mock-btn green">✅</span>
+      <span class="mock-btn ghost-btn">👻</span>
+      <span class="mock-btn amber">✏️</span>
     </div>
   </div>
 
-  <h3>Botones por ítem (acciones inline)</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Botón</th><th>Acción</th><th>Detalle</th></tr></thead>
-      <tbody>
-        <tr>
-          <td><span style="font-size:16px">⠿</span> (drag handle)</td>
-          <td>Arrastrar y reordenar</td>
-          <td>Mueve el ítem a cualquier posición dentro del día o entre días (drag & drop)</td>
-        </tr>
-        <tr>
-          <td><span class="btn small icon-only">▲</span> Subir</td>
-          <td>Mover ítem una posición hacia arriba</td>
-          <td>Deshabilitado si ya es el primer ítem del día</td>
-        </tr>
-        <tr>
-          <td><span class="btn small icon-only">▼</span> Bajar</td>
-          <td>Mover ítem una posición hacia abajo</td>
-          <td>Deshabilitado si ya es el último ítem del día</td>
-        </tr>
-        <tr>
-          <td><span class="btn small ghost">👻</span> Ghost</td>
-          <td>Ocultar ítem del itinerario del cliente</td>
-          <td>El ítem queda visible para el concierge pero NO se muestra al cliente. Se muestra con opacidad reducida</td>
-        </tr>
-        <tr>
-          <td><span class="btn small">📝</span> Notas</td>
-          <td>Expandir/colapsar notas internas</td>
-          <td>Área de texto para notas del concierge sobre este ítem (confirmaciones, teléfonos, instrucciones)</td>
-        </tr>
-        <tr>
-          <td><span class="btn small icon-only">⧉</span> Duplicar</td>
-          <td>Crear una copia idéntica del ítem</td>
-          <td>Se inserta inmediatamente después del ítem original</td>
-        </tr>
-        <tr>
-          <td><span class="btn small danger">✕</span> Eliminar</td>
-          <td>Borrar el ítem del itinerario</td>
-          <td>Acción inmediata sin confirmación. No se puede deshacer fácilmente</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+  <h3>Campo: Hora (timeLabel)</h3>
+  <p>Campo de texto editable. Placeholder: <code>8:00 AM</code>. Acepta cualquier formato de hora. Si se deja vacío, no muestra hora en el itinerario del cliente.</p>
 
-  <h3>Campos editables por ítem</h3>
-  <p>Al hacer clic en un ítem se expande para editar sus campos. Los campos disponibles varían según el tipo de actividad:</p>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Campo</th><th>Descripción</th></tr></thead>
-      <tbody>
-        <tr><td><strong>Título</strong></td><td>Nombre de la actividad o restaurante. Se puede editar directamente inline</td></tr>
-        <tr><td><strong>Hora</strong></td><td>Hora de inicio (ej: 2:30 PM)</td></tr>
-        <tr><td><strong>Precio</strong></td><td>Precio unitario. Con toggle USD/COP para cambiar moneda</td></tr>
-        <tr><td><strong>Unidad de precio</strong></td><td>Toggle "por persona" / "por grupo" — automáticamente multiplica por pax según el tipo</td></tr>
-        <tr><td><strong>Descripción</strong></td><td>Texto largo con descripción de la actividad para el cliente</td></tr>
-        <tr><td><strong>Imágenes</strong></td><td>Galería de fotos del servicio. Botón para subir imagen o agregar por URL</td></tr>
-        <tr><td><strong>Video</strong></td><td>Link de YouTube/Vimeo para incluir video en el itinerario</td></tr>
-        <tr><td><strong>Día del itinerario</strong></td><td>Selector para mover el ítem a otro día</td></tr>
-      </tbody>
-    </table>
-  </div>
+  <h3>Campo: Nombre (displayName)</h3>
+  <p>Nombre visible de la actividad. Es bilingüe: si el itinerario está en inglés (<code>lang=en</code>), puede tener dos versiones. El emoji al inicio es parte del nombre.</p>
 
-  <h3>Botones de agregar ítems (presets por categoría)</h3>
-  <p>El panel de presets aparece al presionar <strong>+ Agregar</strong> en cualquier día. Está organizado en categorías:</p>
+  <h3>Campo: Precio</h3>
+  <ul class="bullet-list">
+    <li><strong>priceUsd</strong>: precio en dólares cuando el toggle está en USD</li>
+    <li><strong>priceOverride_cop</strong>: precio override en pesos colombianos cuando el toggle está en COP</li>
+  </ul>
+
+  <h3>Toggle USD/COP</h3>
+  <p>Botón con <code>title="Cambiar moneda COP/USD"</code>. Alterna entre ingresar precio en USD o COP. La moneda elegida afecta qué campo se guarda en la base de datos.</p>
+
+  <h3>Toggle de Unidad</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Opción</th><th>Significado</th><th>Cuándo se usa</th></tr>
+    <tr><td><code>×pers</code></td><td>Precio por persona</td><td>Tours, chef dinners, actividades individuales</td></tr>
+    <tr><td><code>grupo</code></td><td>Precio por el grupo completo</td><td>Restaurantes, botes con precio fijo</td></tr>
+    <tr><td><code>×veh</code></td><td>Precio por vehículo</td><td>Se asigna automáticamente para items de tipo transporte</td></tr>
+  </table></div>
+
+  <h3>Campo: Pax</h3>
+  <p>Solo visible cuando el toggle está en <code>×pers</code>. Permite especificar cuántas personas aplican para <em>este item específico</em>, sobreescribiendo el tamaño de grupo general.</p>
+
+  <h3>Total calculado</h3>
+  <p>Cuando el modo es <code>×pers</code> y hay 2+ pax, aparece una etiqueta de solo lectura: <code>= {precio_cop × pax}</code>.</p>
+
+  <h3>Botón ✏️ Editar</h3>
+  <p>Expande la fila para mostrar el <strong>Detail View</strong> con todos los campos adicionales: imágenes, videos, notas, campos de bote, link de reserva, código QB.</p>
+</section>
+
+<!-- CONFIRMATION STATUS -->
+<section id="confirmation-status">
+  <h2>Estados de Confirmación</h2>
+  <p>Cada ActivityRow tiene un botón de estado que cicla entre 4 estados al hacer clic.</p>
 
   <div class="mockup">
-    <div class="mockup-bar">
-      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
-      <span class="mockup-title">PANEL DE PRESETS — AGREGAR ÍTEM</span>
-    </div>
-    <div class="mockup-body">
-
-      <div class="preset-category">
-        <div class="preset-category-label">🛬 Llegada</div>
-        <div class="preset-btn-grid">
-          <span class="preset-btn">✈️ Traslado llegada</span>
-          <span class="preset-btn">🏨 Check-in</span>
-        </div>
-      </div>
-
-      <div class="preset-category">
-        <div class="preset-category-label">🛫 Salida</div>
-        <div class="preset-btn-grid">
-          <span class="preset-btn">🧳 Check-out</span>
-          <span class="preset-btn">✈️ Traslado salida</span>
-        </div>
-      </div>
-
-      <div class="preset-category">
-        <div class="preset-category-label">🍽 Comida</div>
-        <div class="preset-btn-grid">
-          <span class="preset-btn">☕ Desayuno</span>
-          <span class="preset-btn">🍽 Food on Board</span>
-          <span class="preset-btn">👨‍🍳 Chef Dinner</span>
-        </div>
-      </div>
-
-      <div class="preset-category">
-        <div class="preset-category-label">🛥 Bote / Mar</div>
-        <div class="preset-btn-grid">
-          <span class="preset-btn">🛥 Boat Day</span>
-          <span class="preset-btn">🏖 Beach Club</span>
-          <span class="preset-btn">🌊 Water Activities</span>
-        </div>
-      </div>
-
-      <div class="preset-category">
-        <div class="preset-category-label">📍 Notas & Recomendaciones</div>
-        <div class="preset-btn-grid">
-          <span class="preset-btn note">📍 Nota</span>
-          <span class="preset-btn note">🍳 Rec Desayuno</span>
-          <span class="preset-btn note">🥂 Rec Brunch</span>
-          <span class="preset-btn note">🍜 Rec Almuerzo</span>
-          <span class="preset-btn note">🍷 Rec Cena</span>
-          <span class="preset-btn note">🍸 Rec Bares</span>
-          <span class="preset-btn note">🏙 Rec Rooftops</span>
-          <span class="preset-btn note">💃 Rec Clubs</span>
-          <span class="preset-btn note">🎯 Rec Actividades</span>
-        </div>
-      </div>
-
-      <div class="preset-category">
-        <div class="preset-category-label">➕ Agregar manual / catálogo</div>
-        <div class="preset-btn-grid">
-          <span class="preset-btn add">+ Manual</span>
-          <span class="preset-btn add">+ Catálogo</span>
-          <span class="preset-btn add">✍️ Nota libre</span>
-        </div>
-      </div>
+    <div class="mockup-title">Ciclo de estados — clic para avanzar</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <span class="mock-btn" style="font-size:16px">⬜</span>
+      <span style="color:var(--fg3)">→</span>
+      <span class="mock-btn green" style="font-size:16px">✅</span>
+      <span style="color:var(--fg3)">→</span>
+      <span class="mock-btn amber" style="font-size:16px">⏳</span>
+      <span style="color:var(--fg3)">→</span>
+      <span class="mock-btn purple" style="font-size:16px">📌</span>
+      <span style="color:var(--fg3)">→</span>
+      <span class="mock-btn" style="font-size:16px">⬜</span>
     </div>
   </div>
 
-  <h3>Detalle de los presets</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Preset</th><th>Categoría</th><th>Qué crea</th></tr></thead>
-      <tbody>
-        <tr><td>✈️ Traslado llegada</td><td>Llegada</td><td>Ítem tipo "pickup" con campos de aeropuerto, hora de llegada, número de vuelo, destino hotel</td></tr>
-        <tr><td>🏨 Check-in</td><td>Llegada</td><td>Ítem tipo "checkin" para el registro en el hotel</td></tr>
-        <tr><td>🧳 Check-out</td><td>Salida</td><td>Ítem tipo "checkout" para salida del hotel con hora de desocupación</td></tr>
-        <tr><td>✈️ Traslado salida</td><td>Salida</td><td>Ítem tipo "departure" con campo de número de vuelo y hora de salida</td></tr>
-        <tr><td>☕ Desayuno</td><td>Comida</td><td>Bloque de desayuno — puede ser en el hotel o en un restaurante</td></tr>
-        <tr><td>🍽 Food on Board</td><td>Comida</td><td>Comida a bordo (en un bote o yate). Incluye campos de menú</td></tr>
-        <tr><td>👨‍🍳 Chef Dinner</td><td>Comida</td><td>Cena privada con chef. Precio × pax. Incluye descripción del menú</td></tr>
-        <tr><td>🛥 Boat Day</td><td>Bote</td><td>Día de bote completo. Incluye selector de tipo de embarcación (lancha, velero, yate) y add-ons (snorkel, paddle, música)</td></tr>
-        <tr><td>🏖 Beach Club</td><td>Bote</td><td>Día de beach club con campos de nombre del club, minimum de consumo, hora de acceso</td></tr>
-        <tr><td>🌊 Water Activities</td><td>Bote</td><td>Actividades acuáticas (kayak, SUP, buceo, kitesurf). Selector de modalidad</td></tr>
-        <tr><td>📍 Nota</td><td>Nota</td><td>Bloque de texto libre tipo "recomendaciones" para incluir notas del destino</td></tr>
-        <tr><td>🍳–💃 Recs (8 tipos)</td><td>Nota</td><td>Bloques de recomendaciones organizadas por categoría: Desayuno, Brunch, Almuerzo, Cena, Bares, Rooftops, Clubs, Actividades</td></tr>
-        <tr><td>+ Manual</td><td>Agregar</td><td>Crear un ítem completamente en blanco para llenarlo manualmente</td></tr>
-        <tr><td>+ Catálogo</td><td>Agregar</td><td>Buscar y agregar desde el catálogo de servicios de Two Travel (tours, restaurantes, botes, etc.)</td></tr>
-        <tr><td>✍️ Nota libre</td><td>Agregar</td><td>Bloque de texto libre / nota editorial para el cliente</td></tr>
-      </tbody>
-    </table>
-  </div>
+  <div class="table-wrap"><table>
+    <tr><th>Ícono</th><th>Nombre</th><th>Valor interno</th><th>Significado para el cliente</th></tr>
+    <tr><td style="font-size:18px">⬜</td><td><span class="status-pill draft">Draft / Neutral</span></td><td><code>confirmed: null</code></td><td>Item en construcción. No muestra etiqueta especial en el itinerario.</td></tr>
+    <tr><td style="font-size:18px">✅</td><td><span class="status-pill confirmed">Confirmado</span></td><td><code>confirmed: true</code></td><td>Reserva confirmada. Muestra badge verde "Confirmed" al cliente.</td></tr>
+    <tr><td style="font-size:18px">⏳</td><td><span class="status-pill tbc">TBC</span></td><td><code>tbc: true</code></td><td>Por confirmar. Muestra badge amarillo "TBC" al cliente.</td></tr>
+    <tr><td style="font-size:18px">📌</td><td><span class="status-pill reco">Recomendación</span></td><td><code>confirmed: false, tbc: false</code></td><td>Solo una sugerencia del concierge. Se muestra como sugerencia opcional.</td></tr>
+  </table></div>
+</section>
 
-  <h3>Opciones de Boat Day</h3>
-  <p>Al agregar un <strong>🛥 Boat Day</strong>, se expande un panel extra con sub-opciones:</p>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Campo</th><th>Opciones</th></tr></thead>
-      <tbody>
-        <tr><td><strong>Modalidad</strong></td><td>Privado / Grupal / Semi-privado</td></tr>
-        <tr><td><strong>Tipo de embarcación</strong></td><td>Lancha rápida / Velero / Catamarán / Yate / Lancha pública</td></tr>
-        <tr><td><strong>Add-ons</strong></td><td>Snorkel • Paddle board • Kayak • Música DJ • Bebidas incluidas • Chef a bordo • Transporte incluido</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>Acciones globales del editor</h3>
-  <div class="btn-row" style="margin:12px 0 8px">
-    <span class="btn">💾 Guardar</span>
-    <span class="btn">📄 PDF Preview</span>
-    <span class="btn">📤 Enviar PDF a Slack</span>
-    <span class="btn">🔗 Link del cliente</span>
-    <span class="btn">📋 Copiar link feedback</span>
-    <span class="btn">📋 Copiar link catálogo</span>
-  </div>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Botón global</th><th>Función</th></tr></thead>
-      <tbody>
-        <tr><td><span class="btn small">💾 Guardar</span></td><td>Guarda todos los cambios del itinerario en la base de datos</td></tr>
-        <tr><td><span class="btn small">📄 PDF Preview</span></td><td>Genera y abre el PDF del itinerario en el idioma configurado (ES/EN) en una pestaña nueva</td></tr>
-        <tr><td><span class="btn small">📤 Enviar a Slack</span></td><td>Genera el PDF y lo sube automáticamente al canal de Slack del cliente</td></tr>
-        <tr><td><span class="btn small">🔗 Link cliente</span></td><td>Copia al portapapeles el link del itinerario web para enviar al cliente</td></tr>
-        <tr><td><span class="btn small">📋 Link feedback</span></td><td>Copia el link del formulario de feedback post-viaje</td></tr>
-        <tr><td><span class="btn small">📋 Link catálogo</span></td><td>Copia el link del catálogo de selección para que el cliente escoja actividades</td></tr>
-        <tr><td><span class="btn small">📋 Link questionnaire</span></td><td>Copia el link del cuestionario inicial (pre-checkin/preferencias)</td></tr>
-      </tbody>
-    </table>
+<!-- GHOST -->
+<section id="ghost">
+  <h2>Modo Ghost 👻</h2>
+  <p>El botón <strong>👻</strong> activa el modo ghost en un item. Un item en ghost mode:</p>
+  <ul class="bullet-list">
+    <li>Es <strong>visible para el concierge</strong> en el editor (con opacidad del 40%)</li>
+    <li>Es <strong>invisible para el cliente</strong> en la vista pública del itinerario</li>
+    <li>Sigue contando para el precio total interno</li>
+    <li>Es útil para sorpresas planificadas, alternativas en negociación, o items que aún no se muestran</li>
+  </ul>
+  <div class="callout tip">
+    <strong>Truco: Ghost para sorpresas</strong>
+    Prepara items como "Torta sorpresa" o "Upgrade de habitación" en ghost mode y actívalos justo antes de compartir el itinerario final.
   </div>
 </section>
 
-<!-- ══ ESTADOS ══ -->
-<section id="estados" class="section-anchor">
-  <h2>🔄 Estados del Itinerario</h2>
-  <p>Cada kickoff pasa por un flujo de estados que representa en qué etapa del proceso está el viaje del cliente.</p>
+<!-- NOTES TOOLBAR -->
+<section id="notes-toolbar">
+  <h2>Toolbar de Notas del Item</h2>
+  <p>Cuando un item tiene el campo de notas expandido (desde ✏️ Editar), aparece una barra de formato con 10 botones:</p>
 
   <div class="mockup">
-    <div class="mockup-bar">
-      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
-      <span class="mockup-title">FLUJO DE ESTADOS</span>
-    </div>
-    <div class="mockup-body">
-      <div class="flow">
-        <div class="flow-step"><div class="num">1</div><div class="label">Nuevo</div></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-step"><div class="num">2</div><div class="label">Activo</div></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-step"><div class="num">3</div><div class="label">Cliente llenó selección</div></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-step"><div class="num">4</div><div class="label">Concierge editando</div></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-step"><div class="num">5</div><div class="label">Enviado a preview</div></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-step"><div class="num">6</div><div class="label">Enviado a contabilidad</div></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-step"><div class="num">7</div><div class="label">Cliente llenó feedback</div></div>
-        <div class="flow-arrow">→</div>
-        <div class="flow-step"><div class="num" style="background:var(--green)">8</div><div class="label">Cerrado</div></div>
-      </div>
+    <div class="mockup-title">Toolbar de notas — 10 botones</div>
+    <div class="toolbar">
+      <span class="tb-btn" title="Negrita">B</span>
+      <span class="tb-btn" title="Cursiva" style="font-style:italic">I</span>
+      <span class="tb-btn" title="Subrayado" style="text-decoration:underline">U</span>
+      <span class="tb-sep"></span>
+      <span class="tb-btn wide" title="Hipervínculo">🔗</span>
+      <span class="tb-btn wide" title="Viñeta">•</span>
+      <span class="tb-btn wide" title="Cuadro destacado">□</span>
+      <span class="tb-sep"></span>
+      <span class="tb-btn amber-c" title="Resaltado amarillo">◈</span>
+      <span class="tb-btn green-c" title="Resaltado verde">◈</span>
+      <span class="tb-btn blue-c" title="Resaltado azul">◈</span>
+      <span class="tb-btn red-c" title="Resaltado rojo">◈</span>
     </div>
   </div>
 
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Estado</th><th>Nombre en español</th><th>Nombre técnico</th><th>Qué significa</th></tr></thead>
-      <tbody>
-        <tr>
-          <td><span class="pill new">Nuevo</span></td>
-          <td>Nuevo</td>
-          <td><code>new</code></td>
-          <td>Kickoff recién creado. No se ha comenzado a trabajar el itinerario</td>
-        </tr>
-        <tr>
-          <td><span class="pill active">Activo</span></td>
-          <td>Activo</td>
-          <td><code>active</code></td>
-          <td>El concierge está trabajando activamente en el itinerario</td>
-        </tr>
-        <tr>
-          <td><span class="pill sub">Cliente llenó selección</span></td>
-          <td>Cliente llenó selección</td>
-          <td><code>client_submitted</code></td>
-          <td>El cliente completó el formulario de selección/preferencias desde el catálogo</td>
-        </tr>
-        <tr>
-          <td><span class="pill editing">Concierge editando</span></td>
-          <td>Concierge editando</td>
-          <td><code>concierge_editing</code></td>
-          <td>El concierge incorporó las selecciones del cliente y está refinando el itinerario final</td>
-        </tr>
-        <tr>
-          <td><span class="pill preview">Enviado a preview</span></td>
-          <td>Enviado a preview</td>
-          <td><code>sent_to_preview</code></td>
-          <td>El itinerario está listo. Se envió el link de preview al cliente para su revisión</td>
-        </tr>
-        <tr>
-          <td><span class="pill contab">Enviado a contabilidad</span></td>
-          <td>Enviado a contabilidad</td>
-          <td><code>sent_to_travify</code></td>
-          <td>El itinerario fue aprobado y enviado al equipo de contabilidad para facturación (también llamado "a Travify")</td>
-        </tr>
-        <tr>
-          <td><span class="pill feedback">Cliente llenó feedback</span></td>
-          <td>Cliente llenó feedback</td>
-          <td><code>feedback_submitted</code></td>
-          <td>El cliente ya hizo su viaje y completó el formulario de feedback post-viaje</td>
-        </tr>
-        <tr>
-          <td><span class="pill done">Cerrado</span></td>
-          <td>Cerrado</td>
-          <td><code>done</code></td>
-          <td>El viaje está completamente finalizado. No se requiere más acción</td>
-        </tr>
-      </tbody>
-    </table>
+  <div class="table-wrap"><table>
+    <tr><th>Botón</th><th>Función</th><th>Formato en texto</th></tr>
+    <tr><td><code>B</code> Negrita</td><td>Pone el texto seleccionado en negritas</td><td><code>**texto**</code></td></tr>
+    <tr><td><code>I</code> Cursiva</td><td>Pone el texto seleccionado en cursiva</td><td><code>_texto_</code></td></tr>
+    <tr><td><code>U</code> Subrayado</td><td>Subraya el texto seleccionado</td><td><code>__texto__</code></td></tr>
+    <tr><td><code>🔗</code> Hipervínculo</td><td>Pide una URL y la enlaza al texto seleccionado</td><td><code>[texto](url)</code></td></tr>
+    <tr><td><code>•</code> Viñeta</td><td>Convierte la línea en punto de lista</td><td><code>- línea</code></td></tr>
+    <tr><td><code>□</code> Cuadro destacado</td><td>Convierte la línea en bloque callout</td><td><code>&gt; línea</code></td></tr>
+    <tr><td><span style="color:#92400e">◈</span> Amarillo</td><td>Resaltado amarillo / amber</td><td><code>==texto==</code></td></tr>
+    <tr><td><span style="color:#166534">◈</span> Verde</td><td>Resaltado verde</td><td><code>^^texto^^</code></td></tr>
+    <tr><td><span style="color:#1d4ed8">◈</span> Azul</td><td>Resaltado azul</td><td><code>==texto==</code></td></tr>
+    <tr><td><span style="color:#991b1b">◈</span> Rojo</td><td>Resaltado rojo</td><td><code>%%texto%%</code></td></tr>
+  </table></div>
+
+  <div class="callout info">
+    <strong>Cómo usar el toolbar</strong>
+    Selecciona el texto en el campo de notas, luego clic en el botón de formato. Para hipervínculo: selecciona el texto → clic en 🔗 → escribe la URL en el prompt.
   </div>
 </section>
 
-<!-- ══ TAREAS ══ -->
-<section id="tareas" class="section-anchor">
-  <h2>✅ Panel de Tareas</h2>
-  <p>Sistema de gestión de tareas del equipo con asignación por concierge, seguimiento y categorías.</p>
+<!-- RICH TEXT -->
+<section id="rich-text">
+  <h2>Nota Libre — ✍️ WYSIWYG (RichTextBlock)</h2>
+  <p>El bloque <strong>✍️ Nota</strong> es un editor WYSIWYG completo que se agrega como item especial en el itinerario desde los presets. Sirve para mensajes especiales, instrucciones editoriales, o contenido visual.</p>
 
   <div class="mockup">
-    <div class="mockup-bar">
-      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
-      <span class="mockup-title">PANEL TAREAS — VISTAS</span>
+    <div class="mockup-title">Toolbar WYSIWYG — Nota libre</div>
+    <div class="toolbar">
+      <span class="tb-btn" style="font-weight:bold">B</span>
+      <span class="tb-btn" style="font-style:italic">I</span>
+      <span class="tb-btn" style="text-decoration:underline">U</span>
+      <span class="tb-btn" style="text-decoration:line-through">S</span>
+      <span class="tb-sep"></span>
+      <span class="tb-btn wide">H1</span>
+      <span class="tb-btn wide">H2</span>
+      <span class="tb-btn wide">Aa</span>
+      <span class="tb-btn wide">sm</span>
+      <span class="tb-sep"></span>
+      <span class="tb-btn">⬅</span>
+      <span class="tb-btn">↔</span>
+      <span class="tb-btn">➡</span>
+      <span class="tb-sep"></span>
+      <span class="tb-btn wide">• Lista</span>
+      <span class="tb-btn wide">🔗</span>
+      <span class="tb-sep"></span>
+      <span class="tb-btn wide">A🎨</span>
+      <span class="tb-btn wide">✏️</span>
     </div>
-    <div class="mockup-body">
-      <div class="m-tabs">
-        <div class="m-tab active">📊 Dashboard</div>
-        <div class="m-tab">📁 Proyectos</div>
-        <div class="m-tab">📋 Todas</div>
-        <div class="m-tab">📅 Esta semana</div>
-        <div class="m-tab">👤 Mías</div>
-      </div>
-      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-        <div class="btn primary">+ Nueva tarea</div>
-        <div class="btn">🏷 Filtrar por etiqueta</div>
-        <div class="btn">👥 Por persona</div>
-        <div class="btn">📅 Por fecha</div>
-      </div>
-    </div>
+    <div style="margin-top:10px;padding:12px;background:var(--bg3);border-radius:7px;font-size:13px;color:var(--fg3);border:1px dashed var(--border)">Escribe una nota, instrucción, mensaje especial…</div>
   </div>
 
-  <h3>Vistas del panel de tareas</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Vista</th><th>Descripción</th></tr></thead>
-      <tbody>
-        <tr><td><strong>📊 Dashboard</strong></td><td>Vista general con métricas de tareas pendientes, en progreso y completadas por persona</td></tr>
-        <tr><td><strong>📁 Proyectos</strong></td><td>Tareas agrupadas por proyecto o cliente. Permite ver el avance de cada proyecto</td></tr>
-        <tr><td><strong>📋 Todas</strong></td><td>Lista plana de todas las tareas sin filtrar, con buscador y ordenamiento</td></tr>
-        <tr><td><strong>📅 Esta semana</strong></td><td>Tareas con vencimiento en los próximos 7 días, agrupadas por día</td></tr>
-        <tr><td><strong>👤 Mías</strong></td><td>Solo las tareas asignadas al usuario actual</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>Botones de acción en tareas</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Botón</th><th>Función</th></tr></thead>
-      <tbody>
-        <tr><td><span class="btn small primary">+ Nueva tarea</span></td><td>Abre el formulario de creación de tarea con campos: título, descripción, asignado a, fecha límite, prioridad, proyecto</td></tr>
-        <tr><td><span class="btn small">✓ Completar</span></td><td>Marca la tarea como completada</td></tr>
-        <tr><td><span class="btn small">✏️ Editar</span></td><td>Editar los campos de la tarea</td></tr>
-        <tr><td><span class="btn small danger">🗑</span></td><td>Eliminar la tarea permanentemente</td></tr>
-        <tr><td><span class="btn small">👤 Asignar</span></td><td>Cambiar el asignado. Muestra selector con todos los miembros del equipo</td></tr>
-        <tr><td><span class="btn small">📅 Fecha</span></td><td>Cambiar la fecha límite de la tarea</td></tr>
-        <tr><td><span class="btn small">🏷 Etiqueta</span></td><td>Agregar categoría/etiqueta a la tarea (ej: Urgente, Revisión, Pendiente)</td></tr>
-      </tbody>
-    </table>
-  </div>
+  <div class="table-wrap"><table>
+    <tr><th>Grupo</th><th>Botones</th><th>Función</th></tr>
+    <tr><td>Formato</td><td>B / I / U / S</td><td>Negrita, Cursiva, Subrayado, Tachado</td></tr>
+    <tr><td>Tamaño</td><td>H1 / H2 / Aa / sm</td><td>Título grande, título mediano, cuerpo normal, texto pequeño</td></tr>
+    <tr><td>Alineación</td><td>⬅ / ↔ / ➡</td><td>Izquierda, centrado, derecha</td></tr>
+    <tr><td>Listas / Links</td><td>• Lista / 🔗</td><td>Lista de viñetas, hipervínculo</td></tr>
+    <tr><td>Color texto</td><td>A🎨</td><td>Paleta de 10 colores (negro, gris, rojo, naranja, amarillo, verde, azul, morado, rosa, blanco)</td></tr>
+    <tr><td>Resaltado</td><td>✏️</td><td>7 colores de fondo (ninguno, amarillo, verde, azul, rojo, morado, naranja)</td></tr>
+  </table></div>
 </section>
 
-<!-- ══ FINANZAS ══ -->
-<section id="finanzas" class="section-anchor">
-  <h2>💰 Panel de Finanzas</h2>
-  <p>Módulo central para gestión de pagos, órdenes de servicio y contabilidad. Solo visible para roles con acceso a finanzas.</p>
-
-  <div class="finance-grid">
-    <div class="finance-card">
-      <div class="fc-icon">📋</div>
-      <div class="fc-title">Reservas / Órdenes</div>
-      <div class="fc-desc">Listado de todas las reservas de servicios con estado de pago</div>
-    </div>
-    <div class="finance-card">
-      <div class="fc-icon">🇨🇴</div>
-      <div class="fc-title">Pagos Colombia</div>
-      <div class="fc-desc">Solicitudes de pago a proveedores en Colombia (COP)</div>
-    </div>
-    <div class="finance-card">
-      <div class="fc-icon">🇲🇽</div>
-      <div class="fc-title">Pagos México</div>
-      <div class="fc-desc">Solicitudes de pago a proveedores en México (MXN/USD)</div>
-    </div>
-    <div class="finance-card">
-      <div class="fc-icon">📊</div>
-      <div class="fc-title">Templates Payana</div>
-      <div class="fc-desc">Exportar plantillas de pagos en formato Payana</div>
-    </div>
-    <div class="finance-card">
-      <div class="fc-icon">📗</div>
-      <div class="fc-title">QuickBooks</div>
-      <div class="fc-desc">Exportar al formato de QuickBooks para contabilidad</div>
-    </div>
-    <div class="finance-card">
-      <div class="fc-icon">📈</div>
-      <div class="fc-title">Flujo de Caja</div>
-      <div class="fc-desc">Proyección de flujo de caja y estado de pagos pendientes</div>
-    </div>
-    <div class="finance-card">
-      <div class="fc-icon">🏦</div>
-      <div class="fc-title">Conciliación Bancaria</div>
-      <div class="fc-desc">Conciliar transacciones del banco con las órdenes registradas</div>
-    </div>
-    <div class="finance-card">
-      <div class="fc-icon">💱</div>
-      <div class="fc-title">TRM / Tasas</div>
-      <div class="fc-desc">Configurar TRM (Tasa de Cambio) USD/COP para conversiones</div>
-    </div>
-  </div>
-
-  <details>
-    <summary>💳 Pagos Colombia (CO)</summary>
-    <div class="details-body">
-      <p>Gestión de pagos a proveedores colombianos. Genera solicitudes de pago en COP.</p>
-      <div class="btn-row">
-        <span class="btn primary">+ Nueva solicitud de pago</span>
-        <span class="btn">📄 Exportar Payana CO</span>
-        <span class="btn">📗 Exportar QB CO</span>
-        <span class="btn icon-only">↻</span>
-      </div>
-      <div class="tbl-wrap" style="margin-top:12px">
-        <table class="tbl">
-          <thead><tr><th>Botón</th><th>Función</th></tr></thead>
-          <tbody>
-            <tr><td><span class="btn small primary">+ Nueva solicitud</span></td><td>Crear una nueva solicitud de pago a proveedor. Campos: proveedor, servicio, cliente, monto COP, fecha requerida</td></tr>
-            <tr><td><span class="btn small">📄 Exportar Payana</span></td><td>Genera archivo CSV en formato Payana para carga masiva de pagos. Aplica TRM configurado</td></tr>
-            <tr><td><span class="btn small">📗 Exportar QB</span></td><td>Genera exportación en formato QuickBooks con código QB del proveedor. Los restaurantes/bares no reciben código QB</td></tr>
-            <tr><td><span class="btn small success">✓ Pagar</span></td><td>Marcar solicitud como pagada. Registra fecha y confirmación de pago</td></tr>
-            <tr><td><span class="btn small">👁 Ver detalle</span></td><td>Ver el desglose completo de la solicitud de pago con todos los ítems</td></tr>
-            <tr><td><span class="btn small danger">🗑</span></td><td>Eliminar la solicitud de pago (solo admin)</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </details>
-
-  <details>
-    <summary>💳 Pagos México (MX)</summary>
-    <div class="details-body">
-      <p>Igual estructura que pagos Colombia, pero para proveedores en México. Funciona en MXN y USD según el proveedor.</p>
-      <div class="btn-row">
-        <span class="btn primary">+ Nueva solicitud de pago</span>
-        <span class="btn">📄 Exportar Payana MX</span>
-        <span class="btn">📗 Exportar QB MX</span>
-      </div>
-    </div>
-  </details>
-
-  <details>
-    <summary>📗 QuickBooks — Exportación</summary>
-    <div class="details-body">
-      <p>Genera los archivos de exportación para QuickBooks. Cada servicio tiene un código QB interno. Las categorías <code>restaurants, bars, nightlife, beach-clubs</code> NO reciben código QB. Las categorías de tours y servicios multiplican precio × pax automáticamente.</p>
-      <div class="btn-row">
-        <span class="btn primary">📗 Generar reporte QB</span>
-        <span class="btn">📥 Descargar CSV</span>
-        <span class="btn">🏙 Filtrar por ciudad</span>
-      </div>
-    </div>
-  </details>
-
-  <details>
-    <summary>📄 PDF a Slack (desde itinerario)</summary>
-    <div class="details-body">
-      <p>Desde el editor de itinerario, el botón <strong>"Enviar PDF a Slack"</strong> genera un PDF completo y lo sube automáticamente al canal de Slack del cliente correspondiente.</p>
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <thead><tr><th>Parámetro</th><th>Opciones</th></tr></thead>
-          <tbody>
-            <tr><td><strong>Idioma del PDF</strong></td><td>EN (inglés) / ES (español) — según configuración del kickoff</td></tr>
-            <tr><td><strong>Moneda</strong></td><td>USD / COP — según configuración del kickoff</td></tr>
-            <tr><td><strong>Modo</strong></td><td>slack (sube al canal) / preview (abre en nueva pestaña) / download (descarga local)</td></tr>
-            <tr><td><strong>TRM</strong></td><td>Tasa de cambio USD→COP aplicada (configurable, default ~3013)</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </details>
-</section>
-
-<!-- ══ BODAS ══ -->
-<section id="bodas" class="section-anchor">
-  <h2>💍 Panel de Bodas</h2>
-  <p>Módulo especializado para gestión de bodas y eventos. Solo visible para roles <strong>admin</strong>, <strong>concierge</strong> y <strong>bodas</strong>.</p>
+<!-- BOATING -->
+<section id="boating">
+  <h2>Campos Especiales de Bote</h2>
+  <p>Cuando el item tiene categoría de bote (<code>category</code> incluye "boating"), aparecen campos adicionales en el Detail View:</p>
 
   <div class="mockup">
-    <div class="mockup-bar">
-      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
-      <span class="mockup-title">PANEL BODAS</span>
+    <div class="mockup-title">Sub-campos de bote</div>
+    <div style="margin-bottom:12px">
+      <div style="font-size:12px;color:var(--fg3);margin-bottom:6px">Modalidad:</div>
+      <div style="display:flex;gap:8px"><span class="mock-btn blue">Day Pass</span><span class="mock-btn">Bote privado</span></div>
     </div>
-    <div class="mockup-body">
-      <div class="m-tabs">
-        <div class="m-tab active">🏠 House / Venue</div>
-        <div class="m-tab">🛥 Bote</div>
-      </div>
-      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-        <div class="btn primary">+ Nueva boda</div>
-        <div class="btn">🔍 Buscar</div>
-        <div class="btn">📅 Filtrar por fecha</div>
-        <div class="btn">🏙 Filtrar ciudad</div>
-      </div>
+    <div style="margin-bottom:12px">
+      <div style="font-size:12px;color:var(--fg3);margin-bottom:6px">Tipo de bote: <em style="font-size:11px">(solo para Bote privado)</em></div>
+      <div style="display:flex;gap:8px"><span class="mock-btn">Speed boat</span><span class="mock-btn blue">Yacht</span><span class="mock-btn">Catamarán</span></div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:var(--fg3);margin-bottom:6px">Add-ons: <em style="font-size:11px">(solo para Bote privado)</em></div>
+      <div style="display:flex;gap:8px"><span class="mock-btn amber">🎵 DJ</span><span class="mock-btn">🍹 Bartender</span><span class="mock-btn">🍖 Comida en bote</span></div>
     </div>
   </div>
 
-  <h3>Pestañas del panel de bodas</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Pestaña</th><th>Contenido</th></tr></thead>
-      <tbody>
-        <tr><td><strong>🏠 House / Venue</strong></td><td>Lista de bodas en locaciones fijas (casas, haciendas, venues). Gestión de proveedores, menú, decoración</td></tr>
-        <tr><td><strong>🛥 Bote</strong></td><td>Lista de bodas o eventos en embarcaciones. Gestión de bote, catering, logística marítima</td></tr>
-      </tbody>
-    </table>
-  </div>
+  <div class="table-wrap"><table>
+    <tr><th>Modalidad</th><th>Significado</th><th>Campos adicionales</th></tr>
+    <tr><td><strong>Day Pass</strong></td><td>El grupo compra un day pass en un bote o club náutico</td><td>Solo modalidad. No muestra tipo ni add-ons.</td></tr>
+    <tr><td><strong>Bote privado</strong></td><td>El grupo alquila un bote completo de forma privada</td><td>Desbloquea selector de tipo de bote y checkboxes de add-ons.</td></tr>
+  </table></div>
 
-  <h3>Botones de gestión de bodas</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Botón</th><th>Función</th></tr></thead>
-      <tbody>
-        <tr><td><span class="btn small primary">+ Nueva boda</span></td><td>Crear nuevo expediente de boda. Campos: novios, fecha, ciudad, venue, número de invitados, concierge asignado</td></tr>
-        <tr><td><span class="btn small">✏️ Editar</span></td><td>Modificar los detalles de la boda</td></tr>
-        <tr><td><span class="btn small">📋 Checklist</span></td><td>Lista de verificación de tareas para la boda (confirmaciones, pagos, logística)</td></tr>
-        <tr><td><span class="btn small">📄 Documento</span></td><td>Generar documento de propuesta/resumen de la boda</td></tr>
-        <tr><td><span class="btn small">🪑 Mesas</span></td><td>Acceso directo al editor de mesas/plano para esta boda</td></tr>
-        <tr><td><span class="btn small danger">🗑</span></td><td>Eliminar el expediente de boda</td></tr>
-      </tbody>
-    </table>
-  </div>
+  <h3>Tipo de Bote (solo Bote privado)</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Tipo</th><th>Descripción</th></tr>
+    <tr><td><strong>Speed boat</strong></td><td>Lancha rápida, generalmente 8–15 personas</td></tr>
+    <tr><td><strong>Yacht</strong></td><td>Yate con cabina, más lujoso y espacioso</td></tr>
+    <tr><td><strong>Catamarán</strong></td><td>Velero doble casco, estable y amplio</td></tr>
+  </table></div>
+
+  <h3>Add-ons del Bote (solo Bote privado)</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Add-on</th><th>Qué incluye</th></tr>
+    <tr><td>🎵 DJ</td><td>DJ a bordo con equipo de sonido</td></tr>
+    <tr><td>🍹 Bartender</td><td>Bartender con cocteles a bordo</td></tr>
+    <tr><td>🍖 Comida en bote</td><td>Servicio de comida a bordo (almuerzo / snacks)</td></tr>
+  </table></div>
 </section>
 
-<!-- ══ MESAS ══ -->
-<section id="mesas" class="section-anchor">
-  <h2>🪑 Editor de Mesas (Plano del Salón)</h2>
-  <p>Editor visual drag &amp; drop para diseñar la distribución de mesas en el venue de una boda o evento. Accesible desde el panel de bodas.</p>
+<!-- MEDIA FIELDS -->
+<section id="media-fields">
+  <h2>Campos de Fotos y Videos</h2>
 
+  <h3>ImagesField — Fotos del Item</h3>
+  <p>Disponible en el Detail View de cada item. Tres formas de agregar fotos:</p>
   <div class="mockup">
-    <div class="mockup-bar">
-      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
-      <span class="mockup-title">EDITOR DE MESAS — CONTROLES</span>
-    </div>
-    <div class="mockup-body">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <div class="btn primary">+ Agregar mesa</div>
-        <div class="btn">+ Agregar silla</div>
-        <div class="btn">+ Texto libre</div>
-        <div class="btn">🖼 Subir plano de fondo</div>
-        <div class="btn">🗑 Limpiar todo</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding-top:12px;border-top:1px solid var(--border)">
-        <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)">
-          <span>Escala objetos:</span>
-          <div style="display:flex;align-items:center;gap:4px"><span style="font-size:11px">−</span><div style="width:80px;height:4px;background:var(--border);border-radius:2px;position:relative"><div style="width:50%;height:100%;background:var(--text1);border-radius:2px"></div></div><span style="font-size:11px">+</span></div>
-          <span style="font-size:11px;color:var(--text3)">50%</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)">
-          <span>Zoom plano:</span>
-          <div style="display:flex;align-items:center;gap:4px"><span style="font-size:11px">−</span><div style="width:80px;height:4px;background:var(--border);border-radius:2px;position:relative"><div style="width:70%;height:100%;background:var(--text1);border-radius:2px"></div></div><span style="font-size:11px">+</span></div>
-          <span style="font-size:11px;color:var(--text3)">100%</span>
-        </div>
-      </div>
-      <div style="background:var(--bg3);border:1px dashed var(--border);border-radius:8px;height:100px;display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:12px">
-        [Área del plano — arrastra mesas aquí]
+    <div class="mockup-title">ImagesField</div>
+    <div style="border:2px dashed var(--border);border-radius:8px;padding:20px;text-align:center;color:var(--fg3);font-size:13px;background:var(--bg3)">
+      <div style="font-size:24px;margin-bottom:8px">🖼</div>
+      <div>Arrastra imágenes aquí, o pega desde el portapapeles</div>
+      <div style="margin-top:8px;display:flex;gap:8px;justify-content:center">
+        <span class="mock-btn">📂 Seleccionar archivo</span>
+        <span class="mock-btn">🔗 URL</span>
       </div>
     </div>
   </div>
+  <div class="table-wrap"><table>
+    <tr><th>Método</th><th>Cómo usarlo</th></tr>
+    <tr><td><strong>Drag & Drop</strong></td><td>Arrastra una imagen desde tu computador sobre la zona de drop</td></tr>
+    <tr><td><strong>Pegar (Ctrl+V / Cmd+V)</strong></td><td>Copia una imagen y pégala. Funciona con screenshots y fotos copiadas del navegador.</td></tr>
+    <tr><td><strong>URL</strong></td><td>Escribe o pega la URL de la imagen y presiona Enter. Se muestra como preview.</td></tr>
+  </table></div>
 
-  <h3>Botones del editor de mesas</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Botón / Control</th><th>Función</th></tr></thead>
-      <tbody>
-        <tr><td><span class="btn small primary">+ Agregar mesa</span></td><td>Inserta una nueva mesa redonda o rectangular en el plano. Se puede arrastrar para posicionarla</td></tr>
-        <tr><td><span class="btn small">+ Agregar silla</span></td><td>Agrega sillas individuales que se pueden posicionar alrededor de las mesas</td></tr>
-        <tr><td><span class="btn small">+ Texto libre</span></td><td>Agrega una etiqueta de texto en cualquier parte del plano (nombre de zona, número de mesa, etc.)</td></tr>
-        <tr><td><span class="btn small">🖼 Subir plano de fondo</span></td><td>Cargar una imagen del plano del salón como fondo de referencia. Ayuda a posicionar mesas en el espacio real</td></tr>
-        <tr><td><span class="btn small danger">🗑 Limpiar todo</span></td><td>Eliminar todos los objetos del plano (con confirmación)</td></tr>
-        <tr><td>Slider <strong>Escala objetos</strong></td><td>Ajusta el tamaño de las mesas y sillas en el plano. Se persiste por boda. Default: 50%</td></tr>
-        <tr><td>Slider <strong>Zoom plano</strong></td><td>Ajusta el nivel de zoom del plano de fondo para calibrar la escala. Se persiste por boda</td></tr>
-        <tr><td>Drag &amp; Drop</td><td>Arrastra cualquier objeto para reposicionarlo. Los cambios se guardan automáticamente</td></tr>
-        <tr><td><span class="btn small">✏️ Editar objeto</span></td><td>Al hacer clic en una mesa: editar nombre, número de sillas, color, notas</td></tr>
-        <tr><td><span class="btn small danger">✕ Eliminar objeto</span></td><td>Eliminar una mesa o silla específica del plano</td></tr>
-        <tr><td><span class="btn small">💾 Guardar</span></td><td>Guardar el estado actual del plano. Se guarda en la base de datos asociado a la boda</td></tr>
-        <tr><td><span class="btn small">🖨 Imprimir / PDF</span></td><td>Generar un PDF del plano para compartir con el venue o el equipo</td></tr>
-      </tbody>
-    </table>
+  <h3>VideosField — Videos del Item</h3>
+  <p>Acepta URLs de plataformas de video. Compatible con:</p>
+  <ul class="bullet-list">
+    <li><strong>YouTube</strong>: <code>https://youtube.com/watch?v=...</code> o <code>https://youtu.be/...</code></li>
+    <li><strong>Vimeo</strong>: <code>https://vimeo.com/...</code></li>
+    <li><strong>Google Drive</strong>: links de video compartido en Drive</li>
+  </ul>
+  <p>Se muestra como embed del video en el itinerario del cliente, con miniatura y reproductor integrado.</p>
+</section>
+
+<!-- PRESETS -->
+<section id="presets">
+  <h2>Botones de Preset</h2>
+  <p>Botones de acceso rápido para agregar items comunes al itinerario, organizados por categoría.</p>
+
+  <div class="table-wrap"><table>
+    <tr><th>Grupo</th><th>Color</th><th>Presets incluidos</th></tr>
+    <tr><td><strong>Llegada</strong></td><td>Teal</td><td>✈️ Traslado llegada (key: pickup), 🏨 Check-in (key: checkin)</td></tr>
+    <tr><td><strong>Salida</strong></td><td>Teal</td><td>🧳 Check-out (checkout), ✈️ Traslado salida (departure)</td></tr>
+    <tr><td><strong>Comida</strong></td><td>Amber</td><td>☕ Desayuno (breakfast), 🍽 Food on Board (foodonboard), 👨‍🍳 Chef Dinner (chefdinner)</td></tr>
+    <tr><td><strong>Bote</strong></td><td>Blue</td><td>🛥 Boat Day (boatday), 🏖 Beach Club (beachclub), 🌊 Water Activities (wateractivities)</td></tr>
+    <tr><td><strong>Nota</strong></td><td>Emerald / Violet</td><td>📍 Nota, ☕ Desayuno, 🥞 Brunch, 🍽 Almuerzo, 🌙 Cena, 🍷 Bares, 🌅 Rooftops, 🎵 Clubs, 🏄 Actividades</td></tr>
+    <tr><td><strong>Agregar</strong></td><td>Neutral / Violet</td><td>+ Manual (item vacío), + Catálogo (CatalogPickerModal), ✍️ Nota (RichTextBlock)</td></tr>
+  </table></div>
+
+  <h3>+ Catálogo (CatalogPickerModal)</h3>
+  <p>Abre un modal con dos fuentes de servicios:</p>
+  <ul class="bullet-list">
+    <li><strong>Catálogo de Two Travel</strong>: Base de datos de proveedores con precios, fotos y descripción pre-llenados</li>
+    <li><strong>Listas Fijas (ListasFijas)</strong>: Listas guardadas de servicios frecuentes por ciudad. Se cargan al instante con todos los campos ya completos.</li>
+  </ul>
+</section>
+
+<!-- BILLING MODAL -->
+<section id="billing-modal">
+  <div class="section-label">📄 Finanzas</div>
+  <h2>Modal de Facturación</h2>
+  <p>Accesible desde el drawer del kickoff. Permite generar PDFs de factura en dos tipos:</p>
+
+  <div class="table-wrap"><table>
+    <tr><th>Tipo</th><th>Cuándo se usa</th><th>Contenido</th></tr>
+    <tr><td><strong>Pre-factura</strong></td><td>Antes del viaje, para pago anticipado del cliente</td><td>Resumen de servicios seleccionados, total a pagar, instrucciones de pago</td></tr>
+    <tr><td><strong>Factura final</strong></td><td>Al terminar el viaje, con todos los servicios prestados</td><td>Desglose completo, impuestos, total definitivo</td></tr>
+  </table></div>
+
+  <h3>Opciones del modal</h3>
+  <ul class="bullet-list">
+    <li><strong>Moneda</strong>: USD, COP o MXN. La conversión usa la TRM del día.</li>
+    <li><strong>Selección de items</strong>: Checkbox por item para incluir/excluir de la factura. Útil para excluir cortesías o items ya facturados.</li>
+    <li><strong>Generar PDF</strong>: Crea el PDF y lo guarda en <code>billingPdfUrl</code>.</li>
+  </ul>
+</section>
+
+<!-- QUICKBOOKS -->
+<section id="quickbooks">
+  <h2>Integración QuickBooks</h2>
+  <p>Compass se integra con QuickBooks Online para crear Estimates e Invoices automáticamente.</p>
+
+  <h3>Sistema de Códigos QB</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Código QB</th><th>Comportamiento</th><th>Tipos de servicio</th></tr>
+    <tr><td><code>NO_QB</code></td><td>El item <strong>NO</strong> se incluye en el estimate de QB.</td><td>Restaurantes, bares, nightlife, beach clubs (el cliente paga directamente al establecimiento)</td></tr>
+    <tr><td><code>PAX_MULTIPLIES</code></td><td>El precio se multiplica por el número de pax al crear la línea en QB</td><td>Tours, actividades, chef dinners, servicios por persona</td></tr>
+    <tr><td><em>Código personalizado</em></td><td>Se usa como Item Code en QB para mapear al producto/servicio correcto</td><td>Traslados, botes, servicios con código fijo en el catálogo de QB</td></tr>
+  </table></div>
+
+  <div class="callout warning">
+    <strong>Regla importante</strong>
+    Los restaurantes, bares, nightlife y beach clubs deben tener <code>NO_QB</code> porque el cliente los paga directamente, no a Two Travel.
+  </div>
+
+  <h3>Flujo completo de QB</h3>
+  <ol class="step-list">
+    <li>Terminar el itinerario con todos los servicios cobrados por Two Travel</li>
+    <li>Verificar que cada item tenga su código QB correcto</li>
+    <li>Ir al drawer → footer → botón <strong>🧾 Estimar en QB</strong></li>
+    <li>Esperar confirmación (el botón muestra <code>⏳ QB…</code>)</li>
+    <li>Al terminar, clic en <strong>Ver en QB →</strong> para revisar el estimate</li>
+    <li>En QB: revisar, ajustar y convertir a Invoice cuando el cliente confirme</li>
+    <li>Registrar el número de invoice en el campo <code>qbInvoiceNum</code></li>
+  </ol>
+</section>
+
+<!-- TAREAS -->
+<section id="tareas">
+  <div class="section-label">✅ Tareas</div>
+  <h2>Módulo de Tareas</h2>
+  <p>Permite asignar y hacer seguimiento de pendientes por kickoff o globales del equipo.</p>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">📌 Tareas del kickoff</div><div class="card-body">Vinculadas a un viaje específico. Se generan automáticamente o se crean manualmente.</div></div>
+    <div class="card"><div class="card-title">📋 Tareas del equipo</div><div class="card-body">Tareas generales no vinculadas a un viaje. Accesibles desde el panel principal.</div></div>
+  </div>
+  <h3>Campos de una tarea</h3>
+  <ul class="field-list">
+    <li><span class="field-label">título</span><span class="field-desc">Descripción corta de la tarea</span></li>
+    <li><span class="field-label">asignado a</span><span class="field-desc">Concierge responsable</span></li>
+    <li><span class="field-label">fecha límite</span><span class="field-desc">Deadline de la tarea</span></li>
+    <li><span class="field-label">prioridad</span><span class="field-desc">Alta / Media / Baja</span></li>
+    <li><span class="field-label">estado</span><span class="field-desc">Pendiente / En progreso / Completada</span></li>
+  </ul>
+</section>
+
+<!-- BODAS -->
+<section id="bodas">
+  <div class="section-label">💍 Bodas</div>
+  <h2>Módulo de Bodas</h2>
+  <p>Sección especializada para gestión de bodas y eventos de celebración. Vista en grid con todas las bodas activas.</p>
+  <div class="callout info">
+    <strong>Bodas con retraso</strong>
+    Las bodas que tienen tareas críticas atrasadas aparecen al tope del grid con un badge rojo de alerta.
+  </div>
+  <h3>Checklist de Boda</h3>
+  <ul class="checklist">
+    <li><strong>Venue</strong> — Contrato firmado, visita confirmada</li>
+    <li><strong>Catering</strong> — Menú definido, restricciones recopiladas</li>
+    <li><strong>Flores / Decoración</strong> — Propuesta aprobada, entrega coordinada</li>
+    <li><strong>Música / Entretenimiento</strong> — Banda o DJ confirmado</li>
+    <li><strong>Fotografía / Video</strong> — Fotógrafo y camarógrafo confirmados</li>
+    <li><strong>Alojamiento</strong> — Bloque de habitaciones reservado para invitados</li>
+    <li><strong>Transporte</strong> — Traslados al venue confirmados</li>
+    <li><strong>Papelería</strong> — Invitaciones enviadas, menú impreso</li>
+    <li><strong>Legales</strong> — Documentos para matrimonio civil gestionados</li>
+    <li><strong>Pago final</strong> — Saldo pagado a todos los proveedores</li>
+  </ul>
+</section>
+
+<!-- MESAS -->
+<section id="mesas">
+  <div class="section-label">🪑 Mesas</div>
+  <h2>Plano de Mesas</h2>
+  <p>Editor visual de distribución de mesas para bodas y eventos. Accesible desde el módulo de bodas de cada evento.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Tipo de mesa</th><th>Forma</th><th>Capacidad típica</th></tr>
+    <tr><td>Mesa redonda</td><td>Círculo (SVG)</td><td>6–10 personas</td></tr>
+    <tr><td>Mesa rectangular</td><td>Rectángulo horizontal (SVG)</td><td>6–12 personas</td></tr>
+    <tr><td>Mesa cuadrada</td><td>Cuadrado (SVG)</td><td>4–6 personas</td></tr>
+    <tr><td>Cabecera larga</td><td>Rectángulo alargado (SVG)</td><td>Novios + familia</td></tr>
+    <tr><td>Mesa tipo I (barra)</td><td>Línea horizontal (SVG)</td><td>Coctelería / buffet</td></tr>
+  </table></div>
+  <h3>Controles del editor</h3>
+  <ul class="bullet-list">
+    <li><strong>Slider de escala de mesas</strong>: Ajusta el tamaño de representación de cada mesa. Se persiste por boda.</li>
+    <li><strong>Slider de zoom del plano</strong>: Aleja/acerca la vista general del salón. Se persiste por boda.</li>
+    <li>Las mesas se pueden arrastrar y reposicionar libremente en el canvas.</li>
+    <li>Clic en una mesa para ver/editar los comensales asignados a ella.</li>
+    <li>Los íconos de mesa son mini-SVGs de silueta real (no emojis), para distinguir claramente la forma.</li>
+  </ul>
+</section>
+
+<!-- CALENDARIOS -->
+<section id="calendarios">
+  <div class="section-label">📅 Calendarios</div>
+  <h2>Calendarios del Equipo</h2>
+  <p>Vista de calendario que consolida los viajes, tareas y eventos del equipo Two Travel.</p>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">📅 Vista Mes</div><div class="card-body">Vista mensual de todos los viajes activos por fechas de llegada/salida</div></div>
+    <div class="card"><div class="card-title">📋 Vista Semana</div><div class="card-body">Desglose semanal con overlapping de viajes simultáneos</div></div>
+  </div>
+  <h3>Tipos de evento en el calendario</h3>
+  <ul class="bullet-list">
+    <li>🟦 Viajes activos (duración del check-in a check-out)</li>
+    <li>🟩 Bodas y eventos especiales</li>
+    <li>🟨 Tareas con deadline</li>
+    <li>🟥 Items marcados como urgentes o atrasados</li>
+  </ul>
+</section>
+
+<!-- HR -->
+<section id="hr">
+  <div class="section-label">🧑‍💼 HR</div>
+  <h2>Panel de Recursos Humanos</h2>
+  <p>Centraliza la información del equipo Two Travel. Accesible solo para admin.</p>
+  <ul class="bullet-list">
+    <li>Directorio del equipo (nombre, email, teléfono, ciudad)</li>
+    <li>Roles y áreas de trabajo (<code>TEAM_AREAS</code>)</li>
+    <li>Historial de pagos a concierges y juniors</li>
+    <li>Documentos del equipo (contratos, certificados)</li>
+    <li>Métricas de rendimiento por concierge (viajes atendidos, reseñas)</li>
+  </ul>
+</section>
+
+<!-- MARKETING -->
+<section id="marketing">
+  <div class="section-label">📸 Marketing</div>
+  <h2>Panel de Marketing</h2>
+  <p>Módulo dedicado al equipo de contenido. Accesible para roles marketing y admin.</p>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">🎬 Notas de Filmación</div><div class="card-body">Registro de viajes donde se filmó contenido, detalles de producción y links a material raw</div></div>
+    <div class="card"><div class="card-title">📊 Consumer Behavior</div><div class="card-body">Métricas de comportamiento del cliente durante el journey de compra</div></div>
+    <div class="card"><div class="card-title">📅 Calendario de Contenido</div><div class="card-body">Planificación de posts, reels y stories con fechas y plataformas</div></div>
+    <div class="card"><div class="card-title">📈 Métricas</div><div class="card-body">KPIs de redes sociales: engagement, reach, conversión de contenido a leads</div></div>
   </div>
 </section>
 
-<!-- ══ CALENDARIOS ══ -->
-<section id="calendarios" class="section-anchor">
-  <h2>📅 Calendarios (book-admin)</h2>
-  <p>Administración de las conexiones de Google Calendar de cada concierge. Permite conectar, reconectar y cuadrar horarios. Accesible desde el menú principal.</p>
-
-  <div class="mockup">
-    <div class="mockup-bar">
-      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
-      <span class="mockup-title">CALENDARIOS — TARJETA POR CONCIERGE</span>
-    </div>
-    <div class="mockup-body">
-      <div class="concierge-card">
-        <div class="concierge-avatar">👩</div>
-        <div class="concierge-info">
-          <div class="name">Carolina Lopez</div>
-          <div class="role">Senior Concierge • carolina@two.travel</div>
-        </div>
-        <div class="concierge-btns">
-          <span class="btn small success">🔄 Reconectar</span>
-          <span class="btn small">📷 Cambiar Foto</span>
-          <span class="btn small">🗓 Cuadrar Horarios</span>
-        </div>
-      </div>
-      <div class="concierge-card" style="opacity:.8">
-        <div class="concierge-avatar">👩</div>
-        <div class="concierge-info">
-          <div class="name">Daniela Becerra</div>
-          <div class="role">Concierge • daniela@two.travel</div>
-        </div>
-        <div class="concierge-btns">
-          <span class="btn small primary">🔗 Conectar</span>
-          <span class="btn small">📷 Cambiar Foto</span>
-          <span class="btn small">🗓 Cuadrar Horarios</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <h3>Concierges en el sistema</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Nombre</th><th>Email</th></tr></thead>
-      <tbody>
-        <tr><td>Carolina Lopez</td><td>carolina@two.travel</td></tr>
-        <tr><td>Daniela Becerra</td><td>daniela@two.travel</td></tr>
-        <tr><td>Nataly Cruz</td><td>nataly@two.travel</td></tr>
-        <tr><td>Giulia Lorini Serrato</td><td>giulia@two.travel</td></tr>
-        <tr><td>Natalia Peniche</td><td>natalia@two.travel</td></tr>
-        <tr><td>Patricia Capistran</td><td>patricia@two.travel</td></tr>
-        <tr><td>Michel (admin)</td><td>michel@two.travel</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>Botones por tarjeta de concierge</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Botón</th><th>Función</th><th>Cuándo aparece</th></tr></thead>
-      <tbody>
-        <tr>
-          <td><span class="btn small success">🔄 RECONECTAR</span></td>
-          <td>Reconectar la cuenta de Google Calendar del concierge. Redirige al flujo OAuth de Google para renovar permisos</td>
-          <td>Cuando ya existe una conexión previa (token vencido o necesita refresh)</td>
-        </tr>
-        <tr>
-          <td><span class="btn small primary">🔗 CONECTAR</span></td>
-          <td>Primera conexión de Google Calendar. Inicia el flujo OAuth de Google</td>
-          <td>Cuando el concierge nunca ha conectado su calendario</td>
-        </tr>
-        <tr>
-          <td><span class="btn small">📷 CAMBIAR FOTO</span></td>
-          <td>Actualizar la foto de perfil del concierge. Se usa en la app y en materiales para clientes</td>
-          <td>Siempre visible</td>
-        </tr>
-        <tr>
-          <td><span class="btn small">🗓 CUADRAR HORARIOS</span></td>
-          <td>Acceso a la vista de disponibilidad del concierge para coordinar horarios con clientes o el equipo</td>
-          <td>Siempre visible</td>
-        </tr>
-      </tbody>
-    </table>
+<!-- KPIs -->
+<section id="kpis">
+  <div class="section-label">📊 KPIs</div>
+  <h2>Dashboard de KPIs</h2>
+  <p>Panel de métricas operativas y financieras. Accesible solo para admin.</p>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">💰 Financiero</div><div class="card-body">Revenue total, ticket promedio, ingresos por concierge, comparativo MoM y YoY</div></div>
+    <div class="card"><div class="card-title">📋 Operativo</div><div class="card-body">Viajes por mes, NPS promedio, reseñas, tasa de retención</div></div>
+    <div class="card"><div class="card-title">⭐ Satisfacción</div><div class="card-body">Calificaciones promedio, distribución de estrellas por concierge</div></div>
+    <div class="card"><div class="card-title">🗺 Destinos</div><div class="card-body">Distribución de viajes por ciudad, tendencias de destinos</div></div>
   </div>
 </section>
 
-<!-- ══ HR ══ -->
-<section id="hr" class="section-anchor">
-  <h2>👤 Panel HR / Equipo</h2>
-  <p>Gestión del equipo de Two Travel: perfiles, registro de horas, nómina y datos laborales. Accesible desde el menú principal.</p>
+<!-- CLIENT VIEW -->
+<section id="client-view">
+  <div class="section-label">🌐 Cliente</div>
+  <h2>Vista del Cliente</h2>
+  <p>El itinerario público que ve el cliente es una página web separada, generada automáticamente desde el editor. Se accede por URL única por kickoff.</p>
 
-  <div class="mockup">
-    <div class="mockup-bar">
-      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
-      <span class="mockup-title">HR PANEL — VISTAS</span>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">✅ Qué ve el cliente</div>
+      <div class="card-body">Nombre del viaje y fechas · Items del itinerario (excepto ghost) · Badges ✅/⏳ · Fotos y videos · Notas del concierge formateadas · Info del bote (si aplica) · Notas libres WYSIWYG</div>
     </div>
-    <div class="mockup-body">
-      <div class="m-tabs">
-        <div class="m-tab active">👥 Equipo</div>
-        <div class="m-tab">⏱ Horas</div>
-        <div class="m-tab">💵 Nómina</div>
-        <div class="m-tab">📋 Mi perfil</div>
-      </div>
-      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-        <div class="btn primary">+ Agregar miembro</div>
-        <div class="btn">🔄 Auto-completar</div>
-        <div class="btn">📥 Exportar</div>
-      </div>
+    <div class="card">
+      <div class="card-title">🚫 Qué NO ve el cliente</div>
+      <div class="card-body">Items en modo ghost 👻 · Precios de los servicios · Notas internas · Códigos QB · Info del junior · Detalles operativos internos</div>
     </div>
   </div>
 
-  <h3>Pestañas del HR Panel</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Pestaña</th><th>Contenido</th></tr></thead>
-      <tbody>
-        <tr><td><strong>👥 Equipo</strong></td><td>Lista completa del equipo con foto, rol, ciudad, fechas de contratación y estado</td></tr>
-        <tr><td><strong>⏱ Horas</strong></td><td>Registro y seguimiento de horas trabajadas. Cada miembro puede registrar sus horas</td></tr>
-        <tr><td><strong>💵 Nómina</strong></td><td>Cálculo y registro de pagos de nómina. Integración con datos de horas</td></tr>
-        <tr><td><strong>📋 Mi perfil</strong></td><td>Vista de perfil personal del usuario logueado. Puede editar sus propios datos</td></tr>
-      </tbody>
-    </table>
-  </div>
+  <h3>Link y WhatsApp</h3>
+  <p>El link del itinerario se copia con el botón <strong>🔗 Link</strong> en el footer del drawer. Los botones <strong>🟢 WA ES</strong> y <strong>🟢 WA EN</strong> generan un mensaje de WhatsApp pre-escrito con el link, listo para enviar.</p>
 
-  <h3>Función especial: Auto-completar</h3>
-  <div class="card">
-    <div class="card-title">🔄 Botón Auto-completar</div>
-    <p style="font-size:13px;color:var(--text2)">El botón <strong>Auto-completar</strong> rellena automáticamente campos del formulario de miembro del equipo usando datos existentes en el sistema (nombre, email, rol, ciudad). Ahorra tiempo al agregar o actualizar perfiles.</p>
-    <div class="btn-row">
-      <span class="btn">🔄 Auto-completar desde email</span>
-      <span class="btn">👤 Buscar en directorio</span>
-    </div>
-  </div>
-
-  <h3>Botones del panel HR</h3>
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Botón</th><th>Función</th></tr></thead>
-      <tbody>
-        <tr><td><span class="btn small primary">+ Agregar miembro</span></td><td>Formulario de nuevo miembro del equipo. Campos: nombre, email, rol, ciudad, tipo de contrato, salario base</td></tr>
-        <tr><td><span class="btn small">✏️ Editar</span></td><td>Editar datos de un miembro del equipo. Solo el propio usuario puede editar su perfil (o admin)</td></tr>
-        <tr><td><span class="btn small">⏱ Registrar horas</span></td><td>Agregar un registro de horas trabajadas con fecha, proyecto y descripción</td></tr>
-        <tr><td><span class="btn small">💵 Generar nómina</span></td><td>Calcular el pago del período con base en horas registradas y tarifa</td></tr>
-        <tr><td><span class="btn small">📥 Exportar</span></td><td>Exportar los datos en CSV o Excel para contabilidad</td></tr>
-        <tr><td><span class="btn small danger">🗑</span></td><td>Eliminar miembro del equipo (solo admin)</td></tr>
-      </tbody>
-    </table>
+  <div class="callout tip">
+    <strong>El link es permanente</strong>
+    La URL del itinerario no cambia aunque se modifique el itinerario. Los cambios se reflejan en tiempo real para el cliente.
   </div>
 </section>
-
-<!-- ══ MARKETING ══ -->
-<section id="marketing" class="section-anchor">
-  <h2>📣 Panel de Marketing</h2>
-  <p>Sección para el equipo de marketing: planeación de filmaciones, comportamiento del consumidor, calendario de contenido y métricas.</p>
-
-  <div class="mockup">
-    <div class="mockup-bar">
-      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
-      <span class="mockup-title">MARKETING — SECCIONES</span>
-    </div>
-    <div class="mockup-body">
-      <div class="m-tabs">
-        <div class="m-tab active">🎬 Filmación</div>
-        <div class="m-tab">📊 Consumer Behavior</div>
-        <div class="m-tab">📅 Calendario Contenido</div>
-        <div class="m-tab">📈 Métricas</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Sección</th><th>Contenido</th></tr></thead>
-      <tbody>
-        <tr><td><strong>🎬 Notas de Filmación</strong></td><td>Planificación de shoots y producciones. Fechas, ubicaciones, equipo asignado, brief de contenido</td></tr>
-        <tr><td><strong>📊 Consumer Behavior</strong></td><td>Análisis de comportamiento del consumidor. Datos de preferencias, orígenes, tipos de viaje</td></tr>
-        <tr><td><strong>📅 Calendario de Contenido</strong></td><td>Planificador de publicaciones en redes sociales. Posts programados, estado de producción, canales</td></tr>
-        <tr><td><strong>📈 Métricas</strong></td><td>KPIs de marketing: alcance, engagement, conversiones desde redes, leads generados</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<!-- ══ VISTAS DEL CLIENTE ══ -->
-<section id="vistas" class="section-anchor">
-  <h2>🌐 Vistas del Cliente</h2>
-  <p>Páginas que ve el cliente (no el equipo interno). Se acceden mediante links generados desde el panel.</p>
-
-  <div class="tbl-wrap">
-    <table class="tbl">
-      <thead><tr><th>Vista</th><th>URL / parámetro</th><th>Qué ve el cliente</th></tr></thead>
-      <tbody>
-        <tr>
-          <td><strong>Itinerario web</strong></td>
-          <td><code>/?id=[kickoff_id]</code></td>
-          <td>Itinerario completo en formato visual. Fotos, horarios, precios, descripción de cada actividad. Actualizado en tiempo real</td>
-        </tr>
-        <tr>
-          <td><strong>PDF del itinerario</strong></td>
-          <td>Generado desde el panel</td>
-          <td>Versión imprimible del itinerario en ES o EN. Con logo Two Travel, foto de portada por ciudad, precios en USD o COP</td>
-        </tr>
-        <tr>
-          <td><strong>Catálogo / Selección</strong></td>
-          <td><code>?mode=catalog</code></td>
-          <td>Catálogo de actividades disponibles en el destino para que el cliente marque sus preferencias</td>
-        </tr>
-        <tr>
-          <td><strong>Pre check-in</strong></td>
-          <td><code>?mode=questionnaire</code> o link Hotspot</td>
-          <td>Formulario de preferencias antes del viaje: horas de llegada/salida, restricciones, preferencias de comida, etc.</td>
-        </tr>
-        <tr>
-          <td><strong>Feedback</strong></td>
-          <td><code>?mode=feedback</code></td>
-          <td>Formulario post-viaje para calificar la experiencia y cada actividad</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>Links que genera el sistema para el cliente</h3>
-  <div class="btn-row" style="margin:12px 0 8px">
-    <span class="btn">🔗 Link itinerario</span>
-    <span class="btn">📋 Link catálogo</span>
-    <span class="btn">📋 Link pre check-in</span>
-    <span class="btn">📋 Link feedback</span>
-  </div>
-  <div class="card">
-    <div class="card-title">📱 Cómo usar los links</div>
-    <ol style="font-size:13px;color:var(--text2);padding-left:20px;line-height:2">
-      <li>El concierge genera el link desde el panel de itinerario usando los botones de copia</li>
-      <li>Pega el link en el mensaje de WhatsApp o email al cliente</li>
-      <li>El cliente abre el link en su teléfono/computadora</li>
-      <li>Los cambios que haga el cliente (selecciones en catálogo, respuestas de feedback) se sincronizan automáticamente al panel del concierge</li>
-      <li>El estado del kickoff cambia automáticamente cuando el cliente completa una acción</li>
-    </ol>
-  </div>
-</section>
-
-<!-- ── Footer ── -->
-<div style="margin-top:64px;padding-top:24px;border-top:1px solid var(--border);color:var(--text3);font-size:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-  <span>✈ Two Travel — Compass Platform Guide</span>
-  <span>Versión interna · <span id="year"></span></span>
-</div>
 
 </main>
 </div>
 
-<!-- ── Back to top button ── -->
-<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Subir al inicio">↑</button>
 
 <script>
-// ── Year ──
-document.getElementById('year').textContent = new Date().getFullYear();
-
-// ── Back to top ──
-const backTop = document.getElementById('backTop');
 window.addEventListener('scroll', () => {
-  backTop.classList.toggle('visible', window.scrollY > 300);
+  document.getElementById('backTop').classList.toggle('visible', window.scrollY > 300);
 });
-
-// ── Active sidebar link ──
-const sections = document.querySelectorAll('.section-anchor');
-const sideLinks = document.querySelectorAll('.sidebar a');
-const observer = new IntersectionObserver(entries => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      sideLinks.forEach(a => a.classList.remove('active'));
-      const link = document.querySelector(`.sidebar a[href="#${entry.target.id}"]`);
-      if (link) link.classList.add('active');
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-link[href^="#"]');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.remove('active'));
+      const active = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+      if (active) active.classList.add('active');
     }
   });
-}, { threshold: 0.3, rootMargin: '-10% 0px -60% 0px' });
+}, { rootMargin: '-20% 0px -70% 0px' });
 sections.forEach(s => observer.observe(s));
-
-// ── Search ──
-function filterContent(query) {
-  if (!query.trim()) {
-    document.querySelectorAll('.main h2, .main h3, .card, .tbl-wrap, .mockup, .concierge-card, .details-body, .finance-card, .item-row, .intro-banner').forEach(el => {
-      el.style.display = '';
-    });
-    document.querySelectorAll('.highlight').forEach(el => {
-      el.outerHTML = el.textContent;
-    });
-    return;
-  }
-  const q = query.toLowerCase();
-  // Simple text highlight in sections
-  const content = document.querySelector('.main');
-  const sections2 = content.querySelectorAll('section');
-  sections2.forEach(sec => {
-    const text = sec.textContent.toLowerCase();
-    sec.style.display = text.includes(q) ? '' : 'none';
+function filterNav(q) {
+  q = q.toLowerCase();
+  navLinks.forEach(link => {
+    link.style.display = (!q || link.textContent.toLowerCase().includes(q)) ? '' : 'none';
   });
+  document.querySelectorAll('.nav-section').forEach(s => { s.style.display = !q ? '' : 'none'; });
 }
-
-// Allow clear on empty
-document.getElementById('searchInput').addEventListener('input', function() {
-  if (!this.value) {
-    document.querySelectorAll('section').forEach(s => s.style.display = '');
+document.addEventListener('keydown', e => {
+  if (e.key === 'd' && e.metaKey) {
+    e.preventDefault();
+    const r = document.documentElement;
+    r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
   }
 });
 </script>
