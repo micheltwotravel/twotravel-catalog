@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import { supabase } from "./supabaseClient.js";
+import logoImg from "./assets/logo.png";
 const DirectorioBodas = lazy(() => import("./DirectorioBodas.jsx"));
 
 // ─── BRAND ───────────────────────────────────────────────────────────────────
@@ -4047,6 +4048,9 @@ function GlobalDashboard({ bodas, onSelectBoda }) {
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(145px,1fr))",gap:"24px 20px"}}>
             {[...activas]
               .sort((a,b)=>{
+                const hasOverdueA=overdue.some(t=>t.bodaId===a.id)?1:0;
+                const hasOverdueB=overdue.some(t=>t.bodaId===b.id)?1:0;
+                if(hasOverdueB!==hasOverdueA) return hasOverdueB-hasOverdueA;
                 const da=parseDate(a.weddingDate),db=parseDate(b.weddingDate);
                 if(!da&&!db) return 0; if(!da) return 1; if(!db) return -1; return da-db;
               })
@@ -4054,12 +4058,16 @@ function GlobalDashboard({ bodas, onSelectBoda }) {
                 const days=daysUntil(boda.weddingDate);
                 const initials=boda.clienteName.split(/[&,\/\s]+/).filter(Boolean).map(w=>w[0]?.toUpperCase()||"").slice(0,2).join("");
                 const urgent=days!==null&&days>=0&&days<=7;
+                const hasDelay=overdue.some(t=>t.bodaId===boda.id);
+                const nDelay=overdue.filter(t=>t.bodaId===boda.id).length;
                 return (
                   <button key={boda.id} onClick={()=>onSelectBoda(boda)}
                     style={{background:"none",border:"none",cursor:"pointer",padding:0,fontFamily:"'Jost',sans-serif",display:"flex",flexDirection:"column",alignItems:"center",gap:10,transition:"opacity .15s"}}
                     onMouseEnter={e=>e.currentTarget.style.opacity=".78"}
                     onMouseLeave={e=>e.currentTarget.style.opacity="1"}>
-                    <div style={{width:120,height:120,borderRadius:"50%",overflow:"hidden",background:`linear-gradient(145deg,${R.dark} 0%,#252220 100%)`,border:`2.5px solid ${urgent?"#f59e0b":"rgba(154,125,82,.22)"}`,flexShrink:0,boxShadow:urgent?"0 0 0 3px rgba(245,158,11,.18)":"none"}}>
+                    <div style={{position:"relative",flexShrink:0}}>
+                    {hasDelay&&<span style={{position:"absolute",top:4,right:4,zIndex:2,background:"#dc2626",color:"#fff",borderRadius:"50%",width:20,height:20,display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700,border:"2px solid #fff",boxShadow:"0 1px 4px rgba(0,0,0,.3)"}}>{nDelay>9?"9+":nDelay}</span>}
+                    <div style={{width:120,height:120,borderRadius:"50%",overflow:"hidden",background:`linear-gradient(145deg,${R.dark} 0%,#252220 100%)`,border:`2.5px solid ${hasDelay?"#dc2626":urgent?"#f59e0b":"rgba(154,125,82,.22)"}`,boxShadow:hasDelay?"0 0 0 3px rgba(220,38,38,.18)":urgent?"0 0 0 3px rgba(245,158,11,.18)":"none"}}>
                       {boda.coverPhoto?(
                         <img src={boda.coverPhoto} alt={boda.clienteName} style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}} onError={e=>{e.target.style.display="none";}} />
                       ):(
@@ -4068,6 +4076,7 @@ function GlobalDashboard({ bodas, onSelectBoda }) {
                         </div>
                       )}
                     </div>
+                    </div>{/* end position:relative wrapper */}
                     <div style={{textAlign:"center",width:"100%",padding:"0 4px"}}>
                       <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:15,fontWeight:400,fontStyle:"italic",color:R.text,margin:0,lineHeight:1.3}}>{boda.clienteName}</p>
                       {boda.weddingDate&&<p style={{fontSize:10,color:R.muted,margin:"3px 0 0",letterSpacing:".03em"}}>{fmtDate(boda.weddingDate)}</p>}
@@ -4352,10 +4361,9 @@ export default function BodaPanel({ currentUser, onLogout, initialBodaId="", ini
         <div style={GOLD_BAR} />
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"16px 0"}}>
           <div style={{display:"flex",alignItems:"center",gap:16}}>
-            <div style={{width:36,height:36,borderRadius:"50%",background:"rgba(201,169,110,.15)",border:`1px solid rgba(201,169,110,.4)`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:18}}>💍</div>
-            <div>
-              <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:22,fontWeight:400,color:R.white,margin:0,letterSpacing:".06em",fontStyle:"italic"}}>Two Lovers</p>
-              <p style={{fontSize:10,color:R.gold,margin:"1px 0 0",letterSpacing:".12em",textTransform:"uppercase",fontFamily:"'Jost',sans-serif",fontWeight:500}}>{bodas.filter(b=>b.status==="Activa").length} bodas activas</p>
+            <div style={{display:"flex",flexDirection:"column",gap:2}}>
+              <img src={logoImg} alt="Two Lovers" style={{height:38,objectFit:"contain",objectPosition:"left center",filter:"brightness(0) sepia(1) saturate(0.6) brightness(1.8)",maxWidth:220}}/>
+              <p style={{fontSize:9,color:R.gold,margin:0,letterSpacing:".14em",textTransform:"uppercase",fontFamily:"'Jost',sans-serif",fontWeight:500}}>{bodas.filter(b=>b.status==="Activa").length} bodas activas</p>
             </div>
           </div>
           <div style={{display:"flex",alignItems:"center",gap:10}}>
