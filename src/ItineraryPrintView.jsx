@@ -1413,7 +1413,14 @@ function CoverPage({ kickoff, total, lang, editMode, checkinResponses = [] }) {
               )}
               <div style={{ padding: "12px 16px", flex: 1 }}>
                 <div className="cover-info-label">
-                  {isEs ? "Alojamiento" : "Accommodation"}{a.city && String(a.city).split(",").length > 1 ? ` — ${String(a.city).split(",").map(c => ({ CTG:"Cartagena", MDE:"Medellín", CDMX:"Ciudad de México", TUL:"Tulum", BOG:"Bogotá" })[c.trim().toUpperCase()] || c.trim())[1]}` : " 2"}
+                  {(() => {
+                    const hasAccom2 = a.accommodationName2 || a.accommodationUrl2;
+                    const label = hasAccom2 ? (isEs ? "Alojamiento" : "Accommodation") : (isEs ? "Fechas" : "Dates");
+                    const cityLabel = a.city && String(a.city).split(",").length > 1
+                      ? ` — ${String(a.city).split(",").map(c => ({ CTG:"Cartagena", MDE:"Medellín", CDMX:"Ciudad de México", TUL:"Tulum", BOG:"Bogotá" })[c.trim().toUpperCase()] || c.trim())[1]}`
+                      : " 2";
+                    return label + cityLabel;
+                  })()}
                 </div>
                 {a.accommodationName2 && (a.accommodationUrl2 ? (
                   <a href={a.accommodationUrl2} target="_blank" rel="noreferrer"
@@ -1438,8 +1445,8 @@ function CoverPage({ kickoff, total, lang, editMode, checkinResponses = [] }) {
                     <div style={{ fontSize: 11, color: "#374151" }}>
                       <span style={{ color: "#aaa", fontSize: 9, textTransform: "uppercase", letterSpacing: 1 }}>📅 </span>
                       {(() => {
-                        if (a.arrivalDate2 && (a.departureDate2 || a.departureDate)) {
-                          const end = a.departureDate2 || a.departureDate;
+                        if (a.arrivalDate2 && (a.departureDate2 || a.arrivalDate3 || a.departureDate)) {
+                          const end = a.departureDate2 || a.arrivalDate3 || a.departureDate;
                           return `${fmtFullDate(a.arrivalDate2)} – ${fmtFullDate(end)}`;
                         }
                         return a.tripDates2 || "";
@@ -1469,7 +1476,7 @@ function CoverPage({ kickoff, total, lang, editMode, checkinResponses = [] }) {
             <div style={{ marginTop: 8 }}>
               <div className="cover-info-card" style={{ padding: "12px 16px" }}>
                 <div className="cover-info-label">
-                  {isEs ? "Alojamiento" : "Accommodation"}{` — ${city3Name}`}
+                  {isEs ? "Fechas" : "Dates"}{` — ${city3Name}`}
                 </div>
                 {dateStr && (
                   <div style={{ display: "flex", gap: 16, marginTop: 6, flexWrap: "wrap" }}>

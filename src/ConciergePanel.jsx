@@ -321,7 +321,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
     // City 1 dates
     ...(is2Cities ? [{ label: t("field_arrival",lang) + ` — ${city1Name}`,   val: fmtDate(kickoff.arrivalDate) }] :
                    [{ label: t("field_arrival",lang),                          val: fmtDate(kickoff.arrivalDate) }]),
-    ...(is2Cities ? [{ label: t("field_departure",lang) + ` — ${city1Name}`, val: fmtDate(kickoff.departureDate) }] :
+    ...(is2Cities ? [{ label: t("field_departure",lang) + ` — ${city1Name}`, val: fmtDate(kickoff.arrivalDate2 || kickoff.departureDate) }] :
                    [{ label: t("field_departure",lang),                        val: fmtDate(kickoff.departureDate) }]),
     // City 1 accommodation
     { label: is2Cities ? `${t("field_accommodation",lang)} — ${city1Name}` : t("field_accommodation",lang),
@@ -330,7 +330,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
     // City 2 dates & accommodation (only for multi-city trips)
     ...(is2Cities && kickoff.arrivalDate2 ? [
       { label: t("field_arrival",lang)   + ` — ${city2Name}`, val: fmtDate(kickoff.arrivalDate2) },
-      { label: t("field_departure",lang) + ` — ${city2Name}`, val: fmtDate(kickoff.departureDate2) },
+      { label: t("field_departure",lang) + ` — ${city2Name}`, val: fmtDate(kickoff.departureDate2 || kickoff.arrivalDate3) },
       { label: `${t("field_accommodation",lang)} — ${city2Name}`,
         val: cl(kickoff.accommodationName2 || ""), sub: cl(kickoff.barrio2 || "") },
       ...(kickoff.accommodationAddr2 ? [{ label: `${t("field_address",lang)} — ${city2Name}`,
@@ -339,7 +339,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
     // City 3 dates (only for 3-city trips)
     ...(is3Cities && kickoff.arrivalDate3 ? [
       { label: t("field_arrival",lang)   + ` — ${city3Name}`, val: fmtDate(kickoff.arrivalDate3) },
-      { label: t("field_departure",lang) + ` — ${city3Name}`, val: fmtDate(kickoff.departureDate3) },
+      { label: t("field_departure",lang) + ` — ${city3Name}`, val: fmtDate(kickoff.departureDate3 || kickoff.departureDate) },
     ] : []),
     // Concierge
     { label: "Concierge",                       val: cl(kickoff.assignedConciergeName || kickoff.assignedConcierge || ""), sub: cl(kickoff.conciergeTitle || "") },
