@@ -3219,30 +3219,38 @@ function KeepInTouchPage({ kickoff, page, total }) {
           ))}
         </div>
 
-        {/* Divider */}
-        <div style={{ borderTop: "1.5px solid #f3e8d8", maxWidth: 360, margin: "0 auto 28px" }} />
-
-        {/* Destinations */}
-        <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".1em", color: "#92400e", marginBottom: 10 }}>
-          Explore Our Destinations
-        </div>
-        <p style={{ fontSize: 11, color: "#6b5a3e", lineHeight: 1.6, marginBottom: 20, maxWidth: 480, textAlign: "center", margin: "0 auto 20px" }}>
-          Whether it's a luxury getaway, a corporate retreat, or an unforgettable celebration, Two Travel is here to curate every detail. With a presence in Cartagena, Medellín, Mexico City, Tulum, and Los Cabos, count on us wherever your next adventure takes you.
-        </p>
-        <div style={{ display: "flex", justifyContent: "center", gap: 20, marginBottom: 36, flexWrap: "wrap" }}>
-          {[
-            { city: "Cartagena",   emoji: "🏖️", url: "https://two.travel/cartagena-colombia/" },
-            { city: "Medellín",    emoji: "🌿", url: "https://two.travel/medellin-colombia/" },
-            { city: "Mexico City", emoji: "🌮", url: "https://two.travel/mexico-city/" },
-            { city: "Tulum",       emoji: "🌴", url: "https://two.travel/tulum/" },
-            { city: "Los Cabos",   emoji: "🌵", url: "https://two.travel/cabo-san-lucas/" },
-          ].map(d => (
-            <a key={d.city} href={d.url} target="_blank" rel="noreferrer" style={{ textDecoration: "none", textAlign: "center", background: "#fdf8f2", border: "1.5px solid #f3e8d8", borderRadius: 12, padding: "14px 20px", minWidth: 90, display: "block" }}>
-              <div style={{ fontSize: 24, marginBottom: 4 }}>{d.emoji}</div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "#1a1814" }}>{d.city}</div>
-            </a>
-          ))}
-        </div>
+        {/* Destinations — only cities NOT already in this itinerary */}
+        {(() => {
+          const visitedCodes = String(kickoff?.city || "").toUpperCase().split(",").map(c => c.trim()).filter(Boolean);
+          const allDests = [
+            { city: "Cartagena",   codes: ["CTG"],        emoji: "🏖️", url: "https://two.travel/cartagena-colombia/" },
+            { city: "Medellín",    codes: ["MDE"],        emoji: "🌿", url: "https://two.travel/medellin-colombia/" },
+            { city: "Mexico City", codes: ["CDMX"],       emoji: "🌮", url: "https://two.travel/mexico-city/" },
+            { city: "Tulum",       codes: ["TUL"],        emoji: "🌴", url: "https://two.travel/tulum/" },
+            { city: "Los Cabos",   codes: ["CAB","CABO"], emoji: "🌵", url: "https://two.travel/cabo-san-lucas/" },
+          ];
+          const dests = allDests.filter(d => !d.codes.some(c => visitedCodes.includes(c)));
+          if (!dests.length) return null;
+          return (
+            <>
+              <div style={{ borderTop: "1.5px solid #f3e8d8", maxWidth: 360, margin: "0 auto 28px" }} />
+              <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".1em", color: "#92400e", marginBottom: 10 }}>
+                Explore Our Destinations
+              </div>
+              <p style={{ fontSize: 11, color: "#6b5a3e", lineHeight: 1.6, marginBottom: 20, maxWidth: 480, textAlign: "center", margin: "0 auto 20px" }}>
+                Whether it's a luxury getaway, a corporate retreat, or an unforgettable celebration, Two Travel is here to curate every detail. With a presence in Cartagena, Medellín, Mexico City, Tulum, and Los Cabos, count on us wherever your next adventure takes you.
+              </p>
+              <div style={{ display: "flex", justifyContent: "center", gap: 20, marginBottom: 36, flexWrap: "wrap" }}>
+                {dests.map(d => (
+                  <a key={d.city} href={d.url} target="_blank" rel="noreferrer" style={{ textDecoration: "none", textAlign: "center", background: "#fdf8f2", border: "1.5px solid #f3e8d8", borderRadius: 12, padding: "14px 20px", minWidth: 90, display: "block" }}>
+                    <div style={{ fontSize: 24, marginBottom: 4 }}>{d.emoji}</div>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: "#1a1814" }}>{d.city}</div>
+                  </a>
+                ))}
+              </div>
+            </>
+          );
+        })()}
         <div style={{ borderTop: "1.5px solid #f3e8d8", maxWidth: 360, margin: "0 auto 28px" }} />
 
         {/* Leave a review */}

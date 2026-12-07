@@ -6691,13 +6691,15 @@ function ItineraryCatalog() {
               })();
               return (
                 <div key={i} style={{background:"#fff",borderRadius:14,border:"1px solid #e5ddd3",overflow:"hidden",
-                  display:"flex",flexDirection: imgs.length > 1 ? "column" : "row"}}>
-                  {/* Photos — horizontal grid when 2+, left column when 1 */}
+                  display:"flex",flexDirection:"row"}}>
+                  {/* Photos — left column always; grid for 2+ images */}
                   {imgs.length > 1 ? (
-                    <div style={{display:"grid",
-                      gridTemplateColumns: imgs.length >= 3 ? "2fr 1fr" : "1fr 1fr",
-                      gridTemplateRows: imgs.length >= 3 ? "1fr 1fr" : "1fr",
-                      gap:2, height:140, flexShrink:0}}>
+                    <div style={{
+                      width:"38%", flexShrink:0, overflow:"hidden",
+                      display:"grid",
+                      gridTemplateColumns: imgs.length >= 3 ? "60% 40%" : "1fr",
+                      gridTemplateRows: "1fr 1fr",
+                      gap:2, minHeight:120}}>
                       {imgs.slice(0, 3).map((url, j) => (
                         <img key={j} src={url} alt="" style={{
                           width:"100%", height:"100%", objectFit:"cover", display:"block",
