@@ -1698,11 +1698,11 @@ function ClientesTable({ kickoffs, loading }) {
                           <div style={{ display:"flex", flexDirection:"column", gap:3 }}>
                             <div style={{ display:"flex", alignItems:"center", gap:4 }}>
                               <span style={{ fontSize:9, color:"#6d28d9", fontWeight:700, minWidth:28 }}>Grp</span>
-                              <InlineSelect initialValue={r.juniorConcierge || ""} options={jrOpts} onSave={v => saveField(r.id, "juniorConcierge", v)} style={{ maxWidth:110 }} />
+                              <InlineSelect initialValue={r.juniorConcierge || (juniorListForCity(r._rowCity)[0] || "")} options={jrOpts} onSave={v => saveField(r.id, "juniorConcierge", v)} style={{ maxWidth:110 }} />
                             </div>
                             <div style={{ display:"flex", alignItems:"center", gap:4 }}>
                               <span style={{ fontSize:9, color:"#0369a1", fontWeight:700, minWidth:28 }}>Bote</span>
-                              <InlineSelect initialValue={r.juniorBoat || ""} options={jrOpts} onSave={v => saveField(r.id, "juniorBoat", v)} style={{ maxWidth:110 }} />
+                              <InlineSelect initialValue={r.juniorBoat || (juniorListForCity(r._rowCity)[0] || "")} options={jrOpts} onSave={v => saveField(r.id, "juniorBoat", v)} style={{ maxWidth:110 }} />
                             </div>
                           </div>
                         </td>
