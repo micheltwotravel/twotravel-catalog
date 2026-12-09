@@ -1035,10 +1035,11 @@ const CSS = `
   .ev-img-col{
     width:40%;flex-shrink:0;
     background:#f0f0f0;
-    align-self:flex-start;
+    overflow:hidden;
   }
   .ev-img-col img{
-    width:100%;height:auto;
+    width:100%;height:100%;
+    object-fit:cover;object-position:center top;
     display:block;
   }
   .ev-img-none{
