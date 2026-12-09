@@ -103,18 +103,39 @@ export default async function handler(req, res) {
       try { const sb2 = createClient(SB_URL, SB_KEY); await sb2.from("kickoffs").delete().eq("id","qb_field_map_v1"); } catch(_) {}
       const fieldMap = await getQbFieldMap(qbFetch, realm_id, token);
 
-      // Also try raw approaches for diagnostics
+      // Raw diagnostics — try every possible approach
       const diag = {};
+
+      // 1. Preferences
       try {
         const r = await qbFetch(`${QB_BASE}/${realm_id}/preferences?minorversion=65`,
           { headers: { Authorization:`Bearer ${token}`, Accept:"application/json" } });
-        diag.preferences = (await r.json())?.Preferences?.SalesFormsPrefs;
+        const j = await r.json();
+        diag.prefStatus = r.status;
+        diag.preferences = j?.Preferences?.SalesFormsPrefs;
+        diag.prefRaw = j?.Preferences ? Object.keys(j.Preferences) : j;
       } catch(e) { diag.prefError = e.message; }
+
+      // 2. CustomFieldDefinition query
       try {
         const r = await qbFetch(`${QB_BASE}/${realm_id}/query?query=${encodeURIComponent("SELECT * FROM CustomFieldDefinition")}&minorversion=65`,
           { headers: { Authorization:`Bearer ${token}`, Accept:"application/json" } });
-        diag.customFieldDefinitions = (await r.json())?.QueryResponse;
+        const j = await r.json();
+        diag.cfdStatus = r.status;
+        diag.customFieldDefinitions = j?.QueryResponse;
       } catch(e) { diag.cfdError = e.message; }
+
+      // 3. Last 5 estimates — look for any with CustomField data
+      try {
+        const q = encodeURIComponent("SELECT * FROM Estimate ORDER BY MetaData.LastUpdatedTime DESC MAXRESULTS 5");
+        const r = await qbFetch(`${QB_BASE}/${realm_id}/query?query=${q}&minorversion=65`,
+          { headers: { Authorization:`Bearer ${token}`, Accept:"application/json" } });
+        const j = await r.json();
+        diag.estStatus = r.status;
+        diag.recentEstimates = (j?.QueryResponse?.Estimate||[]).map(e=>({
+          Id: e.Id, DocNumber: e.DocNumber, CustomField: e.CustomField
+        }));
+      } catch(e) { diag.estError = e.message; }
 
       return res.json({ ok: true, fieldMap, diag });
     }
