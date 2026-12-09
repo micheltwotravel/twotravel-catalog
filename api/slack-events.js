@@ -167,6 +167,11 @@ function parseMessage(text) {
   if (fields.clientTotalUSD) fields.clientTotalUSD = parseMoney(fields.clientTotalUSD);
   if (fields.precioProveedor) fields.precioProveedor = parseMoney(fields.precioProveedor);
 
+  // Detect cancellation from message text — catches "CANCELLED AND REFUNDED", "CANCELED", etc.
+  const isCancelled = /\b(cancell?ed|refunded|cancelada|anulad[ao])\b/i.test(text);
+  const status = isCancelled ? "Cancelled" : "Confirmed";
+  if (isCancelled && !fields.areaCustomerType) fields.areaCustomerType = "Cancelled";
+
   // Must have at least a name to be a valid reservation
   if (!fields.name) return null;
 
@@ -188,7 +193,7 @@ function parseMessage(text) {
     dealSource:        fields.dealSource || "",
     resCode:           fields.resCode || "",
     notes:             fields.notes || "",
-    servicesStatus:    "Confirmed",
+    servicesStatus:    status,
   };
 }
 

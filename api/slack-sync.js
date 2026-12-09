@@ -172,6 +172,11 @@ function parseMessage(text) {
   if (fields.clientTotalUSD) fields.clientTotalUSD = parseMoney(fields.clientTotalUSD);
   if (fields.precioProveedor)fields.precioProveedor= parseMoney(fields.precioProveedor);
 
+  // Detect cancellation from message text — catches "CANCELLED AND REFUNDED", "CANCELED", etc.
+  const isCancelled = /\b(cancell?ed|refunded|cancelada|anulad[ao])\b/i.test(text);
+  const status = isCancelled ? "Cancelled" : "Confirmed";
+  if (isCancelled && !fields.areaCustomerType) fields.areaCustomerType = "Cancelled";
+
   // Require name + a properly parsed YYYY-MM-DD date (rejects chat noise with partial/unparseable dates)
   if (!fields.name || !/^\d{4}-\d{2}-\d{2}$/.test(fields.fecha)) return null;
   return {
@@ -192,7 +197,7 @@ function parseMessage(text) {
     dealSource:        fields.dealSource || "",
     resCode:           fields.resCode || "",
     notes:             fields.notes || "",
-    servicesStatus:    "Confirmed",
+    servicesStatus:    status,
   };
 }
 
