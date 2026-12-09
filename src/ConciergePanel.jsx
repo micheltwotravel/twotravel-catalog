@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { t } from "./i18n";
 import ttLogoPng from "./assets/logo.png";
 import { AvailabilityManager } from "./BookingPage";
@@ -441,7 +441,11 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
     dtLink(shortCheckIn, ML, y, checkInUrl); y += 16;
   }
 
-  // Drinks
+  // City flags (computed once for this trip)
+  const isCdmxTrip = (kickoff.city || kickoff.destination || "").split(",").map(c => c.trim().toUpperCase()).some(c => c === "CDMX" || c === "MEX");
+
+  // Drinks (not shown for Mexico City itineraries)
+  if (!isCdmxTrip) {
   const drinksUrl     = `${BASE}/d/${kid}`;
   const drinksDisplay = `twotravelvip.com/d/${kid}`;
   doc.setFontSize(8); doc.setFont("helvetica","bold"); doc.setTextColor(40,40,40);
@@ -452,6 +456,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
     : "Select and budget your drinks for both the house and the boat.", ML, y); y += 10;
   doc.setTextColor(30,100,200);
   dtLink(drinksDisplay, ML, y, drinksUrl); y += 14;
+  }
 
   // Groceries
   const grocUrl     = `${BASE}/g/${kid}`;
@@ -465,9 +470,10 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
   doc.setTextColor(30,100,200);
   dtLink(grocDisplay, ML, y, grocUrl); y += 14;
 
-  // Breakfast (CTG only)
+  // Breakfast (CTG only — shown when any selected city is CTG, never for CDMX-only trips)
   const cityCode = cl(kickoff.city || kickoff.destination || "").split(",")[0].trim().toUpperCase();
-  const isCtg = ["CTG","CARTAGENA"].some(c => cityCode.includes(c));
+  const allCityCodes = cl(kickoff.city || kickoff.destination || "").split(",").map(c => c.trim().toUpperCase());
+  const isCtg = allCityCodes.some(c => ["CTG","CARTAGENA"].some(k => c.includes(k)));
   if (isCtg) {
     const gs   = parseInt(cl(kickoff.groupSize)) || 1;
     const tier = gs <= 5 ? "1-5" : gs <= 10 ? "6-10" : "11-20";
@@ -496,6 +502,74 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
   dt("Two Travel · twotravelvip.com", PW/2, PH - 22, { align:"center" });
 
   // ── PRE-TRIP CONTENT PAGE ───────────────────────────────────
+  // City guide links — keyed by city code (uppercase, trimmed)
+  const CITY_GUIDE_LINKS = {
+    CTG: {
+      es: [{ label: "Guía de Cartagena (PDF)", url: "https://two.travel/ctg-guide.pdf" }],
+      en: [{ label: "Cartagena City Guide (PDF)", url: "https://two.travel/ctg-guide.pdf" }],
+    },
+    MDE: {
+      es: [
+        { label: "Medellín — ATM", url: "https://maps.app.goo.gl/e1zPvaZC59aCKqnG8" },
+        { label: "Medellín — Desayunos, Brunch y Panaderías", url: "https://maps.app.goo.gl/FqbNbEmvraEn3E5b8" },
+        { label: "Medellín — Restaurantes tranquilos", url: "https://maps.app.goo.gl/DSZC742DyFKXZawx7" },
+        { label: "Medellín — Bares de cócteles", url: "https://maps.app.goo.gl/UTt4xCv6yfBoksj58" },
+        { label: "Medellín — Clubs nocturnos locales", url: "https://maps.app.goo.gl/WhpQrEt5qpvji4mN9" },
+        { label: "Medellín — Clubs nocturnos", url: "https://maps.app.goo.gl/FTpmnaKcKb7GtJxT6" },
+        { label: "Medellín — Clubs Bachelor Only", url: "https://maps.app.goo.gl/XKynyUERJpUVdKWz6" },
+        { label: "Medellín — Rooftops", url: "https://maps.app.goo.gl/ENkrm9fNNVUnWNWL8" },
+        { label: "Medellín — Restaurantes elegantes", url: "https://maps.app.goo.gl/6nUNVL9iyUvVHJ4z9" },
+        { label: "Medellín — Restaurantes vegetarianos", url: "https://maps.app.goo.gl/BE1g6j9Wve3uJBdb8" },
+        { label: "Medellín — Bares LGBT", url: "https://maps.app.goo.gl/197Zx5gHHDNMuNmd7" },
+        { label: "Medellín — Centros comerciales", url: "https://maps.app.goo.gl/py9zWU1eQoFXgBCy6" },
+        { label: "Medellín — Farmacias 24/7", url: "https://maps.app.goo.gl/Q45XVrX5YUs5GrX7A" },
+        { label: "Medellín — Emergencias", url: "https://maps.app.goo.gl/p3ra3bxP3NjXK5kr7" },
+      ],
+      en: [
+        { label: "Medellín — ATM", url: "https://maps.app.goo.gl/e1zPvaZC59aCKqnG8" },
+        { label: "Medellín — Breakfast, Brunch & Bakeries", url: "https://maps.app.goo.gl/FqbNbEmvraEn3E5b8" },
+        { label: "Medellín — Chill Restaurants", url: "https://maps.app.goo.gl/DSZC742DyFKXZawx7" },
+        { label: "Medellín — Cocktail Bars", url: "https://maps.app.goo.gl/UTt4xCv6yfBoksj58" },
+        { label: "Medellín — Local Night Clubs", url: "https://maps.app.goo.gl/WhpQrEt5qpvji4mN9" },
+        { label: "Medellín — Night Clubs", url: "https://maps.app.goo.gl/FTpmnaKcKb7GtJxT6" },
+        { label: "Medellín — Bachelor Only Clubs", url: "https://maps.app.goo.gl/XKynyUERJpUVdKWz6" },
+        { label: "Medellín — Rooftops", url: "https://maps.app.goo.gl/ENkrm9fNNVUnWNWL8" },
+        { label: "Medellín — Stylish Dinner Spots", url: "https://maps.app.goo.gl/6nUNVL9iyUvVHJ4z9" },
+        { label: "Medellín — Vegetarian Restaurants", url: "https://maps.app.goo.gl/BE1g6j9Wve3uJBdb8" },
+        { label: "Medellín — Gay Bars & LGBT", url: "https://maps.app.goo.gl/197Zx5gHHDNMuNmd7" },
+        { label: "Medellín — Malls", url: "https://maps.app.goo.gl/py9zWU1eQoFXgBCy6" },
+        { label: "Medellín — Pharmacies 24/7", url: "https://maps.app.goo.gl/Q45XVrX5YUs5GrX7A" },
+        { label: "Medellín — Emergencies", url: "https://maps.app.goo.gl/p3ra3bxP3NjXK5kr7" },
+      ],
+    },
+    CDMX: {
+      es: [
+        { label: "Ciudad de México — Cafés y Brunch", url: "https://maps.app.goo.gl/QE7KjgsbQs465gGD6" },
+        { label: "Ciudad de México — Clubs y Vida Nocturna", url: "https://maps.app.goo.gl/3vEz61eXSasskU5U8" },
+        { label: "Ciudad de México — Taquerías", url: "https://maps.app.goo.gl/z7a3PiwWMKCugSy56" },
+        { label: "Ciudad de México — Restaurantes", url: "https://maps.app.goo.gl/c2zcnoTwm5PuVY2MA" },
+        { label: "Ciudad de México — Bares", url: "https://maps.app.goo.gl/PcWvp1N5LqdZSrfa9" },
+        { label: "Ciudad de México — Qué hacer", url: "https://maps.app.goo.gl/seaarwDu1TgMRFvD8" },
+      ],
+      en: [
+        { label: "Mexico City — Cafes and Brunch", url: "https://maps.app.goo.gl/QE7KjgsbQs465gGD6" },
+        { label: "Mexico City — Clubs & Nightlife", url: "https://maps.app.goo.gl/3vEz61eXSasskU5U8" },
+        { label: "Mexico City — Taquerías", url: "https://maps.app.goo.gl/z7a3PiwWMKCugSy56" },
+        { label: "Mexico City — Restaurants", url: "https://maps.app.goo.gl/c2zcnoTwm5PuVY2MA" },
+        { label: "Mexico City — Bars", url: "https://maps.app.goo.gl/PcWvp1N5LqdZSrfa9" },
+        { label: "Mexico City — Things to do", url: "https://maps.app.goo.gl/seaarwDu1TgMRFvD8" },
+      ],
+    },
+  };
+  // Build dynamic city guide lines for all selected cities
+  const selectedCityCodes = (kickoff.city || "").split(",").map(c => c.trim().toUpperCase()).filter(Boolean);
+  const cityGuideLines = selectedCityCodes.flatMap(code => {
+    const entry = CITY_GUIDE_LINKS[code];
+    if (!entry) return [];
+    const links = lang === "es" ? entry.es : entry.en;
+    return links.map(l => `${l.label}: ${l.url}`);
+  });
+
   const autoPreTrip = lang === "es"
     ? [
         `ANTES DE TU LLEGADA`,
@@ -503,8 +577,8 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
         `Por favor revisa esto antes de tu llegada. Tiene informacion util para tu viaje.`,
         "",
         ...(checkInUrl ? [`Formulario de Pre Check-in: ${checkInUrl}`] : []),
-        `Calculadora de bebidas: https://two.travel/drinks`,
-        `Guia de Cartagena (PDF): https://two.travel/ctg-guide.pdf`,
+        ...(isCdmxTrip ? [] : [`Calculadora de bebidas: https://two.travel/drinks`]),
+        ...cityGuideLines,
         `WhatsApp Concierge: https://wa.me/573001234567`,
         "",
         `PROMO`,
@@ -519,8 +593,8 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
         `Please take a look at this before your arrival. It has some helpful info for your trip.`,
         "",
         ...(checkInUrl ? [`Pre Check-in Form: ${checkInUrl}`] : []),
-        `Drink Calculator: https://two.travel/drinks`,
-        `Cartagena City Guide (PDF): https://two.travel/ctg-guide.pdf`,
+        ...(isCdmxTrip ? [] : [`Drink Calculator: https://two.travel/drinks`]),
+        ...cityGuideLines,
         `WhatsApp Concierge: https://wa.me/573001234567`,
         "",
         `PROMO`,
@@ -2583,8 +2657,10 @@ function ItineraryCanvas({ kickoff, onSave, onCartChange, onLangChange, clientTy
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kickoff?.id]);
 
-  // Notify parent of every cart/dayMeta change so EditDrawer can include it in the main save
-  useEffect(() => {
+  // Notify parent of every cart/dayMeta change so EditDrawer can include it in the main save.
+  // useLayoutEffect (not useEffect) so the ref is updated BEFORE the browser paints — this
+  // prevents a race where the user clicks Save before the async useEffect fires.
+  useLayoutEffect(() => {
     onCartChange?.(cart, dayMeta);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cart, dayMeta]);
@@ -7681,49 +7757,82 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
             ))}
           </DrawerSection>}
 
-          {/* ── Recomendaciones por ciudad ─────────────────────────────── */}
+          {/* ── City Guide links + Recomendaciones por ciudad ──────────── */}
           {(() => {
-            const cityRaw = (city || kickoff?.city || "").toLowerCase();
-            const isCtg  = cityRaw.includes("ctg") || cityRaw.includes("cartagena");
-            const isMde  = cityRaw.includes("mde") || cityRaw.includes("medell");
-            const isCdmx = cityRaw.includes("cdmx") || cityRaw.includes("mexico") || cityRaw.includes("méx");
-            if (!isCtg && !isMde && !isCdmx) return null;
-            const cityLabel = isCtg ? "Cartagena" : isMde ? "Medellín" : "Ciudad de México";
-            const recs = isCtg ? [
+            const selectedCodes = (city || kickoff?.city || "").split(",").map(c => c.trim().toUpperCase()).filter(Boolean);
+            const MDE_MAPS = [
+              { cat: "ATM", url: "https://maps.app.goo.gl/e1zPvaZC59aCKqnG8" },
+              { cat: "Desayunos, Brunch y Panaderías", url: "https://maps.app.goo.gl/FqbNbEmvraEn3E5b8" },
+              { cat: "Restaurantes tranquilos", url: "https://maps.app.goo.gl/DSZC742DyFKXZawx7" },
+              { cat: "Bares de cócteles", url: "https://maps.app.goo.gl/UTt4xCv6yfBoksj58" },
+              { cat: "Clubs locales", url: "https://maps.app.goo.gl/WhpQrEt5qpvji4mN9" },
+              { cat: "Clubs nocturnos", url: "https://maps.app.goo.gl/FTpmnaKcKb7GtJxT6" },
+              { cat: "Bachelor Only Clubs", url: "https://maps.app.goo.gl/XKynyUERJpUVdKWz6" },
+              { cat: "Rooftops", url: "https://maps.app.goo.gl/ENkrm9fNNVUnWNWL8" },
+              { cat: "Restaurantes elegantes", url: "https://maps.app.goo.gl/6nUNVL9iyUvVHJ4z9" },
+              { cat: "Vegetarianos", url: "https://maps.app.goo.gl/BE1g6j9Wve3uJBdb8" },
+              { cat: "Bares LGBT", url: "https://maps.app.goo.gl/197Zx5gHHDNMuNmd7" },
+              { cat: "Centros comerciales", url: "https://maps.app.goo.gl/py9zWU1eQoFXgBCy6" },
+              { cat: "Farmacias 24/7", url: "https://maps.app.goo.gl/Q45XVrX5YUs5GrX7A" },
+              { cat: "Emergencias", url: "https://maps.app.goo.gl/p3ra3bxP3NjXK5kr7" },
+            ];
+            const CTG_RECS = [
               { cat: "☕ Café & Brunch",      items: ["Cafe San Alberto", "Libertario", "Epoca Cafe Bar", "La Manchuria", "Ely", "Al Alma"] },
               { cat: "🍽️ Almuerzo",          items: ["Pezetarian", "Kona", "Buena Vida Marisquería"] },
               { cat: "🌅 Rooftops & Bars",   items: ["Townhouse Cartagena", "Apogeo", "Buena Vida Rooftop", "Mirador"] },
               { cat: "🛍️ Compras",           items: ["La Serrezuela Mall", "Soloio", "Agua de León", "St Dom"] },
-              { cat: "📍 Lugares para visitar", items: ["Plaza Santo Domingo", "Plaza de Bolívar", "Museo del Oro Zenú", "San Pedro Claver"] },
-            ] : isMde ? [
-              { cat: "☕ Café",              items: ["Café Velvet", "Pergamino", "Azahar"] },
-              { cat: "🍽️ Almuerzo",          items: ["El Cielo", "Carmen", "Santō"] },
-              { cat: "🌅 Rooftops & Bares",  items: ["Barrio Colombia", "Botánica"] },
-              { cat: "📍 Lugares para visitar", items: ["El Poblado", "Laureles", "Jardín Botánico", "Plaza Botero"] },
-            ] : [
-              { cat: "☕ Café",              items: ["Café Nin", "Quentin Bakery"] },
-              { cat: "🍽️ Almuerzo/Cena",    items: ["Limosneros", "Contramar", "Quintonil"] },
-              { cat: "🌅 Bares & Nightlife", items: ["Parlamento", "Bar Oriente"] },
-              { cat: "📍 Colonias",          items: ["Condesa", "Roma Norte", "Coyoacán", "Zócalo"] },
+              { cat: "📍 Lugares",           items: ["Plaza Santo Domingo", "Plaza de Bolívar", "Museo del Oro Zenú", "San Pedro Claver"] },
             ];
-            return (
-              <DrawerSection title={`📍 Recomendaciones — ${cityLabel}`} accent="neutral">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {recs.map(({ cat, items }) => (
-                    <div key={cat} className="bg-neutral-50 border border-neutral-200 rounded-xl p-3">
-                      <div className="text-[11px] font-semibold text-neutral-700 mb-1.5">{cat}</div>
-                      <ul className="space-y-0.5">
-                        {items.map(name => (
-                          <li key={name} className="text-[12px] text-neutral-600 flex items-center gap-1">
-                            <span className="text-neutral-300">·</span> {name}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
+            const CDMX_MAPS = [
+              { cat: "Cafés y Brunch", url: "https://maps.app.goo.gl/QE7KjgsbQs465gGD6" },
+              { cat: "Clubs y Vida Nocturna", url: "https://maps.app.goo.gl/3vEz61eXSasskU5U8" },
+              { cat: "Taquerías", url: "https://maps.app.goo.gl/z7a3PiwWMKCugSy56" },
+              { cat: "Restaurantes", url: "https://maps.app.goo.gl/c2zcnoTwm5PuVY2MA" },
+              { cat: "Bares", url: "https://maps.app.goo.gl/PcWvp1N5LqdZSrfa9" },
+              { cat: "Qué hacer", url: "https://maps.app.goo.gl/seaarwDu1TgMRFvD8" },
+            ];
+            const sections = selectedCodes.flatMap(code => {
+              const isCtg  = code === "CTG";
+              const isMde  = code === "MDE";
+              const isCdmx = code === "CDMX";
+              if (!isCtg && !isMde && !isCdmx) return [];
+              if (isMde) return [{ key: "MDE", label: "Medellín", type: "links", data: MDE_MAPS }];
+              if (isCtg) return [{ key: "CTG", label: "Cartagena", type: "recs", data: CTG_RECS }];
+              if (isCdmx) return [{ key: "CDMX", label: "Ciudad de México", type: "links", data: CDMX_MAPS }];
+              return [];
+            });
+            if (!sections.length) return null;
+            return sections.map(sec => (
+              <DrawerSection key={sec.key} title={`📍 ${sec.label} — Guías y Recomendaciones`} accent="neutral">
+                {sec.type === "links" ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {sec.data.map(({ cat, url }) => (
+                      <a key={cat} href={url} target="_blank" rel="noopener noreferrer"
+                        className="flex items-center gap-2 bg-blue-50 border border-blue-200 rounded-xl px-3 py-2 text-xs text-blue-700 hover:bg-blue-100 hover:text-blue-900 transition group">
+                        <span className="text-base">🗺️</span>
+                        <span className="flex-1 font-medium">{cat}</span>
+                        <span className="text-blue-400 group-hover:text-blue-600 text-[10px]">↗</span>
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {sec.data.map(({ cat, items }) => (
+                      <div key={cat} className="bg-neutral-50 border border-neutral-200 rounded-xl p-3">
+                        <div className="text-[11px] font-semibold text-neutral-700 mb-1.5">{cat}</div>
+                        <ul className="space-y-0.5">
+                          {items.map(name => (
+                            <li key={name} className="text-[12px] text-neutral-600 flex items-center gap-1">
+                              <span className="text-neutral-300">·</span> {name}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </DrawerSection>
-            );
+            ));
           })()}
         </div>
 
