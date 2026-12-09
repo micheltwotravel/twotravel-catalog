@@ -1913,18 +1913,20 @@ function UnifiedDashboard({ currentUser, onLogout, initialTab, kpiOnly = false }
       .finally(() => setKLoading(false));
   }, []);
 
-  // Auto-sync concierge from HubSpot: resolve missing OR numeric owner IDs to names
+  // Auto-sync concierge from HubSpot once after initial load: resolve numeric owner IDs to names
+  const conciergesSyncedRef = React.useRef(false);
   useEffect(() => {
+    if (conciergesSyncedRef.current || !kickoffs.length) return;
     const needsSync = kickoffs.filter(k =>
       k.hubspotDealId && (
-        !k.assignedConcierge && !k.assignedConciergeName ||
-        /^\d+$/.test(String(k.assignedConcierge || ""))  // numeric = owner ID, not name
+        (!k.assignedConcierge && !k.assignedConciergeName) ||
+        /^\d+$/.test(String(k.assignedConcierge || ""))
       )
     );
     if (!needsSync.length) return;
+    conciergesSyncedRef.current = true;
 
     (async () => {
-      // Fetch owner ID→name map once
       let ownerMap = {};
       try {
         const or = await fetch("/api/hubspot", {
@@ -1943,12 +1945,10 @@ function UnifiedDashboard({ currentUser, onLogout, initialTab, kpiOnly = false }
           });
           const d = await r.json();
           let name = d.concierge || "";
-          // Resolve numeric owner ID to name
           if (/^\d+$/.test(name)) name = ownerMap[name] || name;
-          // Also resolve existing numeric assignedConcierge
           if (!name && /^\d+$/.test(String(k.assignedConcierge || "")))
-            name = ownerMap[String(k.assignedConcierge)] || k.assignedConcierge;
-          if (name) {
+            name = ownerMap[String(k.assignedConcierge)] || "";
+          if (name && !/^\d+$/.test(name)) {
             await updateKickoffInSheet(k.id, { assignedConcierge: name });
             setKickoffs(prev => prev.map(x => x.id === k.id ? { ...x, assignedConcierge: name } : x));
           }
