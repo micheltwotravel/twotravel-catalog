@@ -114,6 +114,17 @@ export default async function handler(req, res) {
       return res.json({ connected: true, realm_id, connected_at: stored.connected_at });
     }
 
+    // Temp diagnostic: get a specific estimate by DocNumber to see CustomField structure
+    if (action === "get_estimate_raw") {
+      const { docNumber } = body;
+      const q = encodeURIComponent(`SELECT * FROM Estimate WHERE DocNumber = '${docNumber}'`);
+      const r = await qbFetch(`${QB_BASE}/${realm_id}/query?query=${q}&minorversion=65`,
+        { headers: { Authorization:`Bearer ${token}`, Accept:"application/json" } });
+      const j = await r.json();
+      const est = j?.QueryResponse?.Estimate?.[0];
+      return res.json({ ok: true, id: est?.Id, docNumber: est?.DocNumber, customField: est?.CustomField, allKeys: est ? Object.keys(est) : [] });
+    }
+
     // Diagnostic + cache: discover custom field IDs via all methods
     if (action === "get_custom_fields") {
       // Force refresh by clearing cache first
