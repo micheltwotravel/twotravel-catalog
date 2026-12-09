@@ -402,6 +402,23 @@ export default async function handler(req, res) {
       return res.status(200).json({ results });
     }
 
+    // ── SYNC CONCIERGE FROM DEAL ──────────────────────────────
+    if (action === "sync_concierge") {
+      const { dealId } = data || {};
+      if (!dealId) return res.status(400).json({ error: "dealId required" });
+
+      const privToken = process.env.HUBSPOT_PRIVATE_APP_TOKEN || token;
+      const r = await hubspotRequest(
+        `/crm/v3/objects/deals/${dealId}?properties=head_concierge,new_invoice_process___concierge,hubspot_owner_id`,
+        "GET", null, privToken
+      );
+      if (!r.ok) return res.status(r.status).json({ error: "HubSpot deal not found", detail: r.data });
+
+      const props = r.data?.properties || {};
+      const concierge = props.head_concierge || props.new_invoice_process___concierge || "";
+      return res.status(200).json({ ok: true, dealId, concierge });
+    }
+
     return res.status(400).json({ error: `Unknown action: ${action}` });
 
   } catch (err) {

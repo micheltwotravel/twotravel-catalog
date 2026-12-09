@@ -1913,6 +1913,28 @@ function UnifiedDashboard({ currentUser, onLogout, initialTab, kpiOnly = false }
       .finally(() => setKLoading(false));
   }, []);
 
+  // Auto-sync concierge from HubSpot for kickoffs with dealId but no concierge
+  useEffect(() => {
+    const missing = kickoffs.filter(k =>
+      k.hubspotDealId && !k.assignedConcierge && !k.assignedConciergeName
+    );
+    if (!missing.length) return;
+    missing.forEach(async (k) => {
+      try {
+        const r = await fetch("/api/hubspot", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "sync_concierge", data: { dealId: k.hubspotDealId } }),
+        });
+        const d = await r.json();
+        if (d.concierge) {
+          await updateKickoffInSheet(k.id, { assignedConcierge: d.concierge });
+          setKickoffs(prev => prev.map(x => x.id === k.id ? { ...x, assignedConcierge: d.concierge } : x));
+        }
+      } catch {}
+    });
+  }, [kickoffs]);
+
   // Load error log when KPI tab is opened
   useEffect(() => {
     if (tab !== "kpis") return;
