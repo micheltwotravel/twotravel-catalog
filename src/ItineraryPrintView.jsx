@@ -2004,10 +2004,10 @@ function BoatDetailCard({ it, lang, editMode, onRemove, patchItem }) {
   const bd = it._boatData || {};
   const { title: boatTitle, departureTime, description, bullets, note, photos: bdPhotos, addons } = bd;
   // Fall back to catalog/cart service images when no explicit boatPhotos are set
-  const photos = bdPhotos?.length ? bdPhotos : [
+  const photos = bdPhotos?.length ? bdPhotos : [...new Set([
     ...(Array.isArray(it.serviceImages) ? it.serviceImages : []),
     ...(Array.isArray(it.cartImages)    ? it.cartImages    : []),
-  ].filter(Boolean);
+  ].filter(Boolean))];
   const displayNote = it.notes || note;
   const boatName = it.location || "";
   const dock = it.description || "";
