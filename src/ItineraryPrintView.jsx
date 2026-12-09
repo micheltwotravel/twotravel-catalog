@@ -1380,7 +1380,7 @@ function CoverPage({ kickoff, total, lang, editMode, checkinResponses = [] }) {
         )}
 
         {/* City 2 accommodation + dates block */}
-        {(a.accommodationName2 || a.tripDates2 || a.arrivalDate2 || a.departureDate2) && (
+        {(a.accommodationName2 || a.tripDates2 || a.arrivalDate2 || a.departureDate2) && String(a.city||"").split(",").filter(Boolean).length > 1 && (
           <div style={{ marginTop: 8 }}>
             <div className="cover-info-card" style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "row" }}>
               {a.accommodationPhoto2 && (
@@ -1441,7 +1441,7 @@ function CoverPage({ kickoff, total, lang, editMode, checkinResponses = [] }) {
 
 
         {/* City 3 dates block (no accommodation fields yet — just dates) */}
-        {(a.tripDates3 || a.arrivalDate3 || a.departureDate3) && (() => {
+        {(a.tripDates3 || a.arrivalDate3 || a.departureDate3) && String(a.city||"").split(",").filter(Boolean).length > 2 && (() => {
           const cityCodes3 = String(a.city||"").split(",").map(c=>c.trim()).filter(Boolean);
           const city3Code = cityCodes3[2]?.toUpperCase();
           const CITY_NAMES3 = { CTG:"Cartagena", MDE:"Medellín", CDMX:"Ciudad de México", TUL:"Tulum", BOG:"Bogotá" };
@@ -1540,10 +1540,11 @@ function CoverPage({ kickoff, total, lang, editMode, checkinResponses = [] }) {
           const isMultiCity = cityCodes.length > 1;
           const makeCards = (cityCode) => {
             const sfx = cityCode ? `&city=${cityCode}` : "";
+            const isCdmxCity = /CDMX|MEXICO.?CITY|CIUDAD.?MEX|TULUM|TUL|CABO|CAB/i.test(cityCode || "");
             return [
-              !a.hideDrinks    && card(`https://twotravelvip.com/d/${a.id}?lang=${lang}${sfx}`,"#e9d5ff","https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=400&h=140&fit=crop&auto=format","#7c3aed",isEs?"Calculadora de Bebidas":"Drink Calculator",isEs?"Personaliza tus bebidas para la casa y el bote.":"Select your drinks for the house and boat."),
+              !a.hideDrinks    && !isCdmxCity && card(`https://twotravelvip.com/d/${a.id}?lang=${lang}${sfx}`,"#e9d5ff","https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=400&h=140&fit=crop&auto=format","#7c3aed",isEs?"Calculadora de Bebidas":"Drink Calculator",isEs?"Personaliza tus bebidas para la casa y el bote.":"Select your drinks for the house and boat."),
               !a.hideGroceries && card(`https://twotravelvip.com/g/${a.id}?lang=${lang}${sfx}`,"#bbf7d0","https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&h=140&fit=crop&auto=format","#15803d",isEs?"Mercado":"Groceries",isEs?"Personaliza tu lista de mercado para la estadía.":"Customize your grocery list for the stay."),
-              !a.hideBreakfast && card(`https://twotravelvip.com/b/${a.id}?lang=${lang}${sfx}`,"#fde68a","https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=400&h=140&fit=crop&auto=format","#b45309",isEs?"Desayuno":"Breakfast",isEs?"Elige tu desayuno para cada mañana de tu estadía.":"Choose your breakfast for each morning."),
+              !a.hideBreakfast && !isCdmxCity && card(`https://twotravelvip.com/b/${a.id}?lang=${lang}${sfx}`,"#fde68a","https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=400&h=140&fit=crop&auto=format","#b45309",isEs?"Desayuno":"Breakfast",isEs?"Elige tu desayuno para cada mañana de tu estadía.":"Choose your breakfast for each morning."),
             ].filter(Boolean);
           };
           if (!isMultiCity) {
