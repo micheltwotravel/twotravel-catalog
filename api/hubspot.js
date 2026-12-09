@@ -193,7 +193,8 @@ export default async function handler(req, res) {
 
     // ── GET OWNERS ────────────────────────────────────────────
     if (action === "get_owners") {
-      const r = await hubspotRequest("/crm/v3/owners/?limit=100&archived=false", "GET", null, token);
+      const privToken = process.env.HUBSPOT_PRIVATE_APP_TOKEN || token;
+      const r = await hubspotRequest("/crm/v3/owners/?limit=100&archived=false", "GET", null, privToken);
       const owners = (r.data?.results || []).map(o => ({
         id: o.id,
         name: [o.firstName, o.lastName].filter(Boolean).join(" "),
@@ -415,9 +416,20 @@ export default async function handler(req, res) {
       if (!r.ok) return res.status(r.status).json({ error: "HubSpot deal not found", detail: r.data });
 
       const props = r.data?.properties || {};
-      const concierge = props.head_concierge || props.new_invoice_process___concierge || "";
+      let concierge = props.head_concierge || props.new_invoice_process___concierge || "";
+
+      // If concierge is a numeric owner ID, resolve to name
+      if (/^\d+$/.test(concierge)) {
+        const or = await hubspotRequest(`/crm/v3/owners/${concierge}`, "GET", null, privToken);
+        if (or.ok && or.data) {
+          const o = or.data;
+          concierge = [o.firstName, o.lastName].filter(Boolean).join(" ") || concierge;
+        }
+      }
+
       return res.status(200).json({ ok: true, dealId, concierge });
     }
+
 
     return res.status(400).json({ error: `Unknown action: ${action}` });
 
