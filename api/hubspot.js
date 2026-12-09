@@ -217,12 +217,12 @@ export default async function handler(req, res) {
       return res.status(200).json({ stageMap, pipelines });
     }
 
-    // ── RESOLVE OWNER ID → NAME ───────────────────────────────
-    if (action === "resolve_owner") {
-      const { ownerId } = data || {};
+    // ── GET DEAL PROPERTY DEFINITION (for dropdown value→label) ─
+    if (action === "get_deal_property") {
+      const { propertyName } = data || {};
       const privToken = process.env.HUBSPOT_PRIVATE_APP_TOKEN || token;
-      const r = await hubspotRequest(`/crm/v3/owners/${ownerId}`, "GET", null, privToken);
-      return res.status(200).json({ ok: r.ok, status: r.status, data: r.data });
+      const r = await hubspotRequest(`/crm/v3/properties/deals/${propertyName}`, "GET", null, privToken);
+      return res.status(200).json({ ok: r.ok, status: r.status, property: r.data });
     }
 
     // ── GET DEALS filtered by owner name ──────────────────────
