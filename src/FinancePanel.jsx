@@ -680,7 +680,8 @@ function normalizeRow(r) {
     n.areaCustomerType = "Concierge";
   }
   if (!n.provider      && n.property)       n.provider        = n.property;
-  if (!n.precioCOP     && n.rate)           n.precioCOP       = n.rate;
+  if (!n.precioCOP     && n.rate)            n.precioCOP       = n.rate;
+  if (!n.precioCOP     && n.clientTotalUSD) n.precioCOP       = n.clientTotalUSD;
   if (!n.precioProveedor && n.ourPrice)     n.precioProveedor = n.ourPrice;
   if (!n.clientTotalUSD && n.total)         n.clientTotalUSD  = n.total;
   if (!n.totalCommission && n.commission)   n.totalCommission = n.commission;
