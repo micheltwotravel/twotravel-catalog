@@ -647,6 +647,10 @@ function normalizeRow(r) {
     else if (prov.includes("vrbo"))  n.areaCustomerType = "VRBO";
     else if (prov.includes("homeaway")) n.areaCustomerType = "Homeaway";
   }
+  // Final fallback: if conciergeRep is set and no type yet → Concierge
+  if (!n.areaCustomerType && (n.conciergeRep || n.salesRep)) {
+    n.areaCustomerType = "Concierge";
+  }
   if (!n.provider      && n.property)       n.provider        = n.property;
   if (!n.precioCOP     && n.rate)           n.precioCOP       = n.rate;
   if (!n.precioProveedor && n.ourPrice)     n.precioProveedor = n.ourPrice;

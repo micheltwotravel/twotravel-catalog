@@ -26,7 +26,7 @@ const FIELD_MAP = {
   fecha:       ["arrival date","arrival","fecha llegada","fecha","check-in","check in","reservation date","fecha reserva"],
   checkOut:    ["departure date","departure","fecha salida","checkout","check-out","check out"],
   city:        ["city","city_tt","ciudad","destino","destination"],
-  pax:         ["# of guests","guests","pax","personas","number of guests","number of people"],
+  pax:         ["# of guests","guests","pax","personas","number of guests","number of people","# guests","num guests"],
   clientTotalUSD:  ["client price","client price per person","client total","client_price","amount","precio cliente","total","price"],
   precioProveedor: ["our price","our cost","provider price","precio proveedor","costo proveedor","cost","net price","net rate"],
   serviceDescription: ["property","item","item___airbnb_vrbo","propiedad","casa","villa","service","servicio","descripción","description"],
@@ -35,11 +35,9 @@ const FIELD_MAP = {
   salesRep:    ["sales rep","sales representative","salesrep","rep","sales person","vendedor","account owner"],
   currency:    ["currency","moneda"],
   guestEmail:  ["email","correo","guest email","email cliente"],
-  pax:         ["# of guests","guests","pax","personas","number of guests","number of people","# guests","num guests"],
   areaCustomerType:["type","booking type","area","customer type","area customer type","tipo","categoria","category","service type","booking channel"],
-  dealSource:  ["deal source","source___deal","fuente","canal","channel"],
+  dealSource:  ["source","deal source","source___deal","fuente","canal","channel"],
   resCode:     ["reservation code","res code","reservation #","booking #","código","codigo","confirmation #","confirmation number","ref #"],
-  checkIn:     ["check in time","check-in time","hora llegada","hora check in"],
   notes:       ["notes","notas","special requests","special notes","comentarios","comments"],
 };
 
