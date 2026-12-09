@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, Fragment } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo, Fragment } from "react";
 import { fetchKickoffsFromSheet, saveKickoffToSheet, updateKickoffInSheet } from "./sheetServices";
 import { supabase } from "./supabaseClient";
 
@@ -1413,7 +1413,7 @@ export function FinanceReservaciones({ currentUser }) {
   }, []);
 
   // Emails of clients who have at least one "concierge" reservation (overrides check-in bucket)
-  const conciergeEmails = React.useMemo(() => {
+  const conciergeEmails = useMemo(() => {
     const s = new Set();
     rows.forEach(r => {
       if (getBucket(r) === "concierge" && r.guestEmail) s.add((r.guestEmail||"").toLowerCase().trim());
