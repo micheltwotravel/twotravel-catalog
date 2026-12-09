@@ -1467,8 +1467,9 @@ function ClientesTable({ kickoffs, loading }) {
   const rows = React.useMemo(() => {
     const result = [];
     kickoffs.forEach(k => {
-      // Skip system entries (error log, QB tokens, KPI placeholders)
+      // Skip system entries and rows with no name at all
       if (!k.id || /^(__kpi|qb_tok|__sys|_internal)/i.test(k.id)) return;
+      if (!k.guestName?.trim() && !k.tripName?.trim()) return;
       const { city1, city2 } = parseCity(k);
       result.push({ ...k, _rowCity: city1, _rowArrival: k.arrivalDate, _rowDeparture: k.departureDate });
       if (city2 || k.arrivalDate2 || k.accommodationName2) {
