@@ -1686,8 +1686,8 @@ function ClientesTable({ kickoffs, loading }) {
                     <td style={{ ...tdStyle, textAlign:"center" }}>{r.pax || r.groupSize || "—"}</td>
                     {/* 5. Sr Concierge — read-only; set from edit panel */}
                     <td style={tdStyle}>
-                      <span style={{ fontSize:11, color: (r.assignedConciergeName || r.concierge) ? "#374151" : "#d1d5db" }}>
-                        {r.assignedConciergeName || r.concierge || "—"}
+                      <span style={{ fontSize:11, color: (r.assignedConcierge || r.assignedConciergeName || r.concierge) ? "#374151" : "#d1d5db" }}>
+                        {r.assignedConcierge || r.assignedConciergeName || r.concierge || "—"}
                       </span>
                     </td>
                     {/* 6. Jr Concierge */}
