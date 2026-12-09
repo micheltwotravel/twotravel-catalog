@@ -10141,9 +10141,10 @@ const loadKickoffs = async (forceRefresh = false) => {
       };
     });
 
-    const SPECIAL_IDS = /^(marketing_v\d|handoffs_v\d|finance_reservations_v\d|handoff_|slack_)/;
+    const SPECIAL_IDS = /^(marketing_v\d|handoffs_v\d|finance_reservations_v\d|handoff_|slack_|__kpi|qb_tok|__sys|_internal)/;
     const filtered = arr.filter(k => {
       if (SPECIAL_IDS.test(k.id)) return false;
+      if (!k.guestName?.trim() && !k.tripName?.trim()) return false;
       return panelMode === "clientes-checkin"
         ? k.panelContext === "checkin"
         : panelMode === "clientes-bodas"
