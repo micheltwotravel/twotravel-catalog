@@ -4038,6 +4038,32 @@ function GlobalDashboard({ bodas, onSelectBoda }) {
         ))}
       </div>
 
+      {/* Tareas vencidas */}
+      {overdue.length>0&&(
+        <div style={{...CARD,marginBottom:20,borderLeft:`3px solid #dc2626`}}>
+          <div style={{padding:"12px 18px",borderBottom:`1px solid ${R.border}`,display:"flex",alignItems:"center",gap:8}}>
+            <span style={{background:"#dc2626",color:"#fff",borderRadius:99,padding:"2px 10px",fontSize:11,fontWeight:700,letterSpacing:".04em"}}>⚠️ {overdue.length} vencidas</span>
+            <p style={{fontSize:12,fontWeight:600,color:R.muted,margin:0,textTransform:"uppercase",letterSpacing:".07em"}}>Tareas con retraso</p>
+          </div>
+          <div style={{padding:"8px 18px 12px",maxHeight:200,overflowY:"auto",display:"flex",flexDirection:"column"}}>
+            {overdue.slice(0,8).map(t=>{
+              const d=new Date(t.dueDate+"T12:00:00"); d.setHours(0,0,0,0);
+              const late=Math.ceil((today-d)/86400000);
+              return (
+                <button key={t.id} onClick={()=>onSelectBoda(bodas.find(b=>b.id===t.bodaId))} style={{display:"flex",alignItems:"center",gap:8,width:"100%",background:"none",border:"none",borderBottom:`1px solid ${R.light}`,padding:"7px 0",cursor:"pointer",textAlign:"left",fontFamily:"'Jost',sans-serif"}}>
+                  <span style={{fontSize:10,fontWeight:700,padding:"2px 6px",borderRadius:99,background:"#fee2e2",color:"#dc2626",flexShrink:0}}>{late}d</span>
+                  <div style={{flex:1,minWidth:0}}>
+                    <p style={{fontSize:12,fontWeight:500,color:R.text,margin:0,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{t.taskName}</p>
+                    <p style={{fontSize:10,color:R.muted,margin:"1px 0 0"}}>{t.bodaName}{t.assignedTo?` · ${t.assignedTo}`:""}</p>
+                  </div>
+                </button>
+              );
+            })}
+            {overdue.length>8&&<p style={{fontSize:11,color:R.muted,padding:"6px 0 0"}}>+{overdue.length-8} más vencidas</p>}
+          </div>
+        </div>
+      )}
+
       {/* ── Proyectos grid (Aisle Planner style) ── */}
       {activas.length>0&&(
         <div style={{marginBottom:32}}>
@@ -4114,54 +4140,28 @@ function GlobalDashboard({ bodas, onSelectBoda }) {
         </div>
       </div>
 
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16,marginBottom:16}}>
-        {/* Próximas bodas */}
-        <div style={CARD}>
-          <div style={{padding:"12px 16px",borderBottom:`1px solid ${R.border}`}}>
-            <p style={{fontSize:12,fontWeight:600,color:R.muted,margin:0,textTransform:"uppercase",letterSpacing:".07em"}}>📅 Próximas bodas</p>
-          </div>
-          <div style={{padding:"8px 16px 12px"}}>
-            {upcoming.length===0&&<p style={{fontSize:12,color:R.muted,fontStyle:"italic",padding:"8px 0"}}>Sin bodas próximas.</p>}
-            {upcoming.map(b=>{
-              const days=daysUntil(b.weddingDate);
-              return (
-                <button key={b.id} onClick={()=>onSelectBoda(b)} style={{display:"flex",alignItems:"center",gap:10,width:"100%",background:"none",border:"none",borderBottom:`1px solid ${R.light}`,padding:"8px 0",cursor:"pointer",textAlign:"left",fontFamily:"'Jost',sans-serif"}}>
-                  <div style={{background:R.light,borderRadius:8,padding:"4px 8px",textAlign:"center",flexShrink:0,minWidth:40}}>
-                    <p style={{fontSize:13,fontWeight:700,color:R.accent,margin:0,fontFamily:"'Cormorant Garamond',serif"}}>{fmtDate(b.weddingDate).split(" ")[0]}</p>
-                    <p style={{fontSize:9,color:R.muted,margin:0}}>{fmtDate(b.weddingDate).split(" ")[1]?.toUpperCase()}</p>
-                  </div>
-                  <div style={{flex:1,minWidth:0}}>
-                    <p style={{fontSize:13,fontWeight:600,color:R.text,margin:0,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{b.clienteName}</p>
-                    <p style={{fontSize:11,color:days<=7?"#dc2626":days<=30?"#d97706":R.muted,margin:"1px 0 0"}}>{days===0?"¡Hoy!":days===1?"Mañana":`en ${days} días`}</p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+      {/* Próximas bodas */}
+      <div style={{...CARD,marginBottom:16}}>
+        <div style={{padding:"12px 16px",borderBottom:`1px solid ${R.border}`}}>
+          <p style={{fontSize:12,fontWeight:600,color:R.muted,margin:0,textTransform:"uppercase",letterSpacing:".07em"}}>📅 Próximas bodas</p>
         </div>
-
-        {/* Tareas vencidas */}
-        <div style={CARD}>
-          <div style={{padding:"12px 16px",borderBottom:`1px solid ${R.border}`}}>
-            <p style={{fontSize:12,fontWeight:600,color:R.muted,margin:0,textTransform:"uppercase",letterSpacing:".07em"}}>⚠️ Tareas vencidas ({overdue.length})</p>
-          </div>
-          <div style={{padding:"8px 16px 12px",maxHeight:240,overflowY:"auto"}}>
-            {overdue.length===0&&<p style={{fontSize:12,color:"#16a34a",fontStyle:"italic",padding:"8px 0"}}>✅ Sin tareas vencidas.</p>}
-            {overdue.slice(0,10).map(t=>{
-              const d=new Date(t.dueDate+"T12:00:00"); d.setHours(0,0,0,0);
-              const late=Math.ceil((today-d)/86400000);
-              return (
-                <button key={t.id} onClick={()=>onSelectBoda(bodas.find(b=>b.id===t.bodaId))} style={{display:"flex",alignItems:"center",gap:8,width:"100%",background:"none",border:"none",borderBottom:`1px solid ${R.light}`,padding:"7px 0",cursor:"pointer",textAlign:"left",fontFamily:"'Jost',sans-serif"}}>
-                  <span style={{fontSize:10,fontWeight:700,padding:"2px 6px",borderRadius:99,background:"#fee2e2",color:"#dc2626",flexShrink:0}}>{late}d</span>
-                  <div style={{flex:1,minWidth:0}}>
-                    <p style={{fontSize:12,fontWeight:500,color:R.text,margin:0,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{t.taskName}</p>
-                    <p style={{fontSize:10,color:R.muted,margin:"1px 0 0"}}>{t.bodaName}{t.assignedTo?` · ${t.assignedTo}`:""}</p>
-                  </div>
-                </button>
-              );
-            })}
-            {overdue.length>10&&<p style={{fontSize:11,color:R.muted,padding:"6px 0 0"}}>+{overdue.length-10} más vencidas</p>}
-          </div>
+        <div style={{padding:"8px 16px 12px"}}>
+          {upcoming.length===0&&<p style={{fontSize:12,color:R.muted,fontStyle:"italic",padding:"8px 0"}}>Sin bodas próximas.</p>}
+          {upcoming.map(b=>{
+            const days=daysUntil(b.weddingDate);
+            return (
+              <button key={b.id} onClick={()=>onSelectBoda(b)} style={{display:"flex",alignItems:"center",gap:10,width:"100%",background:"none",border:"none",borderBottom:`1px solid ${R.light}`,padding:"8px 0",cursor:"pointer",textAlign:"left",fontFamily:"'Jost',sans-serif"}}>
+                <div style={{background:R.light,borderRadius:8,padding:"4px 8px",textAlign:"center",flexShrink:0,minWidth:40}}>
+                  <p style={{fontSize:13,fontWeight:700,color:R.accent,margin:0,fontFamily:"'Cormorant Garamond',serif"}}>{fmtDate(b.weddingDate).split(" ")[0]}</p>
+                  <p style={{fontSize:9,color:R.muted,margin:0}}>{fmtDate(b.weddingDate).split(" ")[1]?.toUpperCase()}</p>
+                </div>
+                <div style={{flex:1,minWidth:0}}>
+                  <p style={{fontSize:13,fontWeight:600,color:R.text,margin:0,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{b.clienteName}</p>
+                  <p style={{fontSize:11,color:days<=7?"#dc2626":days<=30?"#d97706":R.muted,margin:"1px 0 0"}}>{days===0?"¡Hoy!":days===1?"Mañana":`en ${days} días`}</p>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -4362,7 +4362,7 @@ export default function BodaPanel({ currentUser, onLogout, initialBodaId="", ini
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"16px 0"}}>
           <div style={{display:"flex",alignItems:"center",gap:16}}>
             <div style={{display:"flex",flexDirection:"column",gap:2}}>
-              <img src={logoImg} alt="Two Lovers" style={{height:40,objectFit:"contain",objectPosition:"left center",maxWidth:240,mixBlendMode:"screen"}}/>
+              <img src={logoImg} alt="Two Lovers" style={{height:90,objectFit:"contain",objectPosition:"left center",maxWidth:380,mixBlendMode:"screen"}}/>
               <p style={{fontSize:9,color:R.gold,margin:0,letterSpacing:".14em",textTransform:"uppercase",fontFamily:"'Jost',sans-serif",fontWeight:500}}>{bodas.filter(b=>b.status==="Activa").length} bodas activas</p>
             </div>
           </div>

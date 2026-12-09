@@ -5,6 +5,54 @@ const SB_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
 const SB_KEY = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
 const QB_BASE = "https://quickbooks.api.intuit.com/v3/company";
 
+// Discover QB custom field name→DefinitionId map, caching 7 days in Supabase
+async function getQbFieldMap(qbFetchFn, realm_id, token) {
+  const sb = createClient(SB_URL, SB_KEY);
+  // Check cache
+  try {
+    const { data: c } = await sb.from("kickoffs").select("data").eq("id","qb_field_map_v1").single();
+    if (c?.data?.fields && c.data.cachedAt > Date.now() - 7*24*3600*1000) return c.data.fields;
+  } catch(_) {}
+
+  const hdrs = { headers: { Authorization:`Bearer ${token}`, Accept:"application/json" } };
+  let fields = {};
+
+  // Method 1: CustomFieldDefinition query (QBO Advanced)
+  try {
+    const r = await qbFetchFn(`${QB_BASE}/${realm_id}/query?query=${encodeURIComponent("SELECT * FROM CustomFieldDefinition")}&minorversion=65`, hdrs);
+    const j = await r.json();
+    for (const d of j?.QueryResponse?.CustomFieldDefinition||[]) {
+      const id = String(d.Id||d.DefinitionId||""); const name = (d.Name||"").toLowerCase().trim();
+      if (id && name) fields[name] = id;
+    }
+  } catch(_) {}
+
+  // Method 2: Preferences.SalesFormsPrefs.CustomField
+  if (!Object.keys(fields).length) try {
+    const r = await qbFetchFn(`${QB_BASE}/${realm_id}/preferences?minorversion=65`, hdrs);
+    const j = await r.json();
+    for (const cf of j?.Preferences?.SalesFormsPrefs?.CustomField||[]) {
+      const id = String(cf.DefinitionId||cf.CustomFieldDefinitionId||cf.Id||""); const name = (cf.Name||"").toLowerCase().trim();
+      if (id && name) fields[name] = id;
+    }
+  } catch(_) {}
+
+  // Method 3: Most recent Estimate's CustomField array (even if empty, QB includes slot definitions)
+  if (!Object.keys(fields).length) try {
+    const q = encodeURIComponent("SELECT * FROM Estimate ORDER BY MetaData.LastUpdatedTime DESC MAXRESULTS 1");
+    const r = await qbFetchFn(`${QB_BASE}/${realm_id}/query?query=${q}&minorversion=65`, hdrs);
+    const j = await r.json();
+    for (const cf of j?.QueryResponse?.Estimate?.[0]?.CustomField||[]) {
+      const id = String(cf.DefinitionId||""); const name = (cf.Name||"").toLowerCase().trim();
+      if (id && name) fields[name] = id;
+    }
+  } catch(_) {}
+
+  // Save to cache regardless (even empty, to avoid hammering QB)
+  try { await sb.from("kickoffs").upsert({ id:"qb_field_map_v1", data:{ fields, cachedAt:Date.now() } }); } catch(_) {}
+  return fields;
+}
+
 async function getTokens() {
   const sb = createClient(SB_URL, SB_KEY);
   const { data } = await sb.from("kickoffs").select("data").eq("id", "qb_tokens_v1").single();
@@ -49,12 +97,26 @@ export default async function handler(req, res) {
       return res.json({ connected: true, realm_id, connected_at: stored.connected_at });
     }
 
-    // Diagnostic: return raw QB Preferences so we can see custom field IDs
+    // Diagnostic + cache: discover custom field IDs via all methods
     if (action === "get_custom_fields") {
-      const prefRes = await fetch(`${QB_BASE}/${realm_id}/preferences?minorversion=65`,
-        { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
-      const prefJson = await prefRes.json();
-      return res.json({ ok: true, preferences: prefJson });
+      // Force refresh by clearing cache first
+      try { const sb2 = createClient(SB_URL, SB_KEY); await sb2.from("kickoffs").delete().eq("id","qb_field_map_v1"); } catch(_) {}
+      const fieldMap = await getQbFieldMap(qbFetch, realm_id, token);
+
+      // Also try raw approaches for diagnostics
+      const diag = {};
+      try {
+        const r = await qbFetch(`${QB_BASE}/${realm_id}/preferences?minorversion=65`,
+          { headers: { Authorization:`Bearer ${token}`, Accept:"application/json" } });
+        diag.preferences = (await r.json())?.Preferences?.SalesFormsPrefs;
+      } catch(e) { diag.prefError = e.message; }
+      try {
+        const r = await qbFetch(`${QB_BASE}/${realm_id}/query?query=${encodeURIComponent("SELECT * FROM CustomFieldDefinition")}&minorversion=65`,
+          { headers: { Authorization:`Bearer ${token}`, Accept:"application/json" } });
+        diag.customFieldDefinitions = (await r.json())?.QueryResponse;
+      } catch(e) { diag.cfdError = e.message; }
+
+      return res.json({ ok: true, fieldMap, diag });
     }
 
     if (action === "create_estimate") {
@@ -153,7 +215,8 @@ export default async function handler(req, res) {
         if (!customerId) throw new Error(`Could not create customer: ${JSON.stringify(custJson)}`);
       }
 
-      // Value map keyed by lowercase field name — covers all visible QB custom fields
+      // Get discovered custom field name→DefinitionId map (cached in Supabase)
+      const fieldMap = await getQbFieldMap(qbFetch, realm_id, token);
       const cfValueMap = {
         "source":        source,
         "sales repre":   salesRep || conciergeRep,
@@ -166,13 +229,16 @@ export default async function handler(req, res) {
         "vendor name":   vendorName,
         "currency":      currency !== "USD" ? currency : "",
       };
+      const customFields = Object.entries(cfValueMap)
+        .filter(([name, val]) => val && fieldMap[name])
+        .map(([name, val]) => ({ DefinitionId: fieldMap[name], Name: name, Type: "StringType", StringValue: String(val) }));
 
-      // Step 1: Create the estimate (without custom fields — QB returns its CustomField structure)
       const estBody = {
         Line,
         CustomerRef: { value: customerId },
         CurrencyRef: { value: currency },
         ...(memo ? { CustomerMemo: { value: memo } } : {}),
+        ...(customFields.length ? { CustomField: customFields } : {}),
       };
 
       const estRes = await fetch(`${QB_BASE}/${realm_id}/estimate?minorversion=65`, {
@@ -184,39 +250,12 @@ export default async function handler(req, res) {
       if (!estRes.ok) throw new Error(`QB estimate error: ${JSON.stringify(estJson)}`);
       const est = estJson?.Estimate;
 
-      // Step 2: Use the DefinitionIds QB returned in the estimate to populate custom fields
-      try {
-        const returnedCFs = est?.CustomField || [];
-        const toSet = returnedCFs
-          .map(cf => {
-            const name = (cf.Name || "").toLowerCase().trim();
-            const val = cfValueMap[name];
-            if (!val) return null;
-            return { DefinitionId: String(cf.DefinitionId || ""), Name: cf.Name, Type: cf.Type || "StringType", StringValue: String(val) };
-          })
-          .filter(Boolean);
-
-        if (toSet.length > 0) {
-          // Step 3: Sparse update (PUT) with custom field values
-          const updBody = {
-            Id: est.Id,
-            SyncToken: est.SyncToken,
-            sparse: true,
-            CustomField: toSet,
-          };
-          await qbFetch(`${QB_BASE}/${realm_id}/estimate?minorversion=65`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json" },
-            body: JSON.stringify(updBody),
-          });
-        }
-      } catch(_) { /* custom fields optional — ignore update errors */ }
-
       return res.json({
         ok: true,
         estimateId: est?.Id,
         estimateNum: est?.DocNumber,
         totalAmt: est?.TotalAmt,
+        customFieldsSent: customFields.length,
         qbUrl: `https://app.qbo.intuit.com/app/estimate?txnId=${est?.Id}`,
       });
     }

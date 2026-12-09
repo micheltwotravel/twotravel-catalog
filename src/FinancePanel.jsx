@@ -1624,9 +1624,12 @@ export function FinanceReservaciones({ currentUser }) {
           <button onClick={async()=>{
             const r=await fetch("/api/quickbooks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"get_custom_fields"})});
             const d=await r.json();
-            const cfs=(d?.preferences?.Preferences?.SalesFormsPrefs?.CustomField||[]);
-            console.log("QB CustomFields:",JSON.stringify(cfs,null,2));
-            alert("QB Custom Fields:\n"+cfs.map(cf=>`[${cf.DefinitionId||cf.Id}] ${cf.Name} (${cf.Type})`).join("\n")||"(ninguno — ver consola)");
+            console.log("QB get_custom_fields:",JSON.stringify(d,null,2));
+            const fm=d?.fieldMap||{};
+            const count=Object.keys(fm).length;
+            alert(count
+              ? `✅ ${count} campos encontrados y guardados:\n${Object.entries(fm).map(([n,id])=>`[ID:${id}] ${n}`).join("\n")}`
+              : `❌ No se encontraron campos.\nVer consola para diagnóstico.\n\n${JSON.stringify(d?.diag,null,2)?.slice(0,500)}`);
           }} style={{fontSize:10,padding:"2px 6px",background:"#e0f2fe",border:"1px solid #38bdf8",borderRadius:4,cursor:"pointer",color:"#0c4a6e"}}>
             🔍 QB Fields
           </button>
