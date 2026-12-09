@@ -243,7 +243,7 @@ button,input,select,textarea{font-family:'Jost',sans-serif}
 
 <script>
 // ── DATA ──────────────────────────────────────────────────
-const KEY = { candidates: "hr_candidates", projects: "hr_projects", attendance: "hr_attendance", staff: "hr_staff", cultura: "hr_cultura", turnos: "hr_turnos" };
+const KEY = { candidates: "hr_candidates", projects: "hr_projects", attendance: "hr_attendance", staff: "hr_staff", cultura: "hr_cultura", turnos: "hr_turnos", deletedStaff: "hr_deleted_staff", horario: "hr_horario" };
 
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
@@ -257,6 +257,7 @@ let attendance = load(KEY.attendance); // [{ personId, date, type, status }]
 let staff      = load(KEY.staff);
 let cultura    = load(KEY.cultura) || { empMonth: null, gallery: [], posts: [] };
 let turnos     = load(KEY.turnos)   || []; // [{ id, staffId, staffName, date, shift, note }]
+let deletedStaffIds = new Set(load(KEY.deletedStaff) || []);
 const SB_URL = "https://zcgisoigfzytpanoaomq.supabase.co";
 const SB_KEY = "sb_publishable_7k9A4WP1x7hDQdrsHY52jQ_Rpj3ASjU";
 let _weekEvents = {}; // date → [{type:'checkin'|'checkout'|'bote', name, city}]
@@ -297,7 +298,7 @@ if (!staff.length) {
   save(KEY.staff, staff);
 }
 
-// Migrate: fix team assignments and add missing staff
+// Migrate: fix team assignments and add missing staff (skip explicitly deleted)
 {
   const TEAM_FIX = { "Genesis Sierra":"Finance", "Lyna Atencio":"Finance" };
   const TO_ADD = [
@@ -313,6 +314,8 @@ if (!staff.length) {
     if (TEAM_FIX[s.name] && s.team !== TEAM_FIX[s.name]) { s.team = TEAM_FIX[s.name]; changed = true; }
   });
   TO_ADD.forEach(ns => {
+    // Don't re-add if explicitly deleted by a user
+    if (deletedStaffIds.has(ns.id) || deletedStaffIds.has(ns.name)) return;
     if (!staff.find(s => s.id === ns.id || s.name === ns.name)) { staff.push(ns); changed = true; }
   });
   if (changed) save(KEY.staff, staff);
@@ -328,6 +331,36 @@ let modalMode = null; // { type, id? }
 let currentWeek = getMonday(new Date());
 let projSortDate = false;
 let _turnosSynced = false;
+
+// ── STAFF CLOUD SYNC ─────────────────────────────────────
+function saveStaff() {
+  save(KEY.staff, staff);
+  save(KEY.deletedStaff, [...deletedStaffIds]);
+  fetch(`${SB_URL}/rest/v1/kickoffs`, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({ id: 'hr_staff_v1', data: { staff, deletedIds: [...deletedStaffIds], updatedAt: new Date().toISOString() } })
+  }).catch(() => {});
+}
+
+let _staffSynced = false;
+async function loadStaffCloud() {
+  if (_staffSynced) return;
+  _staffSynced = true;
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/kickoffs?id=eq.hr_staff_v1&select=data`, {
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
+    });
+    const arr = await r.json();
+    if (arr.length && arr[0].data?.staff?.length) {
+      staff = arr[0].data.staff;
+      if (arr[0].data.deletedIds) deletedStaffIds = new Set(arr[0].data.deletedIds);
+      save(KEY.staff, staff);
+      save(KEY.deletedStaff, [...deletedStaffIds]);
+      if (currentTab === 'staff') renderStaff();
+    }
+  } catch(e) {}
+}
 
 // ── TURNOS CLOUD SYNC ─────────────────────────────────────
 function saveTurnos() {
@@ -897,7 +930,7 @@ function renderStaff() {
       <div>
         ${members.map(s => `<span class="staff-chip">
           ${s.name}
-          <button onclick="deleteStaff('${s.id}')" title="Eliminar">✕</button>
+          <button data-delete-staff="${s.id}" onclick="deleteStaff('${s.id}')" title="Eliminar">✕</button>
         </span>`).join("")}
       </div>
     </div>`;
@@ -908,10 +941,24 @@ function renderStaff() {
 }
 
 function deleteStaff(id) {
-  if (!confirm("¿Eliminar persona del equipo?")) return;
-  staff = staff.filter(s => s.id !== id);
-  save(KEY.staff, staff);
-  render();
+  const s = staff.find(x => x.id === id);
+  if (!s) return;
+  // Inline confirmation via dataset flag (no confirm() dialog which may be blocked)
+  const btn = document.querySelector(`[data-delete-staff="${id}"]`);
+  if (!btn) return;
+  if (btn.dataset.confirmed !== "1") {
+    btn.dataset.confirmed = "1";
+    btn.textContent = "✓ Confirmar";
+    btn.style.background = "#fee2e2";
+    btn.style.color = "#dc2626";
+    setTimeout(() => { if (btn.dataset.confirmed === "1") { btn.dataset.confirmed = "0"; btn.textContent = "✕"; btn.style.background = ""; btn.style.color = ""; } }, 3000);
+    return;
+  }
+  deletedStaffIds.add(id);
+  deletedStaffIds.add(s.name);
+  staff = staff.filter(x => x.id !== id);
+  saveStaff();
+  renderStaff();
 }
 
 // ── SECTION TOGGLE ──────────────────────────────────────────
@@ -1742,6 +1789,7 @@ if (_initTab && _VALID_TABS.includes(_initTab)) {
 } else {
   render();
 }
+loadStaffCloud();
 
 // ══════════════════════════════════════════════
 // PAGOS — Créditos y Pagos por mes
@@ -1807,48 +1855,78 @@ function pagosBankColor(b) {
 // ══════════════════════════════════════════════
 // HORARIO FIJO
 // ══════════════════════════════════════════════
+const HORARIO_DEFAULT = [
+  { team:"Finanzas",           icon:"💼", days:[1,2] },
+  { team:"Community Manager",  icon:"📱", days:[2] },
+  { team:"Project Manager",    icon:"📋", days:[2] },
+  { team:"Logistics",          icon:"🚗", days:[1,2] },
+  { team:"Chef",               icon:"🍽", days:[2] },
+  { team:"Jr Concierge",       icon:"👤", days:[2] },
+  { team:"Julián / Property",  icon:"🏡", days:[2] },
+  { team:"Two Lovers",         icon:"💑", days:[2,3] },
+];
+
+function loadHorario() {
+  try {
+    const saved = JSON.parse(lsGet(KEY.horario) || "null");
+    if (saved && Array.isArray(saved)) return saved;
+  } catch {}
+  return HORARIO_DEFAULT.map(r => ({ ...r, days: [...r.days] }));
+}
+
+function saveHorario(rules) {
+  lsSet(KEY.horario, JSON.stringify(rules));
+}
+
+function toggleHorarioDay(teamName, dayIdx) {
+  const rules = loadHorario();
+  const r = rules.find(x => x.team === teamName);
+  if (!r) return;
+  const pos = r.days.indexOf(dayIdx + 1);
+  if (pos >= 0) r.days.splice(pos, 1); else r.days.push(dayIdx + 1);
+  r.days.sort((a,b) => a-b);
+  saveHorario(rules);
+  renderHorario();
+}
+
+function resetHorario() {
+  lsSet(KEY.horario, null);
+  renderHorario();
+}
+
 function renderHorario() {
   document.getElementById('toolbar').innerHTML = `
-    <span style="font-size:12px;color:var(--ink2)">Días de oficina por equipo · reglas fijas</span>
-    <button class="tbtn" style="margin-left:auto" onclick="copyHorarioLink()" title="Copiar link a esta vista">🔗 Compartir</button>`;
+    <span style="font-size:12px;color:var(--ink2)">Días de oficina · haz clic en una celda para cambiar</span>
+    <button class="tbtn" style="margin-left:auto" onclick="copyHorarioLink()" title="Copiar link">🔗 Compartir</button>
+    <button class="tbtn" style="color:var(--ink3)" onclick="resetHorario()" title="Volver al horario original">↺ Resetear</button>`;
 
   const DAY_LABELS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
-  const OFFICE_RULES = [
-    { team:"Finanzas",           icon:"💼", days:[1,2],   note:"" },
-    { team:"Community Manager",  icon:"📱", days:[2],     note:"" },
-    { team:"Project Manager",    icon:"📋", days:[2],     note:"" },
-    { team:"Logistics",          icon:"🚗", days:[1,2],   note:"" },
-    { team:"Chef",               icon:"🍽", days:[2],     note:"" },
-    { team:"Jr Concierge",       icon:"👤", days:[2],     note:"" },
-    { team:"Julián / Property",  icon:"🏡", days:[2],     note:"" },
-    { team:"Two Lovers",         icon:"💑", days:[2,3],   note:"" },
-  ];
+  const rules = loadHorario();
 
-  const rows = OFFICE_RULES.map(r => {
+  const rows = rules.map(r => {
     const cells = DAY_LABELS.map((d,i) => {
       const on = r.days.includes(i+1);
-      return `<td style="text-align:center;padding:9px 6px;border:1px solid var(--border)">
+      return `<td style="text-align:center;padding:6px 4px;border:1px solid var(--border);cursor:pointer" onclick="toggleHorarioDay('${r.team.replace(/'/g,"\\'")}',${i})" title="Click para cambiar">
         ${on
-          ? `<div style="width:28px;height:28px;border-radius:50%;background:var(--gold3);display:flex;align-items:center;justify-content:center;margin:0 auto">
+          ? `<div style="width:28px;height:28px;border-radius:50%;background:var(--gold3);display:flex;align-items:center;justify-content:center;margin:0 auto;transition:.15s">
               <span style="font-size:14px;color:var(--gold)">✓</span>
              </div>`
-          : `<span style="font-size:16px;color:#e5e7eb">·</span>`}
+          : `<span style="font-size:18px;color:#d1d5db">·</span>`}
       </td>`;
     }).join('');
     return `<tr>
       <td style="padding:10px 16px;border:1px solid var(--border);white-space:nowrap;min-width:160px">
         <span style="font-size:16px">${r.icon}</span>
         <span style="font-size:13px;font-weight:500;color:var(--ink);margin-left:6px">${r.team}</span>
-        ${r.note?`<span style="font-size:10px;color:var(--ink3);margin-left:6px">${r.note}</span>`:''}
       </td>
       ${cells}
     </tr>`;
   }).join('');
 
   document.getElementById('content').innerHTML = `
-    <div style="margin-bottom:14px">
+    <div style="margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
       <span style="font-size:14px;font-weight:500;color:var(--ink)">Reglas de presencia en oficina por equipo</span>
-      <span style="margin-left:10px;font-size:11px;color:var(--ink3)">✓ = día en oficina &nbsp;· = remoto / libre</span>
+      <span style="font-size:11px;color:var(--ink3)">✓ = día en oficina &nbsp;· = remoto / libre · haz clic para editar</span>
     </div>
     <div style="overflow-x:auto;border:1px solid var(--border);background:var(--white);border-radius:2px">
       <table style="width:100%;border-collapse:collapse;min-width:600px">
@@ -1861,7 +1939,7 @@ function renderHorario() {
         <tbody>${rows}</tbody>
       </table>
     </div>
-    <p style="margin-top:14px;font-size:11px;color:var(--ink3)">Estas reglas son orientativas. Los turnos semanales del Concierge prevalecen sobre este calendario.</p>`;
+    <p style="margin-top:14px;font-size:11px;color:var(--ink3)">Los cambios se guardan automáticamente en este dispositivo. Los turnos semanales del Concierge prevalecen.</p>`;
 }
 
 function copyHorarioLink() {
