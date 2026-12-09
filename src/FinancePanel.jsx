@@ -647,6 +647,10 @@ function normalizeRow(r) {
     else if (prov.includes("vrbo"))  n.areaCustomerType = "VRBO";
     else if (prov.includes("homeaway")) n.areaCustomerType = "Homeaway";
   }
+  // Cancelled status always overrides type → red in calendar
+  if ((n.servicesStatus||n.status) === "Cancelled") {
+    n.areaCustomerType = "Cancelled";
+  }
   // Final fallback: if conciergeRep is set and no type yet → Concierge
   if (!n.areaCustomerType && (n.conciergeRep || n.salesRep)) {
     n.areaCustomerType = "Concierge";
