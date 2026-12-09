@@ -156,7 +156,19 @@ export default async function handler(req, res) {
         const j = await r.json();
         diag.cfdStatus = r.status;
         diag.customFieldDefinitions = j?.QueryResponse;
+        diag.cfdErrorBody = j; // full error body on 400
       } catch(e) { diag.cfdError = e.message; }
+
+      // 3. Try GET /customfielddefinition/{id} for IDs 1-6
+      diag.cfdById = {};
+      for (const id of ["1","2","3","4","5","6"]) {
+        try {
+          const r = await qbFetch(`${QB_BASE}/${realm_id}/customfielddefinition/${id}?minorversion=65`,
+            { headers: { Authorization:`Bearer ${token}`, Accept:"application/json" } });
+          const j = await r.json();
+          diag.cfdById[id] = { status: r.status, body: j };
+        } catch(e) { diag.cfdById[id] = { error: e.message }; }
+      }
 
       // 3. Last 5 estimates — look for any with CustomField data
       try {
