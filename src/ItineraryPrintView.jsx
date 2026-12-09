@@ -2408,10 +2408,10 @@ function EventBlock({ it, lang, editMode, onRemove, onDuplicate, hasFamilies, pa
             </div>
           );
         }
-        // HORIZONTAL (default): image on the left, 40% wide — natural proportions for single
+        // HORIZONTAL (default): image on the left, 40% wide — fills full block height
         if (allImgs.length === 1) return (
           <div className="ev-img-col">
-            <img src={allImgs[0]} alt={it.title} style={{width:"100%",height:"auto",display:"block"}}
+            <img src={allImgs[0]} alt={it.title} style={{width:"100%",height:"100%",objectFit:"cover",objectPosition:"center top",display:"block"}}
               onError={e => { e.target.parentNode.className = "ev-img-none"; e.target.remove(); }}/>
           </div>
         );
