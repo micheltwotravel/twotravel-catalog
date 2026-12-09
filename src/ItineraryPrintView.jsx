@@ -1034,15 +1034,12 @@ const CSS = `
   /* Image column */
   .ev-img-col{
     width:40%;flex-shrink:0;
-    overflow:hidden;
     background:#f0f0f0;
-    position:relative;
+    align-self:flex-start;
   }
   .ev-img-col img{
-    width:100%;height:100%;
-    object-fit:cover;object-position:center;
+    width:100%;height:auto;
     display:block;
-    min-height:200px;
   }
   .ev-img-none{
     width:40%;flex-shrink:0;min-height:200px;
@@ -2353,17 +2350,17 @@ function EventBlock({ it, lang, editMode, onRemove, onDuplicate, hasFamilies, pa
           if (isVerticalImg) return null; // vertical with no image: no placeholder
           return <div className="ev-img-none"><span className="ev-img-none-icon">✦</span></div>;
         }
-        // VERTICAL: image spans full width on top
+        // VERTICAL: image spans full width on top — natural proportions for single, fixed height for grid
         if (isVerticalImg) {
           const [first, ...rest] = allImgs;
           if (allImgs.length === 1) return (
-            <div style={{width:"100%",height:260,overflow:"hidden",flexShrink:0,background:"#f0f0f0"}}>
-              <img src={first} alt={it.title} style={{width:"100%",height:"100%",objectFit:"cover",objectPosition:"center",display:"block"}}
+            <div style={{width:"100%",flexShrink:0,background:"#f0f0f0"}}>
+              <img src={first} alt={it.title} style={{width:"100%",height:"auto",display:"block"}}
                 onError={e=>e.target.style.display="none"}/>
             </div>
           );
           return (
-            <div style={{width:"100%",height:260,display:"grid",gridTemplateColumns:`2fr ${rest.slice(0,3).map(()=>"1fr").join(" ")}`,gap:2,overflow:"hidden",background:"#f0f0f0",flexShrink:0}}>
+            <div style={{width:"100%",height:280,display:"grid",gridTemplateColumns:`2fr ${rest.slice(0,3).map(()=>"1fr").join(" ")}`,gap:2,overflow:"hidden",background:"#f0f0f0",flexShrink:0}}>
               <img src={first} alt="" style={{width:"100%",height:"100%",objectFit:"cover",objectPosition:"center",display:"block",gridRow:"1"}}
                 onError={e=>e.target.style.display="none"}/>
               <div style={{display:"grid",gridTemplateRows:`repeat(${Math.min(rest.length,3)},1fr)`,gap:2,gridColumn:"2 / -1"}}>
@@ -2375,10 +2372,11 @@ function EventBlock({ it, lang, editMode, onRemove, onDuplicate, hasFamilies, pa
             </div>
           );
         }
-        // HORIZONTAL (default): image on the left, 40% wide
+        // HORIZONTAL (default): image on the left, 40% wide — natural proportions for single
         if (allImgs.length === 1) return (
           <div className="ev-img-col">
-            <img src={allImgs[0]} alt={it.title} onError={e => { e.target.parentNode.className = "ev-img-none"; e.target.remove(); }}/>
+            <img src={allImgs[0]} alt={it.title} style={{width:"100%",height:"auto",display:"block"}}
+              onError={e => { e.target.parentNode.className = "ev-img-none"; e.target.remove(); }}/>
           </div>
         );
         const [first, ...rest] = allImgs;
