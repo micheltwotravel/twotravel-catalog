@@ -888,7 +888,7 @@ const handleSubmit = async (e) => {
 const GAS_URL = import.meta.env.VITE_GAS_URL;
 const JUNIOR_CONCIERGES_BY_CITY = {
   cartagena: ["Yosayro"],
-  default:   [],
+  default:   ["Yosayro"],
 };
 function juniorListForCity(cityCode) {
   const c = (cityCode || "").toLowerCase();
