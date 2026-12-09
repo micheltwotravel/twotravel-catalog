@@ -10848,31 +10848,6 @@ const loadKickoffs = async (forceRefresh = false) => {
               </div>
             )}
 
-            {propertyOptions.length > 0 && (
-              <div style={{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap"}}>
-                {filterProps.size > 0 && (
-                  <button
-                    onClick={() => setFilterProps(new Set())}
-                    className="tt-pill"
-                    style={{color:"#6b7280"}}
-                  >Todas las villas</button>
-                )}
-                {propertyOptions.map((name) => {
-                  const active = filterProps.has(name);
-                  return (
-                    <button
-                      key={name}
-                      onClick={() => togglePropFilter(name)}
-                      className={`tt-pill${active ? " active" : ""}`}
-                      style={active ? { background:"#fef3c7", color:"#92400e", borderColor:"#f59e0b" } : {}}
-                      title={name}
-                    >
-                      🏠 {name.length > 20 ? name.slice(0, 18) + "…" : name}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
           </div>
         </div>
 
