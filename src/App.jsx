@@ -1463,10 +1463,12 @@ function ClientesTable({ kickoffs, loading }) {
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState({});
 
-  // Expand multi-city kickoffs into multiple rows
+  // Expand multi-city kickoffs into multiple rows (skip system/internal entries)
   const rows = React.useMemo(() => {
     const result = [];
     kickoffs.forEach(k => {
+      // Skip system entries (error log, QB tokens, KPI placeholders)
+      if (!k.id || /^(__kpi|qb_tok|__sys|_internal)/i.test(k.id)) return;
       const { city1, city2 } = parseCity(k);
       result.push({ ...k, _rowCity: city1, _rowArrival: k.arrivalDate, _rowDeparture: k.departureDate });
       if (city2 || k.arrivalDate2 || k.accommodationName2) {
@@ -1519,9 +1521,14 @@ function ClientesTable({ kickoffs, loading }) {
     }
     return true;
   }).sort((a, b) => {
-    const da = new Date(a.lastModified || a.createdAt || 0).getTime();
-    const db = new Date(b.lastModified || b.createdAt || 0).getTime();
-    return db - da;
+    // Primary: most recently edited/created first (lastModified > createdAt > created_at)
+    const da = new Date(a.lastModified || a.createdAt || a.created_at || 0).getTime();
+    const db = new Date(b.lastModified || b.createdAt || b.created_at || 0).getTime();
+    if (db !== da) return db - da;
+    // Secondary: earliest arrival date first
+    const aa = a._rowArrival ? new Date(String(a._rowArrival).slice(0,10)+"T12:00:00").getTime() : Infinity;
+    const ab = b._rowArrival ? new Date(String(b._rowArrival).slice(0,10)+"T12:00:00").getTime() : Infinity;
+    return aa - ab;
   });
 
   // Normalize city codes: "ctg"/"cartagena" → "cartagena", "mde"/"medellin" → "medellin", etc.
