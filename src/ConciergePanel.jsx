@@ -7388,13 +7388,37 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
 
               <div className="col-span-2">
                 <label className="text-[11px] text-neutral-500 mb-1 block">📌 Otras recomendaciones (aparece en el itinerario si tiene contenido)</label>
+                <div className="flex gap-1 mb-1">
+                  {[
+                    { label: "• Viñeta", insert: "- " },
+                    { label: "☐ Check", insert: "[ ] " },
+                    { label: "☑ Hecho", insert: "[x] " },
+                  ].map(({ label, insert }) => (
+                    <button key={insert} type="button"
+                      onClick={() => {
+                        const ta = document.getElementById("otros-textarea");
+                        if (!ta) { setOtrosContent(prev => prev + (prev && !prev.endsWith("\n") ? "\n" : "") + insert); return; }
+                        const start = ta.selectionStart, end = ta.selectionEnd;
+                        const before = otrosContent.slice(0, start), after = otrosContent.slice(end);
+                        const lineStart = before.lastIndexOf("\n") + 1;
+                        const newVal = before.slice(0, lineStart) + insert + before.slice(lineStart) + after;
+                        setOtrosContent(newVal);
+                        setTimeout(() => { ta.focus(); ta.setSelectionRange(lineStart + insert.length + (before.length - lineStart), lineStart + insert.length + (before.length - lineStart)); }, 0);
+                      }}
+                      className="px-2 py-0.5 text-[10px] rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-600">
+                      {label}
+                    </button>
+                  ))}
+                </div>
                 <textarea
+                  id="otros-textarea"
                   value={otrosContent}
                   onChange={e => setOtrosContent(e.target.value)}
                   rows={3}
-                  className="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white"
-                  placeholder="Ej: E-bike · Bike tour (rail) · Cacao experience · Comuna 13 · Producción..."
+                  className="w-full border rounded-lg px-3 py-2 text-sm bg-white font-mono"
+                  placeholder={"- E-bike\n- Bike tour (rail)\n[ ] Confirmar reserva cena\n[ ] Pedir transfer"}
                 />
+                <p className="text-[9px] text-neutral-400 mt-0.5">Formato: <code>- texto</code> → viñeta &nbsp;|&nbsp; <code>[ ] texto</code> → checkbox &nbsp;|&nbsp; <code>[x] texto</code> → marcado</p>
               </div>
 
               <div className="col-span-2">

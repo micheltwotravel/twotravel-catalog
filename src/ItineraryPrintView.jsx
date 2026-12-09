@@ -1594,11 +1594,44 @@ function CoverPage({ kickoff, total, lang, editMode, checkinResponses = [] }) {
         {/* Otros / More recommendations */}
         {a.otrosContent && !a.hideOtros && (
           <div style={{ background: "#f8f9fa", border: "1px solid #e5e7eb", borderRadius: 10, padding: "11px 16px", marginBottom: 10 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#374151", marginBottom: 4 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#374151", marginBottom: 6 }}>
               📌 {isEs ? "Otras recomendaciones" : "More recommendations"}
             </div>
-            <div style={{ fontSize: 10.5, color: "#6b7280", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
-              {a.otrosContent}
+            <div style={{ fontSize: 10.5, color: "#6b7280", lineHeight: 1.7 }}>
+              {a.otrosContent.split("\n").map((line, i) => {
+                const isBullet   = /^[-*•]\s+/.test(line);
+                const isUnchecked = /^\[\s*\]\s+/.test(line);
+                const isChecked  = /^\[x\]\s+/i.test(line);
+                if (!line.trim()) return <div key={i} style={{ height: 6 }} />;
+                if (isUnchecked) {
+                  const text = line.replace(/^\[\s*\]\s+/, "");
+                  return (
+                    <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 7, marginBottom: 3 }}>
+                      <span style={{ fontSize: 13, lineHeight: 1.4, flexShrink: 0, color: "#9ca3af" }}>☐</span>
+                      <span>{text}</span>
+                    </div>
+                  );
+                }
+                if (isChecked) {
+                  const text = line.replace(/^\[x\]\s+/i, "");
+                  return (
+                    <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 7, marginBottom: 3 }}>
+                      <span style={{ fontSize: 13, lineHeight: 1.4, flexShrink: 0, color: "#16a34a" }}>☑</span>
+                      <span style={{ textDecoration: "line-through", color: "#9ca3af" }}>{text}</span>
+                    </div>
+                  );
+                }
+                if (isBullet) {
+                  const text = line.replace(/^[-*•]\s+/, "");
+                  return (
+                    <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 7, marginBottom: 3 }}>
+                      <span style={{ flexShrink: 0, color: "#9a7d52", lineHeight: 1.7 }}>•</span>
+                      <span>{text}</span>
+                    </div>
+                  );
+                }
+                return <div key={i} style={{ marginBottom: 3 }}>{line}</div>;
+              })}
             </div>
           </div>
         )}
