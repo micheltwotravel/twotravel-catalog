@@ -2932,6 +2932,11 @@ function ItineraryCanvas({ kickoff, onSave, onCartChange, onLangChange, clientTy
         const guestName = kickoff?.guestName || "";
         const accom = kickoff?.accommodationName || "the accommodation";
         const accomEs = kickoff?.accommodationName || "el alojamiento";
+        // Sheet template for airport pickup — use if available
+        const sheetPickup = allItineraryItemsRef.current.find(i =>
+          /pick.?up.*airport|airport.*pick.?up|recogida.*aero/i.test(i.name_en) ||
+          /pick.?up.*airport|airport.*pick.?up|recogida.*aero/i.test(i.name_es)
+        );
         // Always show all vehicle options — group may arrive on separate flights
         const vehicleOptions = {
           en: `**SUV** (1–3 pax) · $130,000 COP per vehicle\n**Mini Van** (3–6 pax) · $195,000 COP per vehicle\n**Master Van** (6–8 pax) · $255,000 COP per vehicle\n**Sprinter** (9–10 pax) · $370,000 COP per vehicle`,
@@ -2980,14 +2985,18 @@ function ItineraryCanvas({ kickoff, onSave, onCartChange, onLangChange, clientTy
           description_en: "",
           description_es: "",
         });
-        // 3. Pickup message — renamed to "Airport Transfer to the Villa" (#51)
+        // 3. Pickup message — use Sheet template if available (#51)
+        const pickupBaseEn = sheetPickup?.description || sheetPickup?.description_en ||
+          `When you come out, make sure you turn to the **right** where you will find our representative waiting to direct you to the vehicle. Even if you arrive in separate groups, your reservation will always be under the group leader's name: **${guestName || "group leader"}**`;
+        const pickupBaseEs = sheetPickup?.description_es ||
+          `Al salir, gira a la **derecha** donde encontrarás a nuestro representante esperando para dirigirte al vehículo. Aunque lleguen en grupos separados, su reserva siempre estará a nombre de: **${guestName || "líder del grupo"}**`;
         items.push({
           name: "Airport Transfer to the Villa", name_en: "Airport Transfer to the Villa",
           name_es: "Traslado del aeropuerto a la villa",
           category: "transportation",
           timeLabel: arrTime,
-          description_en: `When you come out, make sure you turn to the **right** where you will find our representative waiting to direct you to the vehicle. Even if you arrive in separate groups, your reservation will always be under the group leader's name: **${guestName || "group leader"}**\n\n**Transport options:**\n${vehicleOptions.en}\n\n_All vehicles include A/C and luggage. Services between 19:00–6:00 generate a 10% night fee._`,
-          description_es: `Al salir, gira a la **derecha** donde encontrarás a nuestro representante esperando para dirigirte al vehículo. Aunque lleguen en grupos separados, su reserva siempre estará a nombre de: **${guestName || "líder del grupo"}**\n\n**Opciones de transporte:**\n${vehicleOptions.es}\n\n_Todos los vehículos incluyen A/C y equipaje. Servicios entre 19:00–6:00 generan un recargo nocturno del 10%._`,
+          description_en: `${pickupBaseEn}\n\n**Transport options:**\n${vehicleOptions.en}\n\n_All vehicles include A/C and luggage. Services between 19:00–6:00 generate a 10% night fee._`,
+          description_es: `${pickupBaseEs}\n\n**Opciones de transporte:**\n${vehicleOptions.es}\n\n_Todos los vehículos incluyen A/C y equipaje. Servicios entre 19:00–6:00 generan un recargo nocturno del 10%._`,
           cancellation: "Cancellations made less than 24 hours before the scheduled pickup are non-refundable.",
         });
         return items;

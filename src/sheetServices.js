@@ -514,7 +514,7 @@ export async function deleteErrorLogEntry(entryId) {
 const ITINERARY_ITEMS_CSV_URL =
   "https://docs.google.com/spreadsheets/d/1r_QvYqNLBybjL1iZYuW4mp3D3vde5rqSDBqTnEbDePk/export?format=csv&gid=1985577388";
 
-const ITINERARY_ITEMS_CACHE_KEY = "tt_itinerary_items_v1";
+const ITINERARY_ITEMS_CACHE_KEY = "tt_itinerary_items_v2";
 let _itineraryItemsPromise = null;
 
 export async function fetchItineraryItems() {
