@@ -83,6 +83,16 @@ async function refreshIfNeeded(stored) {
   return updated.access_token;
 }
 
+// QB fetch with retry on 429 ThrottleExceeded (exponential backoff)
+async function qbFetch(url, opts = {}, retries = 3) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const r = await fetch(url, opts);
+    if (r.status !== 429) return r;
+    if (attempt === retries) return r;
+    await new Promise(res => setTimeout(res, 500 * Math.pow(2, attempt)));
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
@@ -150,15 +160,6 @@ export default async function handler(req, res) {
 
       // QB requires ItemRef on every SalesItemLineDetail.
       // Find or create a QB Item for each unique qbCode, then cache the Id.
-      // QB fetch with retry on 429 ThrottleExceeded (exponential backoff)
-      async function qbFetch(url, opts = {}, retries = 3) {
-        for (let attempt = 0; attempt <= retries; attempt++) {
-          const r = await fetch(url, opts);
-          if (r.status !== 429) return r;
-          if (attempt === retries) return r;
-          await new Promise(res => setTimeout(res, 500 * Math.pow(2, attempt)));
-        }
-      }
 
       const itemRefCache = {};
       let incomeAcctIdCache = null;
