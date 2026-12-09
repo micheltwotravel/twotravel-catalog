@@ -3030,11 +3030,15 @@ const DEFAULT_CITY_GUIDE_INTRO = {
 function CityGuidePage({ kickoff, cityGuideHidden, cityGuideIntro, onIntroChange, page, total, lang, editMode, onToggleHidden }) {
   const isEs = lang === "es";
   const hidden = (cityGuideHidden || "").split(",").map(s => s.trim()).filter(Boolean);
-  const cityCode = (kickoff?.city || "CTG").toUpperCase();
+  const _rawCity = (kickoff?.city || "CTG").split(",")[0].trim().toUpperCase();
+  const _CITY_REVERSE = { "CARTAGENA":"CTG","MEDELLIN":"MDE","MEDELLÍN":"MDE","MEXICO CITY":"CDMX","CIUDAD DE MEXICO":"CDMX","CIUDAD DE MÉXICO":"CDMX","TULUM":"TUL","LOS CABOS":"CAB","BOGOTA":"BOG","BOGOTÁ":"BOG" };
+  const _KNOWN_CODES = { CTG:1,MDE:1,CDMX:1,TUL:1,CAB:1,BOG:1 };
+  const cityCode = _KNOWN_CODES[_rawCity] ? _rawCity : (_CITY_REVERSE[_rawCity] || _rawCity);
   const introDefaults = DEFAULT_CITY_GUIDE_INTRO[cityCode] || DEFAULT_CITY_GUIDE_INTRO.CTG;
   const defaultIntro = isEs ? introDefaults.es : introDefaults.en;
   const intro = cityGuideIntro || defaultIntro;
-  const cityName = kickoff.cityName || "Cartagena";
+  const _CITY_DISPLAY = { CTG:"Cartagena", MDE:"Medellín", CDMX:"Mexico City", TUL:"Tulum", CAB:"Los Cabos", BOG:"Bogotá" };
+  const cityName = kickoff.cityName || _CITY_DISPLAY[cityCode] || "Cartagena";
   const sections = CITY_GUIDE_SECTIONS[cityCode] || CITY_GUIDE_SECTIONS.CTG;
 
   return (
