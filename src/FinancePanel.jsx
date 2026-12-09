@@ -997,10 +997,12 @@ function ReservationsCalendar({ rows }) {
                 if (startCol<0||endCol<0) return null;
                 const isCheckInWeek = ci.startsWith(ym) && parseInt(ci.slice(-2)) >= wFirst && parseInt(ci.slice(-2)) <= wLast;
                 const isCheckOutWeek = co.startsWith(ym) && parseInt(co.slice(-2)) >= wFirst && parseInt(co.slice(-2)) <= wLast;
-                return { r, startCol, endCol, isCheckInWeek, isCheckOutWeek };
+                // First time this bar appears (check-in week OR first week of month if started before)
+                const isFirstAppearance = isCheckInWeek || weekDays.some(d => d === ciDay);
+                return { r, startCol, endCol, isCheckInWeek, isCheckOutWeek, isFirstAppearance };
               }).filter(Boolean);
 
-              const BAR_H = 16, BAR_GAP = 2, TOP_OFFSET = 22;
+              const BAR_H = 18, BAR_GAP = 2, TOP_OFFSET = 22;
               const minH = TOP_OFFSET + weekBars.length * (BAR_H + BAR_GAP) + 6;
 
               return (
@@ -1022,11 +1024,12 @@ function ReservationsCalendar({ rows }) {
                   </div>
                   {/* Gantt bars */}
                   <div style={{position:"absolute",top:TOP_OFFSET,left:0,right:0,bottom:0}}>
-                    {weekBars.map(({r,startCol,endCol,isCheckInWeek,isCheckOutWeek},bi)=>{
+                    {weekBars.map(({r,startCol,endCol,isCheckInWeek,isCheckOutWeek,isFirstAppearance},bi)=>{
                       const tc = typeColor(r.areaCustomerType||r.type);
                       const pctLeft  = (startCol/7)*100;
                       const pctWidth = ((endCol-startCol+1)/7)*100;
                       const isCancelled = (r.servicesStatus||r.status)==="Cancelled";
+                      const firstName = (r.name||r.provider||"?").split(" ")[0];
                       return (
                         <div key={bi}
                           onClick={()=>setSelectedRes(r)}
@@ -1040,13 +1043,14 @@ function ReservationsCalendar({ rows }) {
                             background:tc.bg,
                             border:`1px solid ${tc.border}`,
                             borderRadius: isCheckInWeek&&isCheckOutWeek?"4px":isCheckInWeek?"4px 0 0 4px":isCheckOutWeek?"0 4px 4px 0":"0",
-                            fontSize:9,fontWeight:600,color:tc.text,
+                            fontSize:10,fontWeight:700,color:tc.text,
                             padding:"1px 5px",
                             overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
                             cursor:"pointer",
                             opacity:isCancelled?.4:1,
+                            lineHeight:`${BAR_H}px`,
                           }}>
-                          {isCheckInWeek ? (r.name||r.provider||"?") : ""}
+                          {isFirstAppearance ? firstName : ""}
                         </div>
                       );
                     })}
