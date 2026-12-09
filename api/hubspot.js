@@ -438,6 +438,22 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, dealId, concierge });
     }
 
+    if (action === "search_deals") {
+      const { query } = data || {};
+      if (!query) return res.status(400).json({ error: "query required" });
+      const privToken = process.env.HUBSPOT_PRIVATE_APP_TOKEN || token;
+      const r = await hubspotRequest(
+        `/crm/v3/objects/deals/search`,
+        "POST",
+        {
+          query,
+          properties: ["dealname","head_concierge","hubspot_owner_id"],
+          limit: 5,
+        },
+        privToken
+      );
+      return res.status(200).json({ ok: r.ok, deals: r.data?.results || [] });
+    }
 
     return res.status(400).json({ error: `Unknown action: ${action}` });
 
