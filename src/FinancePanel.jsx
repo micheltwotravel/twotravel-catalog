@@ -1044,11 +1044,12 @@ function ReservationsCalendar({ rows }) {
                             border:`1px solid ${tc.border}`,
                             borderRadius: isCheckInWeek&&isCheckOutWeek?"4px":isCheckInWeek?"4px 0 0 4px":isCheckOutWeek?"0 4px 4px 0":"0",
                             fontSize:10,fontWeight:700,color:tc.text,
-                            paddingLeft:5,paddingRight:5,
+                            padding:"0 5px",
                             overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
                             cursor:"pointer",
                             opacity:isCancelled?.4:1,
-                            display:"flex",alignItems:"center",
+                            lineHeight:`${BAR_H}px`,
+                            boxSizing:"border-box",
                           }}>
                           {displayName}
                         </div>
