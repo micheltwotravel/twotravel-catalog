@@ -940,7 +940,7 @@ function ReservationsCalendar({ rows }) {
         </div>
       )}
 
-      {/* ── Mes view — single-date dots per day ── */}
+      {/* ── Mes view — Gantt bars from check-in to check-out ── */}
       {calView==="mes" && (() => {
         const firstDow = new Date(`${ym}-01T12:00:00`).getDay();
         const totalCells = Math.ceil((firstDow + daysInMonth) / 7) * 7;
@@ -948,16 +948,23 @@ function ReservationsCalendar({ rows }) {
           const d = i - firstDow + 1;
           return d >= 1 && d <= daysInMonth ? d : null;
         });
-        const byDay = {};
-        visible.forEach(r=>{
-          const d = parseInt((r.fecha||r.checkIn||"").slice(-2));
-          if(d) (byDay[d]||(byDay[d]=[])).push(r);
-        });
         const weeks = [];
         for (let i=0;i<cells.length;i+=7) weeks.push(cells.slice(i,i+7));
 
+        const isSep = r => /reservations?\s*[\/]\s*sales|two travel\s*:/i.test(r.name||"") && !r.fecha && !r.precioCOP;
+        // All reservations that overlap with this month (not just visible[])
+        const allRows = rows.filter(r => {
+          if (isSep(r)) return false;
+          const ci = r.fecha||r.checkIn||"";
+          const co = r.checkOut||ci;
+          const monthStart = `${ym}-01`;
+          const monthEnd   = `${ym}-${String(daysInMonth).padStart(2,"0")}`;
+          return ci <= monthEnd && (co || ci) >= monthStart;
+        });
+
         return (
           <div style={{background:WHT,border:`1px solid ${BRD}`,borderRadius:12,overflow:"hidden"}}>
+            {/* Day headers */}
             <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",background:BG,borderBottom:`2px solid ${BRD}`}}>
               {["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"].map((d,i)=>(
                 <div key={d} style={{padding:"8px 0",textAlign:"center",fontSize:10,fontWeight:700,
@@ -968,51 +975,85 @@ function ReservationsCalendar({ rows }) {
                 </div>
               ))}
             </div>
-            {weeks.map((weekDays,wi)=>(
-              <div key={wi} style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",borderBottom:wi<weeks.length-1?`1px solid ${BRD}`:"none"}}>
-                {weekDays.map((d,di)=>{
-                  const isToday=d===now.getDate()&&month===now.getMonth()&&year===now.getFullYear();
-                  const evts = d ? (byDay[d]||[]) : [];
-                  return (
-                    <div key={di} style={{
-                      minHeight:80,padding:"5px 6px",
-                      background:!d?"rgba(0,0,0,.02)":isToday?"rgba(192,160,98,.06)":"transparent",
-                      borderRight:di<6?`1px solid ${BRD}`:undefined,
-                      verticalAlign:"top",
-                    }}>
-                      {d && <div style={{fontSize:11,fontWeight:isToday?800:400,color:isToday?GOLD:MUT,marginBottom:4,textAlign:"right"}}>{d}</div>}
-                      {(expandedDay===d ? evts : evts.slice(0,3)).map((ev,ei)=>{
-                        const tc = typeColor(ev.areaCustomerType||ev.type);
-                        return (
-                          <div key={ei}
-                            onClick={() => setSelectedRes(ev)}
-                            title={`${ev.name||""} · ${ev.provider||""} · ${ev.servicesStatus||ev.status||""}`}
-                            style={{fontSize:9,fontWeight:600,padding:"2px 5px",borderRadius:3,marginBottom:2,
-                              background:tc.bg,color:tc.text,border:`1px solid ${tc.border}50`,
-                              overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
-                              opacity:(ev.servicesStatus||ev.status)==="Cancelled"?.45:1,
-                              cursor:"pointer"}}>
-                            {ev.name||ev.provider||"?"}
-                          </div>
-                        );
-                      })}
-                      {evts.length>3 && expandedDay!==d && (
-                        <div onClick={()=>setExpandedDay(d)}
-                          style={{fontSize:9,color:"#2563eb",fontWeight:700,cursor:"pointer",padding:"1px 2px"}}>
-                          +{evts.length-3} más
+            {weeks.map((weekDays,wi)=>{
+              const wFirst = weekDays.find(d=>d!==null);
+              const wLast  = [...weekDays].reverse().find(d=>d!==null);
+              const wStartISO = `${ym}-${String(wFirst).padStart(2,"0")}`;
+              const wEndISO   = `${ym}-${String(wLast).padStart(2,"0")}`;
+
+              // Reservations overlapping this week
+              const weekBars = allRows.map(r=>{
+                const ci = r.fecha||r.checkIn||"";
+                const co = r.checkOut||ci;
+                if (!ci) return null;
+                // Overlap check
+                if (ci > wEndISO || co < wStartISO) return null;
+                // Clamp to month boundaries
+                const ciDay = ci.startsWith(ym) ? parseInt(ci.slice(-2)) : 1;
+                const coDay = co.startsWith(ym) ? parseInt(co.slice(-2)) : daysInMonth;
+                // Find col indices in weekDays
+                const startCol = weekDays.findIndex(d=>d!==null && d>=ciDay);
+                const endCol   = weekDays.reduce((last,d,i)=>d!==null&&d<=coDay?i:last, startCol);
+                if (startCol<0||endCol<0) return null;
+                const isCheckInWeek = ci.startsWith(ym) && parseInt(ci.slice(-2)) >= wFirst && parseInt(ci.slice(-2)) <= wLast;
+                const isCheckOutWeek = co.startsWith(ym) && parseInt(co.slice(-2)) >= wFirst && parseInt(co.slice(-2)) <= wLast;
+                return { r, startCol, endCol, isCheckInWeek, isCheckOutWeek };
+              }).filter(Boolean);
+
+              const BAR_H = 16, BAR_GAP = 2, TOP_OFFSET = 22;
+              const minH = TOP_OFFSET + weekBars.length * (BAR_H + BAR_GAP) + 6;
+
+              return (
+                <div key={wi} style={{position:"relative",minHeight:Math.max(70,minH),borderBottom:wi<weeks.length-1?`1px solid ${BRD}`:"none"}}>
+                  {/* Day cell borders + numbers */}
+                  <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",position:"absolute",inset:0,pointerEvents:"none"}}>
+                    {weekDays.map((d,di)=>{
+                      const isToday=d===now.getDate()&&month===now.getMonth()&&year===now.getFullYear();
+                      return (
+                        <div key={di} style={{
+                          borderRight:di<6?`1px solid ${BRD}`:undefined,
+                          background:!d?"rgba(0,0,0,.02)":isToday?"rgba(192,160,98,.08)":"transparent",
+                          padding:"4px 6px",
+                        }}>
+                          {d && <div style={{fontSize:10,fontWeight:isToday?800:400,color:isToday?GOLD:MUT,textAlign:"right"}}>{d}</div>}
                         </div>
-                      )}
-                      {expandedDay===d && evts.length>3 && (
-                        <div onClick={()=>setExpandedDay(null)}
-                          style={{fontSize:9,color:MUT,fontWeight:600,cursor:"pointer",padding:"1px 2px"}}>
-                          ▲ menos
+                      );
+                    })}
+                  </div>
+                  {/* Gantt bars */}
+                  <div style={{position:"absolute",top:TOP_OFFSET,left:0,right:0,bottom:0}}>
+                    {weekBars.map(({r,startCol,endCol,isCheckInWeek,isCheckOutWeek},bi)=>{
+                      const tc = typeColor(r.areaCustomerType||r.type);
+                      const pctLeft  = (startCol/7)*100;
+                      const pctWidth = ((endCol-startCol+1)/7)*100;
+                      const isCancelled = (r.servicesStatus||r.status)==="Cancelled";
+                      return (
+                        <div key={bi}
+                          onClick={()=>setSelectedRes(r)}
+                          title={`${r.name||""} · ${fmtDate(r.fecha||r.checkIn)} → ${fmtDate(r.checkOut)} · ${r.servicesStatus||r.status||""}`}
+                          style={{
+                            position:"absolute",
+                            top: bi*(BAR_H+BAR_GAP),
+                            left:`calc(${pctLeft}% + 2px)`,
+                            width:`calc(${pctWidth}% - 4px)`,
+                            height:BAR_H,
+                            background:tc.bg,
+                            border:`1px solid ${tc.border}`,
+                            borderRadius: isCheckInWeek&&isCheckOutWeek?"4px":isCheckInWeek?"4px 0 0 4px":isCheckOutWeek?"0 4px 4px 0":"0",
+                            fontSize:9,fontWeight:600,color:tc.text,
+                            padding:"1px 5px",
+                            overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
+                            cursor:"pointer",
+                            opacity:isCancelled?.4:1,
+                          }}>
+                          {isCheckInWeek ? (r.name||r.provider||"?") : ""}
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         );
       })()}
@@ -1764,21 +1805,6 @@ export function FinanceReservaciones({ currentUser }) {
             } finally { btn.disabled=false; btn.textContent="🔍 QB Fields"; }
           }} style={{fontSize:10,padding:"2px 6px",background:"#e0f2fe",border:"1px solid #38bdf8",borderRadius:4,cursor:"pointer",color:"#0c4a6e"}}>
             🔍 QB Fields
-          </button>
-          <button onClick={async(e)=>{
-            if(!window.confirm("Esto activa los 3 campos custom de QB Plus (Source, Our Price, Concierge Rep). ¿Continuar?")) return;
-            const btn=e.currentTarget; btn.disabled=true; btn.textContent="⏳...";
-            try {
-              const r=await fetch("/api/quickbooks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"enable_custom_fields"})});
-              const d=await r.json();
-              const ov=document.createElement("div");
-              ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center";
-              ov.innerHTML=`<div style="background:#fff;border-radius:12px;padding:24px;max-width:600px;width:90%;font-family:monospace;font-size:12px"><strong style="font-size:14px">${d.ok?"✅ Campos habilitados":"❌ Error"}</strong><pre style="margin-top:12px;white-space:pre-wrap">${JSON.stringify(d,null,2).slice(0,800)}</pre><button onclick="this.closest('div[style*=fixed]').remove()" style="margin-top:12px;padding:6px 16px;border-radius:6px;border:none;background:#f1f5f9;cursor:pointer">Cerrar</button></div>`;
-              document.body.appendChild(ov);
-            } catch(err) { alert("Error: "+err); }
-            finally { btn.disabled=false; btn.textContent="⚡ Habilitar Campos"; }
-          }} style={{fontSize:10,padding:"2px 6px",background:"#fef9c3",border:"1px solid #fbbf24",borderRadius:4,cursor:"pointer",color:"#78350f"}}>
-            ⚡ Habilitar Campos
           </button>
         </>}
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar…"
