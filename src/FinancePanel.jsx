@@ -824,11 +824,64 @@ function EditCell({ value, field, onSave, isNum, isDate, options, readOnly }) {
 }
 
 // ── Calendar ─────────────────────────────────────────────────────────────────
+function ResDetailModal({ res, onClose }) {
+  if (!res) return null;
+  const tc = typeColor(res.areaCustomerType || res.type);
+  const fields = [
+    { label:"Cliente",        val: res.name },
+    { label:"Email",          val: res.guestEmail },
+    { label:"Tipo",           val: res.areaCustomerType || res.type },
+    { label:"Check-in",       val: fmtDate(res.fecha || res.checkIn) },
+    { label:"Check-out",      val: fmtDate(res.checkOut) },
+    { label:"Ciudad",         val: res.city },
+    { label:"Propiedad",      val: res.provider || res.property },
+    { label:"Categoría",      val: res.serviceCategory },
+    { label:"Descripción",    val: res.serviceDescription },
+    { label:"Concierge Rep",  val: res.conciergeRep || res.salesRep },
+    { label:"Status",         val: res.servicesStatus || res.status },
+    { label:"Personas",       val: res.pax },
+    { label:"Precio Cliente", val: res.precioCOP ? `$${Number(res.precioCOP).toLocaleString("en-US")} ${res.currency||"COP"}` : res.clientTotalUSD ? `$${res.clientTotalUSD} USD` : null },
+    { label:"Precio Prov.",   val: res.precioProveedor ? `$${Number(res.precioProveedor).toLocaleString("en-US")}` : null },
+    { label:"Deal Source",    val: res.dealSource },
+    { label:"Método de pago", val: res.banco },
+    { label:"Notas pago",     val: res.paymentNotes || res.paymentMethodNotes },
+    { label:"Notas",          val: res.notes || res.reflejo },
+  ].filter(f => f.val != null && f.val !== "" && f.val !== "—");
+
+  return (
+    <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.45)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
+      <div onClick={e=>e.stopPropagation()} style={{background:WHT,borderRadius:14,boxShadow:"0 20px 60px rgba(0,0,0,.25)",width:"100%",maxWidth:460,maxHeight:"85vh",overflow:"auto"}}>
+        {/* Header */}
+        <div style={{padding:"16px 20px 12px",borderBottom:`1px solid ${BRD}`,display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+          <div>
+            <div style={{fontWeight:800,fontSize:16,color:DARK,marginBottom:4}}>{res.name||"Cliente"}</div>
+            <span style={{fontSize:11,fontWeight:700,padding:"2px 10px",borderRadius:20,background:tc.bg,color:tc.text,border:`1px solid ${tc.border}`}}>
+              {res.areaCustomerType||res.type||"—"}
+            </span>
+          </div>
+          <button onClick={onClose} style={{background:"none",border:"none",fontSize:20,cursor:"pointer",color:MUT,lineHeight:1,padding:4}}>×</button>
+        </div>
+        {/* Body */}
+        <div style={{padding:"14px 20px 20px"}}>
+          {fields.map(({label,val})=>(
+            <div key={label} style={{display:"flex",gap:12,marginBottom:8,fontSize:13,alignItems:"flex-start"}}>
+              <span style={{color:MUT,fontSize:11,fontWeight:600,textTransform:"uppercase",letterSpacing:".04em",minWidth:110,flexShrink:0,paddingTop:1}}>{label}</span>
+              <span style={{color:DARK,fontWeight:label==="Cliente"?700:400,flex:1,wordBreak:"break-word"}}>{String(val)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ReservationsCalendar({ rows }) {
   const now = new Date();
   const [year,  setYear]  = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
   const [calView, setCalView] = useState("mes"); // "mes" | "gantt" | "lista"
+  const [selectedRes, setSelectedRes] = useState(null);
+  const [expandedDay, setExpandedDay] = useState(null); // day number with expanded events
 
   const daysInMonth = new Date(year, month+1, 0).getDate();
   const days = Array.from({length:daysInMonth},(_,i)=>i+1);
@@ -928,20 +981,33 @@ function ReservationsCalendar({ rows }) {
                       verticalAlign:"top",
                     }}>
                       {d && <div style={{fontSize:11,fontWeight:isToday?800:400,color:isToday?GOLD:MUT,marginBottom:4,textAlign:"right"}}>{d}</div>}
-                      {evts.slice(0,3).map((ev,ei)=>{
+                      {(expandedDay===d ? evts : evts.slice(0,3)).map((ev,ei)=>{
                         const tc = typeColor(ev.areaCustomerType||ev.type);
                         return (
                           <div key={ei}
+                            onClick={() => setSelectedRes(ev)}
                             title={`${ev.name||""} · ${ev.provider||""} · ${ev.servicesStatus||ev.status||""}`}
                             style={{fontSize:9,fontWeight:600,padding:"2px 5px",borderRadius:3,marginBottom:2,
                               background:tc.bg,color:tc.text,border:`1px solid ${tc.border}50`,
                               overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
-                              opacity:(ev.servicesStatus||ev.status)==="Cancelled"?.45:1}}>
+                              opacity:(ev.servicesStatus||ev.status)==="Cancelled"?.45:1,
+                              cursor:"pointer"}}>
                             {ev.name||ev.provider||"?"}
                           </div>
                         );
                       })}
-                      {evts.length>3 && <div style={{fontSize:9,color:MUT,fontWeight:600}}>+{evts.length-3} más</div>}
+                      {evts.length>3 && expandedDay!==d && (
+                        <div onClick={()=>setExpandedDay(d)}
+                          style={{fontSize:9,color:"#2563eb",fontWeight:700,cursor:"pointer",padding:"1px 2px"}}>
+                          +{evts.length-3} más
+                        </div>
+                      )}
+                      {expandedDay===d && evts.length>3 && (
+                        <div onClick={()=>setExpandedDay(null)}
+                          style={{fontSize:9,color:MUT,fontWeight:600,cursor:"pointer",padding:"1px 2px"}}>
+                          ▲ menos
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -968,8 +1034,8 @@ function ReservationsCalendar({ rows }) {
                 const tc = typeColor(r.areaCustomerType||r.type);
                 const st = r.servicesStatus||r.status||"";
                 return (
-                  <tr key={i} style={{borderBottom:`1px solid rgba(26,24,20,.05)`,
-                    background:i%2===0?"transparent":"rgba(247,244,239,.4)"}}>
+                  <tr key={i} onClick={()=>setSelectedRes(r)} style={{borderBottom:`1px solid rgba(26,24,20,.05)`,
+                    background:i%2===0?"transparent":"rgba(247,244,239,.4)",cursor:"pointer"}}>
                     <td style={{padding:"0 0 0 4px",width:4}}>
                       <div style={{width:4,height:"100%",minHeight:38,background:tc.border,borderRadius:2}}/>
                     </td>
@@ -1017,6 +1083,9 @@ function ReservationsCalendar({ rows }) {
           </table>
         </div>
       )}
+
+      {/* Reservation detail modal */}
+      <ResDetailModal res={selectedRes} onClose={()=>setSelectedRes(null)} />
     </div>
   );
 }
