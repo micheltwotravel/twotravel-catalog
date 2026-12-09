@@ -10457,6 +10457,8 @@ const loadKickoffs = async (forceRefresh = false) => {
     return (kickoffs || [])
       .filter((k) => {
         if (String(k.id || "").toLowerCase().startsWith("financ")) return false;
+        if (/^(__kpi|qb_tok|__sys|_internal)/i.test(k.id || "")) return false;
+        if (!k.guestName?.trim() && !k.tripName?.trim()) return false;
         if (k.deletedAt) return false;
         if (statusFilter !== "all" && k.status !== statusFilter) return false;
         if (conciergeFilter !== "all" && !String(k.assignedConcierge || "").split(",").map(s => s.trim()).includes(conciergeFilter)) return false;
