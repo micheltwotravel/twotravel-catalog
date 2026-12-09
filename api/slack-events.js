@@ -62,6 +62,7 @@ const FIELD_MAP = {
   conciergeRep:["concierge","head concierge","assigned to","asignado","rep","sales rep","sales representative","salesrep"],
   currency:    ["currency","moneda"],
   guestEmail:  ["email","correo"],
+  areaCustomerType:["type","booking type","area","customer type","area customer type","tipo","categoria","category","service type"],
   dealSource:  ["source","fuente","deal source","source___deal"],
 };
 
@@ -176,6 +177,7 @@ function parseMessage(text) {
     serviceDescription:fields.serviceDescription || "",
     provider:          fields.provider || "",
     conciergeRep:      fields.conciergeRep || "",
+    areaCustomerType:  fields.areaCustomerType || "",
     currency:          fields.currency || "USD",
     guestEmail:        fields.guestEmail || "",
     dealSource:        fields.dealSource || "",

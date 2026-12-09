@@ -629,6 +629,24 @@ function normalizeRow(r) {
   if (!n.checkOut      && n.checkOutDate)   n.checkOut        = n.checkOutDate;
   if (!n.conciergeRep  && n.salesRep)       n.conciergeRep    = n.salesRep;
   if (!n.areaCustomerType && n.type)        n.areaCustomerType= n.type;
+  // Infer type from dealSource when not set explicitly (common for Slack-sync rows)
+  if (!n.areaCustomerType && n.dealSource) {
+    const src = (n.dealSource||"").toLowerCase().trim();
+    if (src.includes("airbnb"))      n.areaCustomerType = "Airbnb";
+    else if (src.includes("vrbo"))   n.areaCustomerType = "VRBO";
+    else if (src.includes("homeaway")) n.areaCustomerType = "Homeaway";
+    else if (src.includes("website")) n.areaCustomerType = "Website Bookings";
+    else if (src.includes("wedding")) n.areaCustomerType = "Weddings";
+    else if (src.includes("boat"))   n.areaCustomerType = "Boats";
+    else if (src.includes("concierge")) n.areaCustomerType = "Concierge";
+  }
+  // Also try to infer from provider name
+  if (!n.areaCustomerType && n.provider) {
+    const prov = (n.provider||"").toLowerCase().trim();
+    if (prov.includes("airbnb"))     n.areaCustomerType = "Airbnb";
+    else if (prov.includes("vrbo"))  n.areaCustomerType = "VRBO";
+    else if (prov.includes("homeaway")) n.areaCustomerType = "Homeaway";
+  }
   if (!n.provider      && n.property)       n.provider        = n.property;
   if (!n.precioCOP     && n.rate)           n.precioCOP       = n.rate;
   if (!n.precioProveedor && n.ourPrice)     n.precioProveedor = n.ourPrice;
