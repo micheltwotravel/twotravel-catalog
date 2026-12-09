@@ -336,10 +336,14 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
       ...(kickoff.accommodationAddr2 ? [{ label: `${t("field_address",lang)} — ${city2Name}`,
         val: cl(kickoff.accommodationAddr2 || ""), url: cl(kickoff.accommodationUrl2 || "") || null }] : []),
     ] : []),
-    // City 3 dates (only for 3-city trips)
+    // City 3 dates & accommodation (only for 3-city trips)
     ...(is3Cities && kickoff.arrivalDate3 ? [
       { label: t("field_arrival",lang)   + ` — ${city3Name}`, val: fmtDate(kickoff.arrivalDate3) },
-      { label: t("field_departure",lang) + ` — ${city3Name}`, val: fmtDate(kickoff.departureDate3 || kickoff.departureDate) },
+      { label: t("field_departure",lang) + ` — ${city3Name}`, val: fmtDate(kickoff.departureDate3 || kickoff.departureDate2) },
+      { label: `${t("field_accommodation",lang)} — ${city3Name}`,
+        val: cl(kickoff.accommodationName3 || ""), sub: cl(kickoff.barrio3 || "") },
+      ...(kickoff.accommodationAddr3 ? [{ label: `${t("field_address",lang)} — ${city3Name}`,
+        val: cl(kickoff.accommodationAddr3 || ""), url: cl(kickoff.accommodationUrl3 || "") || null }] : []),
     ] : []),
     // Concierge
     { label: "Concierge",                       val: cl(kickoff.assignedConciergeName || kickoff.assignedConcierge || ""), sub: cl(kickoff.conciergeTitle || "") },
@@ -6287,6 +6291,12 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
   const [accommodationUrl2,  setAccommodationUrl2]  = useState(kickoff?.accommodationUrl2  || "");
   const [barrio2,            setBarrio2]            = useState(kickoff?.barrio2            || "");
   const [accommodationPhoto2,setAccommodationPhoto2]= useState(kickoff?.accommodationPhoto2|| "");
+  // City 3 accommodation
+  const [accommodationName3, setAccommodationName3] = useState(kickoff?.accommodationName3 || "");
+  const [accommodationAddr3, setAccommodationAddr3] = useState(kickoff?.accommodationAddr3 || "");
+  const [accommodationUrl3,  setAccommodationUrl3]  = useState(kickoff?.accommodationUrl3  || "");
+  const [barrio3,            setBarrio3]            = useState(kickoff?.barrio3            || "");
+  const [accommodationPhoto3,setAccommodationPhoto3]= useState(kickoff?.accommodationPhoto3|| "");
   // City 2 stay dates
   const [arrivalDate2,   setArrivalDate2]   = useState(kickoff?.arrivalDate2   || "");
   const [departureDate2, setDepartureDate2] = useState(kickoff?.departureDate2 || "");
@@ -6502,6 +6512,12 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
     arrivalDate3:      arrivalDate3.trim(),
     departureDate3:    departureDate3.trim(),
     tripDates3:        tripDates3.trim(),
+    // City 3 accommodation
+    accommodationName3:  accommodationName3.trim(),
+    accommodationAddr3:  accommodationAddr3.trim(),
+    accommodationUrl3:   accommodationUrl3.trim(),
+    barrio3:             barrio3.trim(),
+    accommodationPhoto3: accommodationPhoto3.trim(),
     accommodationName2:  accommodationName2.trim(),
     accommodationAddr2:  accommodationAddr2.trim(),
     accommodationUrl2:   accommodationUrl2.trim(),
@@ -6602,6 +6618,11 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
   updates.accommodationName2     = accommodationName2.trim();
   updates.accommodationAddr2     = accommodationAddr2.trim();
   updates.accommodationUrl2      = accommodationUrl2.trim();
+  updates.accommodationName3     = accommodationName3.trim();
+  updates.accommodationAddr3     = accommodationAddr3.trim();
+  updates.accommodationUrl3      = accommodationUrl3.trim();
+  updates.barrio3                = barrio3.trim();
+  updates.accommodationPhoto3    = accommodationPhoto3.trim();
   updates.accommodationNameB     = accommodationNameB.trim();
   updates.accommodationAddrB     = accommodationAddrB.trim();
   updates.accommodationUrlB      = accommodationUrlB.trim();
@@ -7007,6 +7028,69 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
                   </div>
                 </div>
               )}
+              {/* City 3 accommodation — only shown when 3 cities */}
+              {city.split(",").length >= 3 && (<>
+                <div className="col-span-2 border-t border-blue-100 pt-2">
+                  <p className="text-[11px] font-semibold text-blue-700 mb-2">🏠 Alojamiento {cityFullName(city.split(",")[2]?.trim())}</p>
+                </div>
+                <div className="col-span-2">
+                  <label className="text-[11px] text-neutral-500">Nombre del alojamiento 3</label>
+                  <input value={accommodationName3}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setAccommodationName3(val);
+                      const match = (propertyList || []).find(p => p.Name === val);
+                      if (match) {
+                        const addr  = match.Address || match.address || match.Addr || match.addr || match.Location || "";
+                        const url   = match.MapsUrl || match.mapsUrl || match.maps_url || match.GoogleMaps || match.Maps || match.maps || "";
+                        const nbhd  = match.barrio || match.Barrio || match.neighborhood || match.Neighborhood || "";
+                        if (addr)  setAccommodationAddr3(addr);
+                        if (url)   setAccommodationUrl3(url);
+                        if (nbhd)  setBarrio3(nbhd);
+                        const photo = match.photoUrl || match.PhotoUrl || match.photo || match.Photo || match.coverPhoto || match.CoverPhoto || match["Photo URL"] || match.photo_url || match.image || match.Image || match.imageUrl || match.ImageUrl || match["Cover Photo"] || match["Image URL"] || "";
+                        if (photo) setAccommodationPhoto3(photo);
+                      }
+                    }}
+                    list="prop-list-3"
+                    className="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white"
+                    placeholder="Casa México" />
+                  <datalist id="prop-list-3">
+                    {(propertyList || []).filter(p => {
+                      const c3 = city.split(",")[2]?.trim()?.toUpperCase();
+                      if (!c3) return true;
+                      const pCity = String(p.City || p.city || "").trim().toUpperCase();
+                      const code3 = { CARTAGENA:"CTG", MEDELLÍN:"MDE", MEDELLIN:"MDE", "CIUDAD DE MÉXICO":"CDMX", TULUM:"TUL", BOGOTÁ:"BOG" }[c3] || c3;
+                      const pCode = { CARTAGENA:"CTG", MEDELLÍN:"MDE", MEDELLIN:"MDE", "CIUDAD DE MÉXICO":"CDMX", TULUM:"TUL", BOGOTÁ:"BOG" }[pCity] || pCity;
+                      return pCode === code3 || pCity.includes(c3) || c3.includes(pCity);
+                    }).map(p => <option key={p.id} value={p.Name}>{p.Name} — {p.City}</option>)}
+                  </datalist>
+                </div>
+                <div className="col-span-2">
+                  <label className="text-[11px] text-neutral-500">Barrio / Zona 3</label>
+                  <input value={barrio3} onChange={(e) => setBarrio3(e.target.value)}
+                    className="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white"
+                    placeholder="Roma Norte, Condesa..." />
+                </div>
+                <div className="col-span-2">
+                  <label className="text-[11px] text-neutral-500">Dirección alojamiento 3</label>
+                  <input value={accommodationAddr3} onChange={(e) => setAccommodationAddr3(e.target.value)}
+                    className="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white"
+                    placeholder="Colonia Roma Norte, CDMX" />
+                </div>
+                <div className="col-span-2">
+                  <label className="text-[11px] text-neutral-500">Google Maps alojamiento 3</label>
+                  <input value={accommodationUrl3} onChange={(e) => setAccommodationUrl3(e.target.value)}
+                    className="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white"
+                    placeholder="https://maps.app.goo.gl/..." />
+                </div>
+                <div className="col-span-2">
+                  <label className="text-[11px] text-neutral-500">Foto alojamiento 3 (URL)</label>
+                  <input value={accommodationPhoto3} onChange={(e) => setAccommodationPhoto3(e.target.value)}
+                    className="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white"
+                    placeholder="https://..." />
+                  {accommodationPhoto3 && <img src={driveImgUrl(accommodationPhoto3)} alt="preview" className="mt-1 w-full rounded-lg object-cover" style={{maxHeight:80}} onError={e=>e.target.style.display='none'} />}
+                </div>
+              </>)}
               <div>
                 <label className="text-[11px] text-neutral-500">Ciudad / Destino</label>
                 <div className="mt-1 flex flex-wrap gap-1">
