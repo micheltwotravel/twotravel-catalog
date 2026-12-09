@@ -1692,7 +1692,7 @@ function ClientesTable({ kickoffs, loading }) {
                     </td>
                     {/* 6. Jr Concierge */}
                     {(() => {
-                      const jrOpts = ["", ...(juniorListForCity(r._rowCity).length ? juniorListForCity(r._rowCity) : ["Juan David","Yosayro"])];
+                      const jrOpts = ["", ...juniorListForCity(r._rowCity)];
                       return (
                         <td style={tdStyle}>
                           <div style={{ display:"flex", flexDirection:"column", gap:3 }}>
@@ -3547,7 +3547,6 @@ const TEAM_AREAS = [
     { name:"Giulia Lorini Serrato", email:"giulia@two.travel" },
     { name:"Natalia Peniche",       email:"natalia@two.travel" },
     { name:"Patricia Capistran",   email:"patricia@two.travel" },
-    { name:"Juan David",            email:"juandavid@two.travel" },
     { name:"Yoyaro",                email:"yoyaro@two.travel" },
   ]},
   { key:"bodas",     label:"Bodas",      color:"#DB2777", members:[
