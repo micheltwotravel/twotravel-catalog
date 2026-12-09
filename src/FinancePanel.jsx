@@ -1320,7 +1320,12 @@ export function FinanceReservaciones({ currentUser }) {
         body: JSON.stringify({ action:"create_estimate", customerName:r.name||"Cliente",
           customerEmail:r.guestEmail||"", items, currency:r.currency||"USD",
           conciergeRep: r.conciergeRep||r.salesRep||"",
-          ourPrice: r.precioProveedor||"",
+          salesRep:     r.salesRep||r.conciergeRep||"",
+          ourPrice:     r.precioProveedor||"",
+          source:       r.dealSource||"",
+          checkIn:      r.fecha||"",
+          checkOut:     r.checkOut||"",
+          vendorName:   r.provider||"",
           memo:`Check-in: ${r.fecha||"—"} · Rep: ${r.conciergeRep||r.salesRep||"—"}` }),
       });
       const d = await res.json();
@@ -1611,7 +1616,18 @@ export function FinanceReservaciones({ currentUser }) {
         </button>
         {syncMsg && <span style={{fontSize:12,color:"#059669",fontWeight:600}}>{syncMsg}</span>}
         {qbStatus===false && <span style={{fontSize:11,color:"#f59e0b"}}>⚠ QB no conectado — <a href="/api/qb-oauth" target="_blank" style={{color:"#d97706"}}>Conectar</a></span>}
-        {qbStatus===true  && <span style={{fontSize:11,color:"#059669"}}>✓ QB Online</span>}
+        {qbStatus===true  && <>
+          <span style={{fontSize:11,color:"#059669"}}>✓ QB Online</span>
+          <button onClick={async()=>{
+            const r=await fetch("/api/quickbooks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"get_custom_fields"})});
+            const d=await r.json();
+            const cfs=(d?.preferences?.Preferences?.SalesFormsPrefs?.CustomField||[]);
+            console.log("QB CustomFields:",JSON.stringify(cfs,null,2));
+            alert("QB Custom Fields:\n"+cfs.map(cf=>`[${cf.DefinitionId||cf.Id}] ${cf.Name} (${cf.Type})`).join("\n")||"(ninguno — ver consola)");
+          }} style={{fontSize:10,padding:"2px 6px",background:"#e0f2fe",border:"1px solid #38bdf8",borderRadius:4,cursor:"pointer",color:"#0c4a6e"}}>
+            🔍 QB Fields
+          </button>
+        </>}
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar…"
           style={{...INP,width:150,padding:"7px 12px",fontSize:12}} />
         <div style={{display:"flex",background:BG,border:`1px solid ${BRD}`,borderRadius:8,overflow:"hidden"}}>
