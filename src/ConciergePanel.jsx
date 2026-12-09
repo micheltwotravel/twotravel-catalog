@@ -11113,7 +11113,16 @@ const loadKickoffs = async (forceRefresh = false) => {
                     </td>
 
                     <td style={{fontWeight:500,color:"var(--text-1)"}}>
-                      {k.guestName || "Sin nombre"}
+                      <div style={{display:"flex",alignItems:"center",gap:6}}>
+                        {k.guestName || "Sin nombre"}
+                        {(() => {
+                          const created = k.created_at || k.createdAt || "";
+                          if (!created) return null;
+                          const hrs = (Date.now() - new Date(created).getTime()) / 3600000;
+                          if (hrs > 48) return null;
+                          return <span style={{fontSize:9,fontWeight:700,background:"#dcfce7",color:"#15803d",border:"1px solid #86efac",borderRadius:4,padding:"1px 5px",letterSpacing:".04em",flexShrink:0}}>NUEVO</span>;
+                        })()}
+                      </div>
                       <div style={{display:"flex",gap:4,marginTop:2,flexWrap:"wrap"}}>
                         {(() => {
                           let ciResps = [];
