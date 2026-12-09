@@ -59,7 +59,7 @@ const FIELD_MAP = {
   precioProveedor: ["our price","provider price","precio proveedor","our cost","cost"],
   serviceDescription: ["property","item","item___airbnb_vrbo","propiedad","casa","villa","service","servicio"],
   provider:    ["provider","proveedores","source","proveedor"],
-  conciergeRep:["concierge","head concierge","assigned to","asignado","rep"],
+  conciergeRep:["concierge","head concierge","assigned to","asignado","rep","sales rep","sales representative","salesrep"],
   currency:    ["currency","moneda"],
   guestEmail:  ["email","correo"],
   dealSource:  ["source","fuente","deal source","source___deal"],

@@ -558,7 +558,7 @@ function monthLabel(ym) {
 }
 
 // Fixed option lists for Planner inline editing
-const AREA_TYPE_OPTS    = ["Concierge","Check in only",""];
+const AREA_TYPE_OPTS    = ["Concierge","Airbnb","VRBO","Homeaway","Boats","Boat/Concierge","Check in only","House/Concierge","Website Bookings","Weddings","House/Weddings","Airbnb/Concierge","Cancelled",""];
 const SERVICE_CAT_OPTS  = ["Tours","Activity","Massage","Restaurant","Beach Club","Cake","Decoracion","Cook Service","Transfer","Other"];
 const BANCO_OPTS        = ["Zelle","Credit Card / Quickbooks (Lyna)","Cash","Transfer","Nequi","Bancolombia","Other"];
 const CURRENCY_OPTS     = ["COP","USD","MXN"];
@@ -570,21 +570,38 @@ function isoToPayana(iso) {
   return d && m && y ? `${d}/${m}/${y}` : iso;
 }
 
-// Deterministic color per Customer Type string
+// Fixed color per Customer Type — consistent across calendar, legend, and table
+const TYPE_COLOR_MAP = {
+  "concierge":          { bg:"#d1fae5", border:"#34d399", text:"#065f46" }, // green
+  "airbnb":             { bg:"#fff7ed", border:"#fb923c", text:"#9a3412" }, // orange
+  "vrbo":               { bg:"#dbeafe", border:"#60a5fa", text:"#1e40af" }, // blue
+  "homeaway":           { bg:"#f1f5f9", border:"#94a3b8", text:"#334155" }, // slate
+  "boats":              { bg:"#e0f2fe", border:"#38bdf8", text:"#0c4a6e" }, // sky blue
+  "boat/concierge":     { bg:"#ccfbf1", border:"#2dd4bf", text:"#115e59" }, // teal
+  "check in only":      { bg:"#1e293b", border:"#475569", text:"#f8fafc" }, // dark
+  "house/concierge":    { bg:"#ede9fe", border:"#a78bfa", text:"#5b21b6" }, // purple
+  "website bookings":   { bg:"#f3e8ff", border:"#c084fc", text:"#6b21a8" }, // violet
+  "weddings":           { bg:"#fef3c7", border:"#fbbf24", text:"#92400e" }, // amber
+  "house/weddings":     { bg:"#fce7f3", border:"#f472b6", text:"#9d174d" }, // pink
+  "airbnb/concierge":   { bg:"#fed7aa", border:"#f97316", text:"#7c2d12" }, // deep orange
+  "cancelled":          { bg:"#fee2e2", border:"#f87171", text:"#991b1b" }, // red
+};
 const TYPE_PALETTE = [
-  { bg:"#dbeafe", border:"#60a5fa", text:"#1e40af" }, // blue
-  { bg:"#d1fae5", border:"#34d399", text:"#065f46" }, // green
-  { bg:"#fef3c7", border:"#fbbf24", text:"#92400e" }, // amber
-  { bg:"#ede9fe", border:"#a78bfa", text:"#5b21b6" }, // purple
-  { bg:"#fee2e2", border:"#f87171", text:"#991b1b" }, // red
-  { bg:"#e0f2fe", border:"#38bdf8", text:"#0c4a6e" }, // sky
-  { bg:"#fce7f3", border:"#f472b6", text:"#9d174d" }, // pink
-  { bg:"#fff7ed", border:"#fb923c", text:"#7c2d12" }, // orange
-  { bg:"#f0fdf4", border:"#86efac", text:"#14532d" }, // lime
-  { bg:"#f1f5f9", border:"#94a3b8", text:"#334155" }, // slate
+  { bg:"#dbeafe", border:"#60a5fa", text:"#1e40af" },
+  { bg:"#d1fae5", border:"#34d399", text:"#065f46" },
+  { bg:"#fef3c7", border:"#fbbf24", text:"#92400e" },
+  { bg:"#ede9fe", border:"#a78bfa", text:"#5b21b6" },
+  { bg:"#fee2e2", border:"#f87171", text:"#991b1b" },
+  { bg:"#e0f2fe", border:"#38bdf8", text:"#0c4a6e" },
+  { bg:"#fce7f3", border:"#f472b6", text:"#9d174d" },
+  { bg:"#fff7ed", border:"#fb923c", text:"#7c2d12" },
+  { bg:"#f0fdf4", border:"#86efac", text:"#14532d" },
+  { bg:"#f1f5f9", border:"#94a3b8", text:"#334155" },
 ];
 function typeColor(type) {
   if (!type) return { bg:"#f3f4f6", border:"#d1d5db", text:"#6b7280" };
+  const fixed = TYPE_COLOR_MAP[type.toLowerCase().trim()];
+  if (fixed) return fixed;
   let h = 0;
   for (let i = 0; i < type.length; i++) h = (h * 31 + type.charCodeAt(i)) & 0xffff;
   return TYPE_PALETTE[h % TYPE_PALETTE.length];
@@ -1420,6 +1437,37 @@ export function FinanceReservaciones({ currentUser }) {
 
   const filteredRows = sorted.map(i => rows[i]);
 
+  // Calendar gets all rows matching current filters EXCEPT the month filter,
+  // so navigating to any month shows its reservations regardless of monthF.
+  const calendarRows = rows.filter(r => {
+    if (isSeparator(r)) return false;
+    if (slackOnly && !(r._source||"").startsWith("slack")) return false;
+    const st = r.servicesStatus||r.status||"";
+    if (statusF==="hs_pending") { if (!r.needsReview) return false; }
+    else if (statusF!=="all" && st!==statusF) return false;
+    const tp = r.areaCustomerType||r.type||"";
+    if (typeF!=="all" && tp!==typeF) return false;
+    const rep = r.conciergeRep||r.salesRep||"";
+    if (repF!=="all" && rep!==repF) return false;
+    const prov = r.provider||r.property||"";
+    if (providerF!=="all" && prov!==providerF) return false;
+    const src = r.dealSource||"";
+    if (sourceF!=="all" && src!==sourceF) return false;
+    const fecha = r.fecha||r.checkIn||"";
+    if (dateFrom && fecha && fecha < dateFrom) return false;
+    if (dateTo   && fecha && fecha > dateTo)   return false;
+    if (search) {
+      const q=search.toLowerCase();
+      if (!(r.name||"").toLowerCase().includes(q) &&
+          !(rep).toLowerCase().includes(q) &&
+          !(tp).toLowerCase().includes(q) &&
+          !(r.provider||r.property||"").toLowerCase().includes(q) &&
+          !(r.serviceCategory||"").toLowerCase().includes(q) &&
+          !(r.city||"").toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+
   return (
     <Shell title="Planner" subtitle={`${sorted.length} de ${rows.length} registros`}>
       {err&&<Err msg={err} onRetry={load} />}
@@ -1578,7 +1626,7 @@ export function FinanceReservaciones({ currentUser }) {
         <span style={{marginLeft:"auto",fontSize:11,color:MUT,fontWeight:600}}>{sorted.length} resultados</span>
       </div>
 
-      {view==="calendario" && <ReservationsCalendar rows={filteredRows}/>}
+      {view==="calendario" && <ReservationsCalendar rows={calendarRows}/>}
       {view==="dashboard"  && <ReservationsDashboard rows={filteredRows}/>}
 
       {view==="tabla" && (
