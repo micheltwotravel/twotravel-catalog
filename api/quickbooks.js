@@ -114,6 +114,34 @@ export default async function handler(req, res) {
       return res.json({ connected: true, realm_id, connected_at: stored.connected_at });
     }
 
+    // Enable QB Plus standard custom fields 1,2,3 via Preferences update
+    if (action === "enable_custom_fields") {
+      const prefBody = {
+        sparse: true,
+        SalesFormsPrefs: {
+          CustomField: [
+            { CustomField: [
+              { Name: "SalesFormsPrefs.UseSalesCustom1", Type: "BooleanType", BooleanValue: true },
+              { Name: "SalesFormsPrefs.UseSalesCustom2", Type: "BooleanType", BooleanValue: true },
+              { Name: "SalesFormsPrefs.UseSalesCustom3", Type: "BooleanType", BooleanValue: true },
+            ]},
+            { CustomField: [
+              { Name: "SalesFormsPrefs.SalesCustomName1", Type: "StringType", StringValue: "Source" },
+              { Name: "SalesFormsPrefs.SalesCustomName2", Type: "StringType", StringValue: "Our Price" },
+              { Name: "SalesFormsPrefs.SalesCustomName3", Type: "StringType", StringValue: "Concierge Rep" },
+            ]},
+          ]
+        }
+      };
+      const r = await qbFetch(`${QB_BASE}/${realm_id}/preferences?minorversion=65`, {
+        method: "POST",
+        headers: { Authorization:`Bearer ${token}`, Accept:"application/json", "Content-Type":"application/json" },
+        body: JSON.stringify(prefBody),
+      });
+      const j = await r.json();
+      return res.json({ ok: r.ok, status: r.status, body: j });
+    }
+
     // Temp diagnostic: get a specific estimate by DocNumber to see CustomField structure
     if (action === "get_estimate_raw") {
       const { docNumber } = body;
@@ -272,23 +300,13 @@ export default async function handler(req, res) {
         if (!customerId) throw new Error(`Could not create customer: ${JSON.stringify(custJson)}`);
       }
 
-      // Get discovered custom field name→DefinitionId map (cached in Supabase)
-      const fieldMap = await getQbFieldMap(qbFetch, realm_id, token);
-      const cfValueMap = {
-        "source":        source,
-        "sales repre":   salesRep || conciergeRep,
-        "sales rep":     salesRep || conciergeRep,
-        "concierge rep": conciergeRep || salesRep,
-        "concierge":     conciergeRep || salesRep,
-        "check out":     checkOut,
-        "check in":      checkIn,
-        "our price":     ourPrice,
-        "vendor name":   vendorName,
-        "currency":      currency !== "USD" ? currency : "",
-      };
-      const customFields = Object.entries(cfValueMap)
-        .filter(([name, val]) => val && fieldMap[name])
-        .map(([name, val]) => ({ DefinitionId: fieldMap[name], Name: name, Type: "StringType", StringValue: String(val) }));
+      // QB Plus standard custom fields: DefinitionId "1"=Source, "2"=Our Price, "3"=Concierge Rep
+      // (Enable via /api/quickbooks action:"enable_custom_fields" once per account)
+      const customFields = [
+        source       && { DefinitionId: "1", Name: "Source",        Type: "StringType", StringValue: String(source) },
+        ourPrice     && { DefinitionId: "2", Name: "Our Price",     Type: "StringType", StringValue: String(ourPrice) },
+        (conciergeRep||salesRep) && { DefinitionId: "3", Name: "Concierge Rep", Type: "StringType", StringValue: String(conciergeRep||salesRep) },
+      ].filter(Boolean);
 
       const estBody = {
         Line,
