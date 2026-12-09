@@ -36,7 +36,7 @@ const FIELD_MAP = {
   currency:    ["currency","moneda"],
   guestEmail:  ["email","correo","guest email","email cliente"],
   areaCustomerType:["type","booking type","area","customer type","area customer type","tipo","categoria","category","service type","booking channel"],
-  dealSource:  ["source","deal source","source___deal","fuente","canal","channel"],
+  dealSource:  ["source","deal source","source___deal","fuente","canal","channel","payment method notes","payment method","forma de pago"],
   resCode:     ["reservation code","res code","reservation #","booking #","código","codigo","confirmation #","confirmation number","ref #"],
   notes:       ["notes","notas","special requests","special notes","comentarios","comments"],
 };
@@ -141,6 +141,12 @@ function parseMessage(text) {
     for (const [field, aliases] of Object.entries(FIELD_MAP)) {
       if (aliases.includes(rawKey) && !fields[field]) { fields[field] = val; break; }
     }
+  }
+
+  // Capture sales rep from HubSpot Breeze header line: "New Reservation of Raymond Kanevsky"
+  if (!fields.salesRep) {
+    const repMatch = text.match(/(?:new reservation|new deal|reservation|deal)\s+of\s+([A-Z][a-zA-ZÀ-ÿ]+(?: [A-Z][a-zA-ZÀ-ÿ]+)+)/i);
+    if (repMatch) fields.salesRep = repMatch[1].trim();
   }
 
   if (!fields.name && fields.dealName) {

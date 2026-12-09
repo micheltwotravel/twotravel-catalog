@@ -621,6 +621,22 @@ function toISODate(v) {
   return s;
 }
 
+// ── Product catalog: boat and house names from xlsx (lowercase for matching) ──
+const BOAT_NAMES = new Set(["angel iv","arrecife","b3","bajale dos","boat animal ii","boat bendita v","boat black bunny","boat black rhino","boat boa vida","boat cahua","boat cauha 43","boat charlie","boat don bruno","boat la chi chi ii","boat no se manana","boat rental","boat sea wolf","boat starland","boat sugar mommy","boat taimados","boat tulum","bote didierucho","bote mar e mar","colusa i","colusa ll","crimson","eloy","emerald","esmerald","f40","fantastika","gemma1","happsea","harb","high land","jessica","king of king","kontiki","la chichi","la morronga","leona","lux","maría del mar","mojana","my papasito","nomade","north star","oly","onlyfans","pink","radiante","realeza 2","realeza 3","samdhi","santa maría del mar","sea bull","shehina","sky","sofia","steam","suggar daddy","the one","titi-ti","todomar","vicky","zenith","a' mar","ambar boat","amen","andhara","arigato","big bucks","black phanter","black sheep","blue horizon","boat catalunya","boat cranchi","boat habla uchalex","boat harb","boat luz 1","boat nederucho","boat ohana","boat red","boat xem 3","bona vida","carpe diem","catamaran","catamaran san juan","chicote","copacetic","cork trick","el capi","el cielo","el decano","esturión x","extra people","flybridge","free","freeland","hope 47","hope leopard","iconique","interceptor","lagoon 44","lontano","makani","makarela","mama","manhattan","marianas de mar ll","marianas del mar","marlet","marmara","maxicat","my toy","mye","neptune","new horizon","nikot1","no se manana","nosso yate","oddy sea","palladium","perseveranti","phase ll","prestocking fee","roger lancha","samadhi","sea & love","sea land","serenity one","shammah","sinfony","skyland","suerte","tinnitus","vagamar","valentina 2","valentina iv","valhala","venecia","victoria","virginia","yacht - sea warrior","rental planton"]);
+const HOUSE_NAMES = new Set(["3 bedroom murano elite","apartment altamar 14b","apartment altamar 32b","apartment cabrero marine club","apartment lima","apartment matuna","apartment montu","apartment pombo","apt bovedas 2 bdrom","apto jaime lora","apto opal","apto san piedro","arzobispado","bocagrande apt","bugo","carbonara","cartagena villa","casa antigua","casa atenas","casa barbara","casa bovedas","casa campo","casa cartel","casa castillo","casa catalina","casa cattleya","casa charlies","casa clementina","casa cuarto","casa cuero","casa curato","casa de la iglesias","casa del jardin","casa del patron","casa ember","casa emilia","casa estrada","casa estribos","casa fernandez","casa flores","casa gratamira","casa indias","casa jade","casa jaime","casa luciana","casa lulu de don sancho","casa magdalena","casa makando","casa mantilla","casa maravihala","casa mariposa","casa marlet","casa milagros","casa nouva","casa o carbonara","casa o cochera","casa o getsemani","casa pilar","casa pinango","casa popular 21","casa puesto del sol","casa romana","casa rosse","casa sanfelino","casa santiago botero","casa sebastian","casa serena (chicheria)","casa tierra bomba","casa toro","casa vera","casa yaneth","chirimoya","david 10 bedroom","david 5 bed","david 6 bed","estrella de san pedro","fernandez madrid","house benitez","house jay 14 bedroom","kazu 3 bedroom","la casita","lagos","marks 16 bedroom apto","marks 2 bedroom apto","murano elite 3101","murano elite 3203","murano elite nicky 2 bedroom","murno elite 3101","nicky 2 bedroom","oasis de san pedro","ohana","palmetto beach 2704","puesta del sol","salim 10 bedroom","san agustin","san antonio","vill alpha","villa 1537","villa aduana","villa alma","villa alta/otto","villa amalia","villa amanpuri","villa amarilla","villa ambar","villa aposentos","villa arsenal","villa arte","villa auitamia","villa azura","villa azzurra centro","villa azzurra getsemaní","villa banco popular 11","villa bella","villa bercelio 8 bedrooms","villa blanca","villa botero","villa cabal","villa calablanca baru","villa campo","villa caribe","villa cartujita","villa charlie can","villa chicheria","villa claver","villa colores","villa conde","villa corales","villa cuartel","villa damas","villa escallon","villa esperanza","villa estrella","villa frida","villa havana","villa hidalgo","villa hobo","villa hobo 4 bedroom","villa hobo 7 bedroom","villa inn","villa isabel","villa isla","villa ivy","villa jay ctg 11 bedroom","villa jeison manga","villa jessie 4 bedroom","villa julieta","villa la dominica","villa larga","villa laurel","villa leones de alba","villa leticia","villa lm","villa logos","villa luca","villa lulu de sancho","villa luxury condo","villa mandala","villa mansion david","villa mar","villa maria","villa mariana","villa marie","villa marmol","villa marta","villa marvihala","villa mary","villa mattos","villa mayor","villa mejia","villa milat","villa mis amores","villa moneda","villa oasis","villa of the church","villa of the flowers","villa oracle 7br","villa oracle 9","villa palmas","villa papel","villa patio","villa pierre","villa pinto","villa pulato","villa puntales","villa quero","villa real","villa reno","villa sabas","villa san pedro","villa sancha","villa sandra mattos","villa santa ana","villa santisimo","villa santo domingo","villa santos de piedra","villa sevilla","villa sierpe","villa siete infantes","villa sultan","villa tamarindo","villa tejadillo","villa tin tan","villa toribio","villa torno","villa tranquila","villa tumbamuertos","villa upper","villa yejia","yennys 2 bedroom apto","10 bedroom apt 302","9 bedroom staysee","alta gama 7 bedroom","apto zeta erre","belmonte 201","belmonte penthouse","carboneros 501","casa 10","casa aire","casa ambar","casa arya","casa charline","casa chiraz","casa chocho","casa hellen","casa jardin","casa jardin jiwa","casa manila two travel","casa merlot (alta gama)","casa montana 101","casa negra","casa prime","casa satori","casa tequila","casa verde","cityscape 10 bedrooms","creciente apt","dando villa","daniel lux 7 bedroom","disco house","el encanto","europa penthouse","florida apt","hotel 10","icon resort","jake killiom","kratos villa","la mansion de las palmas","la mansion del parque poblado","lleras penthouse","mansion lleras 9 bedroom","mansión poblado 10 bedroom","medallo","medellin lodging 3 bedroom penthouse","milla de oro","nakua penthouse","palos altos","paz 501","ph en el poblado","platinum luxury resort","poblado 8 bedroom","poblado penthouse","poblado sanctuary 2 bedroom","provenza mansión","serenity","staysee","succhi apto","sunset mansion","sushine apt poblado","the grand palace","villa africa","villa agave","villa aire","villa amazonas","villa bali","villa blanca medellin","villa brisa","villa buena vista","villa cactus","villa cali","villa cata provenza","villa catalina","villa cielo","villa comuna 13","villa envigado (alta gama)","villa las rosas","villa madera","villa manila pr","villa monaco","villa morocco","villa mulata","villa paz","villa persa","villa platinum","villa poblado","villa primavera","villa provenza","villa scarlet","villa sebastian","villa shiraz","villa sol","villa stella","villa tribeca","villa wynwood","villa zorro","vintage suite","5 loft","apto linares","beach house","blue pool","early check in","finca san lucas","fuoco","glass mansion","late check out","mansion casaloma","penthouse los balsos","provenza 34","villa guatape","villa lomas","villa santa maría","villa serena","villas jonathan","2 condesa houses","airy apartment roma norta","apartment beachy","apt lamartine","apto deco condesa","astronauty","ben franklin","campeche 415 two travel","campeche casa 2","campeche casa 3","casa abril 7 bedrooms","casa alberto","casa amsterdam 321","casa anza","casa barro","casa chiapas","casa chula","casa descartes 7","casa jalapa","casa kesh","casa moon","casa rio nazas","casa saltillo","casa shakespeare 185","casa sombrerete","casa soul","casa spirit","casa tati","casa tehuantepec","casa tenengo","casa tierra","casa tonala","casa vitral","casa white lotus (limbo)","casa yosemite","cozumel","designer apts condesa","don rey","duna","goethe 140","guanajuato","horacio","limbo - 8 bedroom 2 apts","limbo 6 bedroom condesa","local apple 11 bedroom apts","mansion condesa","modern colonial gem roma","montes de oca 503","mural apt 7 bedroom","roma 9 bedroom","t4 luxe 6br","thiers 146","three-story house","villa amatlan","villa anahauc","villa dalida","villa ha","villa hacienda","villa jose alvarado","villa limbo 9 bedroom majestic mansion","villa luna limbo","villa manzanillo","villa rousseau 74","villa tankeh","villa tenango","villa tepeji","villa thiers 10 bedroom","villa tohs","villa uh may condesa","wynwood 3 bedroom","xalli","zamora 117"]);
+
+function inferTypeFromItem(item) {
+  if (!item) return "";
+  const low = item.toLowerCase().trim();
+  if (BOAT_NAMES.has(low)) return "Boats";
+  // Partial match for boats (item contains a known boat word)
+  if (/\b(yacht|lancha|catamaran|speedboat|bote|velero)\b/i.test(item)) return "Boats";
+  if (HOUSE_NAMES.has(low)) return "House/Concierge";
+  // Generic house patterns
+  if (/\b(villa|casa|apto|apartment|mansion|penthouse|loft|finca|house)\b/i.test(item)) return "House/Concierge";
+  return "";
+}
+
 // Normalize legacy rows (old schema → new Monday schema)
 function normalizeRow(r) {
   if (!r) return r;
@@ -629,29 +645,34 @@ function normalizeRow(r) {
   if (!n.checkOut      && n.checkOutDate)   n.checkOut        = n.checkOutDate;
   if (!n.conciergeRep  && n.salesRep)       n.conciergeRep    = n.salesRep;
   if (!n.areaCustomerType && n.type)        n.areaCustomerType= n.type;
-  // Infer type from dealSource when not set explicitly (common for Slack-sync rows)
+  // 1. Infer from service item/description using the product catalog (highest priority)
+  if (!n.areaCustomerType) {
+    const fromItem = inferTypeFromItem(n.serviceDescription || n.item || n.provider);
+    if (fromItem) n.areaCustomerType = fromItem;
+  }
+  // 2. Infer from dealSource (booking channel)
   if (!n.areaCustomerType && n.dealSource) {
     const src = (n.dealSource||"").toLowerCase().trim();
-    if (src.includes("airbnb"))      n.areaCustomerType = "Airbnb";
-    else if (src.includes("vrbo"))   n.areaCustomerType = "VRBO";
+    if (src.includes("airbnb"))        n.areaCustomerType = "Airbnb";
+    else if (src.includes("vrbo"))     n.areaCustomerType = "VRBO";
     else if (src.includes("homeaway")) n.areaCustomerType = "Homeaway";
-    else if (src.includes("website")) n.areaCustomerType = "Website Bookings";
-    else if (src.includes("wedding")) n.areaCustomerType = "Weddings";
-    else if (src.includes("boat"))   n.areaCustomerType = "Boats";
+    else if (src.includes("website"))  n.areaCustomerType = "Website Bookings";
+    else if (src.includes("wedding"))  n.areaCustomerType = "Weddings";
+    else if (src.includes("boat"))     n.areaCustomerType = "Boats";
     else if (src.includes("concierge")) n.areaCustomerType = "Concierge";
   }
-  // Also try to infer from provider name
+  // 3. Infer from provider name
   if (!n.areaCustomerType && n.provider) {
     const prov = (n.provider||"").toLowerCase().trim();
-    if (prov.includes("airbnb"))     n.areaCustomerType = "Airbnb";
-    else if (prov.includes("vrbo"))  n.areaCustomerType = "VRBO";
+    if (prov.includes("airbnb"))       n.areaCustomerType = "Airbnb";
+    else if (prov.includes("vrbo"))    n.areaCustomerType = "VRBO";
     else if (prov.includes("homeaway")) n.areaCustomerType = "Homeaway";
   }
-  // Cancelled status always overrides type → red in calendar
+  // 4. Cancelled status always overrides type → red in calendar
   if ((n.servicesStatus||n.status) === "Cancelled") {
     n.areaCustomerType = "Cancelled";
   }
-  // Final fallback: if conciergeRep is set and no type yet → Concierge
+  // 5. Final fallback: conciergeRep or salesRep set → Concierge
   if (!n.areaCustomerType && (n.conciergeRep || n.salesRep)) {
     n.areaCustomerType = "Concierge";
   }

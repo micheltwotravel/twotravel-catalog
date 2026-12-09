@@ -54,7 +54,6 @@ const FIELD_MAP = {
   fecha:       ["arrival date","arrival","fecha llegada","fecha","check-in","check in","reservation date","fecha reserva"],
   checkOut:    ["departure date","departure","fecha salida","checkout","check-out","check out"],
   city:        ["city","city_tt","ciudad","destino","destination"],
-  pax:         ["# of guests","guests","pax","personas","number of guests","number of people"],
   pax:         ["# of guests","guests","pax","personas","number of guests","number of people","# guests","num guests"],
   clientTotalUSD:  ["client price","client price per person","client total","client_price","amount","precio cliente","total","price"],
   precioProveedor: ["our price","our cost","provider price","precio proveedor","costo proveedor","cost","net price","net rate"],
@@ -65,7 +64,7 @@ const FIELD_MAP = {
   currency:    ["currency","moneda"],
   guestEmail:  ["email","correo","guest email","email cliente"],
   areaCustomerType:["type","booking type","area","customer type","area customer type","tipo","categoria","category","service type","booking channel"],
-  dealSource:  ["source","deal source","source___deal","fuente","canal","channel"],
+  dealSource:  ["source","deal source","source___deal","fuente","canal","channel","payment method notes","payment method","forma de pago"],
   resCode:     ["reservation code","res code","reservation #","booking #","código","codigo","confirmation #","confirmation number","ref #"],
   notes:       ["notes","notas","special requests","special notes","comentarios","comments"],
 };
@@ -133,6 +132,12 @@ function parseMessage(text) {
         break;
       }
     }
+  }
+
+  // Capture sales rep from HubSpot Breeze header line: "New Reservation of Raymond Kanevsky"
+  if (!fields.salesRep) {
+    const repMatch = text.match(/(?:new reservation|new deal|reservation|deal)\s+of\s+([A-Z][a-zA-ZÀ-ÿ]+(?: [A-Z][a-zA-ZÀ-ÿ]+)+)/i);
+    if (repMatch) fields.salesRep = repMatch[1].trim();
   }
 
   // If no explicit name but we have dealName, derive it
