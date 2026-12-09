@@ -217,6 +217,14 @@ export default async function handler(req, res) {
       return res.status(200).json({ stageMap, pipelines });
     }
 
+    // ── RESOLVE OWNER ID → NAME ───────────────────────────────
+    if (action === "resolve_owner") {
+      const { ownerId } = data || {};
+      const privToken = process.env.HUBSPOT_PRIVATE_APP_TOKEN || token;
+      const r = await hubspotRequest(`/crm/v3/owners/${ownerId}`, "GET", null, privToken);
+      return res.status(200).json({ ok: r.ok, status: r.status, data: r.data });
+    }
+
     // ── GET DEALS filtered by owner name ──────────────────────
     if (action === "get_contacts") {
       const { limit = 100, agentName } = data || {};
