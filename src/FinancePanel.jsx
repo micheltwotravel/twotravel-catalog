@@ -1050,7 +1050,7 @@ function ReservationsCalendar({ rows }) {
                             opacity:isCancelled?.4:1,
                             lineHeight:`${BAR_H}px`,
                           }}>
-                          {isFirstAppearance ? firstName : ""}
+                          {firstName}
                         </div>
                       );
                     })}
