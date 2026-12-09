@@ -2146,7 +2146,7 @@ function ActivityRow({ item, onUpdate, onRemove, onDuplicate, onResync, availabl
                 defaultValue={item.notes || ""}
                 onBlur={e => { if (e.target.value !== (item.notes || "")) onUpdate(item._uid, { notes: e.target.value }); }}
                 placeholder="Nota para el cliente…"
-                rows={2}
+                rows={5}
                 className="text-xs text-neutral-500 border border-dashed border-neutral-200 rounded focus:outline-none p-1 bg-transparent placeholder-neutral-300 resize-y"
               />
             </div>

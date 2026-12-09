@@ -1050,8 +1050,9 @@ const CSS = `
 
   /* Content column */
   .ev-content{
-    flex:1;padding:22px 28px 20px;
+    flex:1;min-width:0;padding:22px 28px 20px;
     display:flex;flex-direction:column;
+    overflow-wrap:break-word;word-break:break-word;overflow:hidden;
   }
 
   /* Meta: time · duration */
