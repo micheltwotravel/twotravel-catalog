@@ -50,8 +50,8 @@ export default async function handler(req, res) {
     }
 
     if (action === "create_estimate") {
-      // body: { customerName, customerEmail, items: [{description, qty, unitPrice, qbCode}] }
-      const { customerName, customerEmail, items = [], currency = "USD", memo = "" } = body;
+      // body: { customerName, customerEmail, items: [{description, qty, unitPrice, qbCode}], conciergeRep, ourPrice }
+      const { customerName, customerEmail, items = [], currency = "USD", memo = "", conciergeRep = "", ourPrice = "" } = body;
 
       // QB requires ItemRef on every SalesItemLineDetail.
       // Find or create a QB Item for each unique qbCode, then cache the Id.
@@ -141,12 +141,30 @@ export default async function handler(req, res) {
         if (!customerId) throw new Error(`Could not create customer: ${JSON.stringify(custJson)}`);
       }
 
+      // Discover QB custom field definitions (Preferences) to find IDs for Concierge Rep / Our Price
+      let customFields = [];
+      try {
+        const prefRes = await qbFetch(`${QB_BASE}/${realm_id}/preferences?minorversion=65`,
+          { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
+        const prefJson = await prefRes.json();
+        const qbCustomFields = prefJson?.Preferences?.SalesFormsPrefs?.CustomField || [];
+        for (const cf of qbCustomFields) {
+          const name = (cf.Name || "").toLowerCase().trim();
+          if (name.includes("concierge") && conciergeRep) {
+            customFields.push({ DefinitionId: String(cf.CustomFieldDefinitionId||cf.DefinitionId||cf.Id||""), Name: cf.Name, Type: "StringType", StringValue: conciergeRep });
+          } else if ((name.includes("our price") || name.includes("cost") || name.includes("precio")) && ourPrice) {
+            customFields.push({ DefinitionId: String(cf.CustomFieldDefinitionId||cf.DefinitionId||cf.Id||""), Name: cf.Name, Type: "StringType", StringValue: ourPrice });
+          }
+        }
+      } catch(_) { /* custom fields optional — skip on error */ }
+
       // Create the estimate
       const estBody = {
         Line,
         CustomerRef: { value: customerId },
         CurrencyRef: { value: currency },
         ...(memo ? { CustomerMemo: { value: memo } } : {}),
+        ...(customFields.length ? { CustomField: customFields } : {}),
       };
 
       const estRes = await fetch(`${QB_BASE}/${realm_id}/estimate?minorversion=65`, {

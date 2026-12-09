@@ -1308,17 +1308,20 @@ export function FinanceReservaciones({ currentUser }) {
   const createQbEstimate = async (rowIdx, r) => {
     setQbRows(p=>({...p,[rowIdx]:"loading"}));
     try {
+      const qbItem = r.serviceDescription || r.serviceCategory || "Concierge Service";
       const items = [{
         description: [r.serviceDescription, r.provider, r.city].filter(Boolean).join(" — "),
         qty: parseFloat(r.qty)||1,
         unitPrice: parseFloat(r.clientTotalUSD||r.precioCOP)||0,
-        qbCode: r.serviceCategory||"Concierge Service",
+        qbCode: qbItem,
       }];
       const res = await fetch("/api/quickbooks", { method:"POST",
         headers:{"Content-Type":"application/json"},
         body: JSON.stringify({ action:"create_estimate", customerName:r.name||"Cliente",
           customerEmail:r.guestEmail||"", items, currency:r.currency||"USD",
-          memo:`Check-in: ${r.fecha||"—"} · Rep: ${r.conciergeRep||"—"}` }),
+          conciergeRep: r.conciergeRep||r.salesRep||"",
+          ourPrice: r.precioProveedor||"",
+          memo:`Check-in: ${r.fecha||"—"} · Rep: ${r.conciergeRep||r.salesRep||"—"}` }),
       });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error||"QB error");
