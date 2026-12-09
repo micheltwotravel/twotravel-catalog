@@ -607,6 +607,24 @@ function typeColor(type) {
   return TYPE_PALETTE[h % TYPE_PALETTE.length];
 }
 
+// ── Bucket classification: Concierge vs Check-in ────────────────────────────
+const CONCIERGE_TYPES = new Set([
+  "concierge","airbnb","house/concierge","airbnb/concierge",
+  "boat/concierge","vrbo","website bookings","paid search","offline sources","offline sources - repeat client",
+]);
+const CHECKIN_TYPES = new Set(["check in only","homeaway"]);
+
+function getBucket(row) {
+  if (row.bucketOverride) return row.bucketOverride;
+  const t = (row.areaCustomerType || row.type || "").toLowerCase().trim();
+  if (CHECKIN_TYPES.has(t)) return "checkin";
+  if (CONCIERGE_TYPES.has(t)) return "concierge";
+  // dealSource fallback for rows without areaCustomerType
+  const src = (row.dealSource || "").toLowerCase();
+  if (src.includes("homeaway") || src.includes("check in")) return "checkin";
+  return "concierge"; // default
+}
+
 // Convert "M/D/YY", "M/D/YYYY", "YYYY-MM-DD" → "YYYY-MM-DD"; returns "" if unparseable
 function toISODate(v) {
   if (!v) return "";
@@ -1248,6 +1266,7 @@ export function FinanceReservaciones({ currentUser }) {
   const [qbRows,     setQbRows]     = useState({}); // rowIdx → "loading"|"ok:N"|"err:msg"
   const [providerF,  setProviderF]  = useState("all");
   const [sourceF,    setSourceF]    = useState("all");
+  const [bucketTab,  setBucketTab]  = useState("all"); // "all" | "concierge" | "checkin"
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
 
@@ -1393,6 +1412,21 @@ export function FinanceReservaciones({ currentUser }) {
     } catch(e) { setErr("Error confirmando: "+e.message); setIsDirty(true); }
   }, []);
 
+  // Emails of clients who have at least one "concierge" reservation (overrides check-in bucket)
+  const conciergeEmails = React.useMemo(() => {
+    const s = new Set();
+    rows.forEach(r => {
+      if (getBucket(r) === "concierge" && r.guestEmail) s.add((r.guestEmail||"").toLowerCase().trim());
+    });
+    return s;
+  }, [rows]);
+
+  const getEffectiveBucket = (r) => {
+    const email = (r.guestEmail || "").toLowerCase().trim();
+    if (email && conciergeEmails.has(email)) return "concierge";
+    return getBucket(r);
+  };
+
   const repOpts      = [...new Set(rows.map(r=>r.conciergeRep||r.salesRep).filter(Boolean))].sort();
   const typeOpts     = [...new Set([...AREA_TYPE_OPTS, ...rows.map(r=>r.areaCustomerType||r.type).filter(Boolean)])].filter(Boolean).sort();
   const providerOpts = [...new Set(rows.map(r=>r.provider||r.property).filter(Boolean))].sort();
@@ -1421,6 +1455,7 @@ export function FinanceReservaciones({ currentUser }) {
   const filteredIdxs = rows.reduce((acc,r,i)=>{
     if (isSeparator(r)) return acc;
     if (slackOnly && !(r._source||"").startsWith("slack")) return acc;
+    if (bucketTab !== "all" && getEffectiveBucket(r) !== bucketTab) return acc;
     const st = r.servicesStatus||r.status||"";
     if (statusF==="hs_pending") { if (!r.needsReview) return acc; }
     else if (statusF!=="all" && st!==statusF) return acc;
@@ -1549,6 +1584,20 @@ export function FinanceReservaciones({ currentUser }) {
         <TabBtn label="Tabla" k="tabla"/>
         <TabBtn label="Calendario" k="calendario"/>
         <TabBtn label="Dashboard" k="dashboard"/>
+        {/* Bucket toggle — Concierge vs Check-in */}
+        <div style={{marginLeft:12,display:"flex",background:"#f8fafc",border:`1px solid ${BRD}`,borderRadius:8,overflow:"hidden",gap:0}}>
+          {[
+            { k:"all",        label:"Todos",       color:"#374151" },
+            { k:"concierge",  label:"🏠 Concierge", color:"#065f46" },
+            { k:"checkin",    label:"🔑 Check-in",  color:"#1e3a8a" },
+          ].map(({k,label,color})=>(
+            <button key={k} onClick={()=>setBucketTab(k)}
+              style={{padding:"6px 14px",fontSize:11,fontWeight:700,border:"none",cursor:"pointer",
+                background:bucketTab===k?(k==="concierge"?"#d1fae5":k==="checkin"?"#dbeafe":"#1a1814"):"transparent",
+                color:bucketTab===k?(k==="concierge"?"#065f46":k==="checkin"?"#1e40af":WHT):MUT,
+                transition:"all .15s"}}>{label}</button>
+          ))}
+        </div>
         <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:10}}>
           {saved && <span style={{fontSize:12,color:"#059669",fontWeight:600}}>✓ Guardado</span>}
           {isDirty && !saving && <span style={{fontSize:11,color:GOLD}}>Cambios sin guardar</span>}
@@ -1857,6 +1906,26 @@ export function FinanceReservaciones({ currentUser }) {
                               {qbRows[rowIdx]?.startsWith("err:") && (
                                 <span style={{fontSize:9,color:"#dc2626",display:"block",marginBottom:4,maxWidth:80,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}} title={qbRows[rowIdx].slice(4)}>⚠ {qbRows[rowIdx].slice(4)}</span>
                               )}
+                              {/* Move to other bucket */}
+                              {(() => {
+                                const curBucket = getEffectiveBucket(r);
+                                const targetBucket = curBucket === "concierge" ? "checkin" : "concierge";
+                                const targetLabel  = targetBucket === "checkin" ? "→ Check-in" : "→ Concierge";
+                                return (
+                                  <button
+                                    onClick={() => { patchRow(rowIdx, "bucketOverride", targetBucket); }}
+                                    style={{
+                                      background: targetBucket==="checkin"?"#dbeafe":"#d1fae5",
+                                      border:`1px solid ${targetBucket==="checkin"?"#93c5fd":"#6ee7b7"}`,
+                                      color: targetBucket==="checkin"?"#1e40af":"#065f46",
+                                      cursor:"pointer",fontSize:10,padding:"3px 7px",
+                                      borderRadius:6,fontWeight:700,marginBottom:4,
+                                      display:"block",width:"100%",whiteSpace:"nowrap"
+                                    }}
+                                    title={`Mover a balde ${targetBucket}`}>{targetLabel}
+                                  </button>
+                                );
+                              })()}
                               <button onClick={()=>deleteRow(rowIdx)}
                                 style={{background:"#fee2e2",border:"1px solid #fca5a5",color:"#dc2626",
                                   cursor:"pointer",fontSize:12,lineHeight:1,padding:"3px 7px",
