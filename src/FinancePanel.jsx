@@ -1029,7 +1029,7 @@ function ReservationsCalendar({ rows }) {
                       const pctLeft  = (startCol/7)*100;
                       const pctWidth = ((endCol-startCol+1)/7)*100;
                       const isCancelled = (r.servicesStatus||r.status)==="Cancelled";
-                      const firstName = (r.name||r.provider||"?").split(" ")[0];
+                      const displayName = r.name||r.provider||"?";
                       return (
                         <div key={bi}
                           onClick={()=>setSelectedRes(r)}
@@ -1044,13 +1044,13 @@ function ReservationsCalendar({ rows }) {
                             border:`1px solid ${tc.border}`,
                             borderRadius: isCheckInWeek&&isCheckOutWeek?"4px":isCheckInWeek?"4px 0 0 4px":isCheckOutWeek?"0 4px 4px 0":"0",
                             fontSize:10,fontWeight:700,color:tc.text,
-                            padding:"1px 5px",
+                            paddingLeft:5,paddingRight:5,
                             overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",
                             cursor:"pointer",
                             opacity:isCancelled?.4:1,
-                            lineHeight:`${BAR_H}px`,
+                            display:"flex",alignItems:"center",
                           }}>
-                          {firstName}
+                          {displayName}
                         </div>
                       );
                     })}
