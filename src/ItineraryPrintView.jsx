@@ -2383,7 +2383,25 @@ function EventBlock({ it, lang, editMode, onRemove, onDuplicate, hasFamilies, pa
         const cartImages = Array.isArray(it.cartImages) ? it.cartImages : [];
         const allImgs = [...new Set([...catalogImages, ...cartImages])].filter(Boolean);
         if (!allImgs.length) {
-          if (isVerticalImg) return null; // vertical with no image: no placeholder
+          if (isVerticalImg) return null;
+          if (it._noImgBlock) return null; // concierge chose "sin bloque"
+          if (editMode) return (
+            <div className="ev-img-none" style={{flexDirection:"column",gap:10}}>
+              <span className="ev-img-none-icon">✦</span>
+              <div style={{display:"flex",flexDirection:"column",gap:6,marginTop:4}}>
+                <button
+                  onClick={()=>{ const url=window.prompt("URL de la foto:"); if(url) patchItem?.("cartImages",[url]); }}
+                  style={{fontSize:10,padding:"4px 10px",background:"#1e293b",color:"#fff",border:"none",borderRadius:4,cursor:"pointer"}}>
+                  1 · Agregar foto
+                </button>
+                <button
+                  onClick={()=>patchItem?.("_noImgBlock",true)}
+                  style={{fontSize:10,padding:"4px 10px",background:"#f1f5f9",color:"#374151",border:"1px solid #cbd5e1",borderRadius:4,cursor:"pointer"}}>
+                  2 · Sin bloque imagen
+                </button>
+              </div>
+            </div>
+          );
           return <div className="ev-img-none"><span className="ev-img-none-icon">✦</span></div>;
         }
         // VERTICAL: image spans full width on top — natural proportions for single, fixed height for grid
