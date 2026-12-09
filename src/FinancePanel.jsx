@@ -1647,6 +1647,21 @@ export function FinanceReservaciones({ currentUser }) {
           }} style={{fontSize:10,padding:"2px 6px",background:"#e0f2fe",border:"1px solid #38bdf8",borderRadius:4,cursor:"pointer",color:"#0c4a6e"}}>
             🔍 QB Fields
           </button>
+          <button onClick={async(e)=>{
+            if(!window.confirm("Esto activa los 3 campos custom de QB Plus (Source, Our Price, Concierge Rep). ¿Continuar?")) return;
+            const btn=e.currentTarget; btn.disabled=true; btn.textContent="⏳...";
+            try {
+              const r=await fetch("/api/quickbooks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"enable_custom_fields"})});
+              const d=await r.json();
+              const ov=document.createElement("div");
+              ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center";
+              ov.innerHTML=`<div style="background:#fff;border-radius:12px;padding:24px;max-width:600px;width:90%;font-family:monospace;font-size:12px"><strong style="font-size:14px">${d.ok?"✅ Campos habilitados":"❌ Error"}</strong><pre style="margin-top:12px;white-space:pre-wrap">${JSON.stringify(d,null,2).slice(0,800)}</pre><button onclick="this.closest('div[style*=fixed]').remove()" style="margin-top:12px;padding:6px 16px;border-radius:6px;border:none;background:#f1f5f9;cursor:pointer">Cerrar</button></div>`;
+              document.body.appendChild(ov);
+            } catch(err) { alert("Error: "+err); }
+            finally { btn.disabled=false; btn.textContent="⚡ Habilitar Campos"; }
+          }} style={{fontSize:10,padding:"2px 6px",background:"#fef9c3",border:"1px solid #fbbf24",borderRadius:4,cursor:"pointer",color:"#78350f"}}>
+            ⚡ Habilitar Campos
+          </button>
         </>}
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar…"
           style={{...INP,width:150,padding:"7px 12px",fontSize:12}} />
