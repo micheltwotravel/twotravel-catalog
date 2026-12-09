@@ -153,43 +153,26 @@ export default async function handler(req, res) {
         if (!customerId) throw new Error(`Could not create customer: ${JSON.stringify(custJson)}`);
       }
 
-      // Discover QB custom field definitions from Preferences and populate known fields
+      // Value map keyed by lowercase field name — covers all visible QB custom fields
       const cfValueMap = {
-        "source":       source,
-        "sales repre":  salesRep || conciergeRep,
-        "sales rep":    salesRep || conciergeRep,
+        "source":        source,
+        "sales repre":   salesRep || conciergeRep,
+        "sales rep":     salesRep || conciergeRep,
         "concierge rep": conciergeRep || salesRep,
-        "concierge":    conciergeRep || salesRep,
-        "check out":    checkOut,
-        "check in":     checkIn,
-        "our price":    ourPrice,
-        "vendor name":  vendorName,
-        "currency":     currency !== "USD" ? currency : "",
+        "concierge":     conciergeRep || salesRep,
+        "check out":     checkOut,
+        "check in":      checkIn,
+        "our price":     ourPrice,
+        "vendor name":   vendorName,
+        "currency":      currency !== "USD" ? currency : "",
       };
-      let customFields = [];
-      try {
-        const prefRes = await qbFetch(`${QB_BASE}/${realm_id}/preferences?minorversion=65`,
-          { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
-        const prefJson = await prefRes.json();
-        const qbCFs = prefJson?.Preferences?.SalesFormsPrefs?.CustomField || [];
-        for (const cf of qbCFs) {
-          const defId = String(cf.DefinitionId || cf.CustomFieldDefinitionId || cf.Id || "");
-          if (!defId) continue;
-          const cfName = (cf.Name || "").toLowerCase().trim();
-          const val = cfValueMap[cfName];
-          if (val) {
-            customFields.push({ DefinitionId: defId, Name: cf.Name, Type: "StringType", StringValue: String(val) });
-          }
-        }
-      } catch(_) { /* custom fields optional — skip on error */ }
 
-      // Create the estimate
+      // Step 1: Create the estimate (without custom fields — QB returns its CustomField structure)
       const estBody = {
         Line,
         CustomerRef: { value: customerId },
         CurrencyRef: { value: currency },
         ...(memo ? { CustomerMemo: { value: memo } } : {}),
-        ...(customFields.length ? { CustomField: customFields } : {}),
       };
 
       const estRes = await fetch(`${QB_BASE}/${realm_id}/estimate?minorversion=65`, {
@@ -199,14 +182,41 @@ export default async function handler(req, res) {
       });
       const estJson = await estRes.json();
       if (!estRes.ok) throw new Error(`QB estimate error: ${JSON.stringify(estJson)}`);
-
       const est = estJson?.Estimate;
+
+      // Step 2: Use the DefinitionIds QB returned in the estimate to populate custom fields
+      try {
+        const returnedCFs = est?.CustomField || [];
+        const toSet = returnedCFs
+          .map(cf => {
+            const name = (cf.Name || "").toLowerCase().trim();
+            const val = cfValueMap[name];
+            if (!val) return null;
+            return { DefinitionId: String(cf.DefinitionId || ""), Name: cf.Name, Type: cf.Type || "StringType", StringValue: String(val) };
+          })
+          .filter(Boolean);
+
+        if (toSet.length > 0) {
+          // Step 3: Sparse update (PUT) with custom field values
+          const updBody = {
+            Id: est.Id,
+            SyncToken: est.SyncToken,
+            sparse: true,
+            CustomField: toSet,
+          };
+          await qbFetch(`${QB_BASE}/${realm_id}/estimate?minorversion=65`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json" },
+            body: JSON.stringify(updBody),
+          });
+        }
+      } catch(_) { /* custom fields optional — ignore update errors */ }
+
       return res.json({
         ok: true,
         estimateId: est?.Id,
         estimateNum: est?.DocNumber,
         totalAmt: est?.TotalAmt,
-        // Deep link to QB Online estimate
         qbUrl: `https://app.qbo.intuit.com/app/estimate?txnId=${est?.Id}`,
       });
     }

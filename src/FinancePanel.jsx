@@ -628,11 +628,14 @@ const HOUSE_NAMES = new Set(["3 bedroom murano elite","apartment altamar 14b","a
 function inferTypeFromItem(item) {
   if (!item) return "";
   const low = item.toLowerCase().trim();
+  // Exact match
   if (BOAT_NAMES.has(low)) return "Boats";
-  // Partial match for boats (item contains a known boat word)
-  if (/\b(yacht|lancha|catamaran|speedboat|bote|velero)\b/i.test(item)) return "Boats";
   if (HOUSE_NAMES.has(low)) return "House/Concierge";
-  // Generic house patterns
+  // Prefix match: "Campeche 415" matches catalog entry "Campeche 415 Two Travel"
+  for (const n of BOAT_NAMES)  { if (n.startsWith(low + " ")) return "Boats"; }
+  for (const n of HOUSE_NAMES) { if (n.startsWith(low + " ")) return "House/Concierge"; }
+  // Generic keyword match
+  if (/\b(yacht|lancha|catamaran|speedboat|bote|velero)\b/i.test(item)) return "Boats";
   if (/\b(villa|casa|apto|apartment|mansion|penthouse|loft|finca|house)\b/i.test(item)) return "House/Concierge";
   return "";
 }

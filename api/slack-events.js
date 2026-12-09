@@ -64,9 +64,9 @@ const FIELD_MAP = {
   currency:    ["currency","moneda"],
   guestEmail:  ["email","correo","guest email","email cliente"],
   areaCustomerType:["type","booking type","area","customer type","area customer type","tipo","categoria","category","service type","booking channel"],
-  dealSource:  ["source","deal source","source___deal","fuente","canal","channel","payment method notes","payment method","forma de pago"],
+  dealSource:  ["source","deal source","source___deal","fuente","canal","channel"],
   resCode:     ["reservation code","res code","reservation #","booking #","código","codigo","confirmation #","confirmation number","ref #"],
-  notes:       ["notes","notas","special requests","special notes","comentarios","comments"],
+  notes:       ["notes","notas","special requests","special notes","comentarios","comments","payment method notes","payment method","forma de pago"],
 };
 
 function normalizeKey(raw) {
