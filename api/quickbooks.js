@@ -27,13 +27,20 @@ async function getQbFieldMap(qbFetchFn, realm_id, token) {
     }
   } catch(_) {}
 
-  // Method 2: Preferences.SalesFormsPrefs.CustomField
+  // Method 2: Preferences.SalesFormsPrefs.CustomField (nested: outer=groups by tx type, inner=defs)
   if (!Object.keys(fields).length) try {
     const r = await qbFetchFn(`${QB_BASE}/${realm_id}/preferences?minorversion=65`, hdrs);
     const j = await r.json();
-    for (const cf of j?.Preferences?.SalesFormsPrefs?.CustomField||[]) {
-      const id = String(cf.DefinitionId||cf.CustomFieldDefinitionId||cf.Id||""); const name = (cf.Name||"").toLowerCase().trim();
-      if (id && name) fields[name] = id;
+    const outer = j?.Preferences?.SalesFormsPrefs?.CustomField || [];
+    for (const group of outer) {
+      // Try outer level (some QB versions place defs directly here)
+      const id0 = String(group.DefinitionId||group.Id||""); const n0 = (group.Name||"").toLowerCase().trim();
+      if (id0 && n0) fields[n0] = id0;
+      // Try inner level (QB nests actual field definitions one level deeper)
+      for (const cf of group.CustomField||[]) {
+        const id = String(cf.DefinitionId||cf.CustomFieldDefinitionId||cf.Id||""); const name = (cf.Name||"").toLowerCase().trim();
+        if (id && name) fields[name] = id;
+      }
     }
   } catch(_) {}
 
@@ -116,14 +123,19 @@ export default async function handler(req, res) {
       // Raw diagnostics — try every possible approach
       const diag = {};
 
-      // 1. Preferences
+      // 1. Preferences — show nested CustomField structure
       try {
         const r = await qbFetch(`${QB_BASE}/${realm_id}/preferences?minorversion=65`,
           { headers: { Authorization:`Bearer ${token}`, Accept:"application/json" } });
         const j = await r.json();
         diag.prefStatus = r.status;
-        diag.preferences = j?.Preferences?.SalesFormsPrefs;
         diag.prefRaw = j?.Preferences ? Object.keys(j.Preferences) : j;
+        // Extract all nested custom fields
+        const outer = j?.Preferences?.SalesFormsPrefs?.CustomField || [];
+        diag.nestedCF = outer.map(g => ({
+          groupKeys: Object.keys(g),
+          inner: g.CustomField || []
+        }));
       } catch(e) { diag.prefError = e.message; }
 
       // 2. CustomFieldDefinition query
