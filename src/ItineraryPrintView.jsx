@@ -2308,8 +2308,11 @@ function EventBlock({ it, lang, editMode, onRemove, onDuplicate, hasFamilies, pa
   const tzPart   = isEs ? "Hora de Colombia" : "Colombia Standard Time";
   const metaParts = [timePart, durPart, tzPart].filter(Boolean);
 
+  const isVerticalImg = (it._rawCartItem?.imageOrientation || it.imageOrientation) === "vertical";
+
   return (
-    <div className={`ev${isConfirmed ? "" : " ev-recommendation"}`} style={{ position: "relative" }}>
+    <div className={`ev${isConfirmed ? "" : " ev-recommendation"}`}
+      style={{ position: "relative", flexDirection: isVerticalImg ? "column" : "row" }}>
       {/* ── Edit mode controls ── */}
       {editMode && (onRemove || onDuplicate) && (
         <div className="no-print" style={{ position: "absolute", top: 8, right: 8, zIndex: 10, display: "flex", gap: 4 }}>
@@ -2341,19 +2344,43 @@ function EventBlock({ it, lang, editMode, onRemove, onDuplicate, hasFamilies, pa
           )}
         </div>
       )}
-      {/* ── Left: image grid (Travisify style) ── */}
+      {/* ── Image: left (horizontal) or top (vertical) ── */}
       {(() => {
-        // Merge catalog images + cart-level images
         const catalogImages = Array.isArray(it.serviceImages) ? it.serviceImages : (it.image ? [it.image] : []);
         const cartImages = Array.isArray(it.cartImages) ? it.cartImages : [];
         const allImgs = [...new Set([...catalogImages, ...cartImages])].filter(Boolean);
-        if (!allImgs.length) return <div className="ev-img-none"><span className="ev-img-none-icon">✦</span></div>;
+        if (!allImgs.length) {
+          if (isVerticalImg) return null; // vertical with no image: no placeholder
+          return <div className="ev-img-none"><span className="ev-img-none-icon">✦</span></div>;
+        }
+        // VERTICAL: image spans full width on top
+        if (isVerticalImg) {
+          const [first, ...rest] = allImgs;
+          if (allImgs.length === 1) return (
+            <div style={{width:"100%",height:260,overflow:"hidden",flexShrink:0,background:"#f0f0f0"}}>
+              <img src={first} alt={it.title} style={{width:"100%",height:"100%",objectFit:"cover",objectPosition:"center",display:"block"}}
+                onError={e=>e.target.style.display="none"}/>
+            </div>
+          );
+          return (
+            <div style={{width:"100%",height:260,display:"grid",gridTemplateColumns:`2fr ${rest.slice(0,3).map(()=>"1fr").join(" ")}`,gap:2,overflow:"hidden",background:"#f0f0f0",flexShrink:0}}>
+              <img src={first} alt="" style={{width:"100%",height:"100%",objectFit:"cover",objectPosition:"center",display:"block",gridRow:"1"}}
+                onError={e=>e.target.style.display="none"}/>
+              <div style={{display:"grid",gridTemplateRows:`repeat(${Math.min(rest.length,3)},1fr)`,gap:2,gridColumn:"2 / -1"}}>
+                {rest.slice(0,3).map((img,i) => (
+                  <img key={i} src={img} alt="" style={{width:"100%",height:"100%",objectFit:"cover",objectPosition:"center",display:"block"}}
+                    onError={e=>e.target.style.display="none"}/>
+                ))}
+              </div>
+            </div>
+          );
+        }
+        // HORIZONTAL (default): image on the left, 40% wide
         if (allImgs.length === 1) return (
           <div className="ev-img-col">
             <img src={allImgs[0]} alt={it.title} onError={e => { e.target.parentNode.className = "ev-img-none"; e.target.remove(); }}/>
           </div>
         );
-        // Multi-image grid: first big, rest in 2-col grid
         const [first, ...rest] = allImgs;
         return (
           <div style={{width:"40%",flexShrink:0,display:"grid",gridTemplateColumns:"60% 40%",gap:2,overflow:"hidden",background:"#f0f0f0",minHeight:200}}>

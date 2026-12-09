@@ -2062,6 +2062,27 @@ function ActivityRow({ item, onUpdate, onRemove, onDuplicate, onResync, availabl
             </div>
           </div>
           <ImagesField item={item} onUpdate={onUpdate} />
+          {/* Image orientation toggle — only show when item has images */}
+          {(item.image || (Array.isArray(item.images) && item.images.length > 0)) && (
+            <div className="flex items-center gap-2 px-0">
+              <span className="text-[9px] text-neutral-400 uppercase tracking-wider w-20 shrink-0">Layout</span>
+              <div className="flex gap-1">
+                {[
+                  { val: "horizontal", icon: "▬", label: "Horizontal (izq)" },
+                  { val: "vertical",   icon: "▮", label: "Vertical (arriba)" },
+                ].map(({ val, icon, label }) => {
+                  const active = (item.imageOrientation || "horizontal") === val;
+                  return (
+                    <button key={val} type="button" title={label}
+                      onClick={() => onUpdate(item._uid, { imageOrientation: val })}
+                      className={`text-xs px-2 py-0.5 rounded border transition-colors ${active ? "bg-violet-100 border-violet-400 text-violet-700 font-semibold" : "border-neutral-200 text-neutral-400 hover:border-neutral-400"}`}>
+                      {icon} {val === "horizontal" ? "Izq" : "Arriba"}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <VideosField item={item} onUpdate={onUpdate} />
         </div>
       )}
