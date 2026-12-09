@@ -3015,6 +3015,38 @@ const CITY_GUIDE_SECTIONS = {
       ],
     },
   ],
+  CDMX: [
+    {
+      id: "dining",
+      icon: "🍽️",
+      title_en: "Dining & Food",
+      title_es: "Gastronomía",
+      items: [
+        { id: "brunch", icon: "☀️", label_en: "Cafes & Brunch", label_es: "Cafés y Brunch", desc_en: "Artisan coffee, pastries and relaxed brunch spots.", desc_es: "Café de especialidad, pasteles y brunch relajado.", url: "https://maps.app.goo.gl/QE7KjgsbQs465gGD6" },
+        { id: "taquerias", icon: "🌮", label_en: "Taquerías", label_es: "Taquerías", desc_en: "The best tacos in the city — local and authentic.", desc_es: "Los mejores tacos de la ciudad — locales y auténticos.", url: "https://maps.app.goo.gl/z7a3PiwWMKCugSy56" },
+        { id: "restaurants", icon: "🍴", label_en: "Restaurants", label_es: "Restaurantes", desc_en: "Our top picks for every taste and occasion.", desc_es: "Nuestros favoritos para cada gusto y ocasión.", url: "https://maps.app.goo.gl/c2zcnoTwm5PuVY2MA" },
+      ],
+    },
+    {
+      id: "nightlife",
+      icon: "🎭",
+      title_en: "Nightlife & Bars",
+      title_es: "Vida Nocturna y Bares",
+      items: [
+        { id: "bars", icon: "🍸", label_en: "Bars", label_es: "Bares", desc_en: "Craft cocktails, mezcal bars, and lively terraces.", desc_es: "Cócteles artesanales, bares de mezcal y terrazas con ambiente.", url: "https://maps.app.goo.gl/PcWvp1N5LqdZSrfa9" },
+        { id: "clubs", icon: "🎉", label_en: "Clubs & Nightlife", label_es: "Clubs y Vida Nocturna", desc_en: "The best venues for a night out in CDMX.", desc_es: "Los mejores lugares para salir de noche en CDMX.", url: "https://maps.app.goo.gl/3vEz61eXSasskU5U8" },
+      ],
+    },
+    {
+      id: "experiences",
+      icon: "🌆",
+      title_en: "Things to Do",
+      title_es: "Qué Hacer",
+      items: [
+        { id: "todo", icon: "📍", label_en: "Things to Do", label_es: "Qué Hacer", desc_en: "Museums, markets, neighborhoods and must-see spots.", desc_es: "Museos, mercados, colonias y lugares imperdibles.", url: "https://maps.app.goo.gl/seaarwDu1TgMRFvD8" },
+      ],
+    },
+  ],
 };
 
 const DEFAULT_CITY_GUIDE_INTRO = {
@@ -3025,6 +3057,10 @@ const DEFAULT_CITY_GUIDE_INTRO = {
   MDE: {
     en: "A curated collection of additional spots across the city — from artisan cafés and rooftop bars to essential services. Use these recommendations as your personal guide to explore Medellín beyond your itinerary.",
     es: "Una selección curada de lugares adicionales en la ciudad — desde cafés artesanales y rooftops hasta servicios esenciales. Usa estas recomendaciones como tu guía personal para explorar Medellín más allá de tu itinerario.",
+  },
+  CDMX: {
+    en: "A curated collection of spots across the city — from neighborhood taquerías and mezcal bars to art galleries and must-see colonias. Use these recommendations as your personal guide to explore Mexico City beyond your itinerary.",
+    es: "Una selección curada de lugares en la ciudad — desde taquerías de barrio y bares de mezcal hasta galerías de arte y colonias imperdibles. Usa estas recomendaciones como tu guía personal para explorar Ciudad de México más allá de tu itinerario.",
   },
 };
 
