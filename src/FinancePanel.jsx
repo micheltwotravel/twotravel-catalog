@@ -1622,15 +1622,28 @@ export function FinanceReservaciones({ currentUser }) {
         {qbStatus===false && <span style={{fontSize:11,color:"#f59e0b"}}>⚠ QB no conectado — <a href="/api/qb-oauth" target="_blank" style={{color:"#d97706"}}>Conectar</a></span>}
         {qbStatus===true  && <>
           <span style={{fontSize:11,color:"#059669"}}>✓ QB Online</span>
-          <button onClick={async()=>{
-            const r=await fetch("/api/quickbooks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"get_custom_fields"})});
-            const d=await r.json();
-            console.log("QB get_custom_fields:",JSON.stringify(d,null,2));
-            const fm=d?.fieldMap||{};
-            const count=Object.keys(fm).length;
-            alert(count
-              ? `✅ ${count} campos encontrados y guardados:\n${Object.entries(fm).map(([n,id])=>`[ID:${id}] ${n}`).join("\n")}`
-              : `❌ No se encontraron campos.\nVer consola para diagnóstico.\n\n${JSON.stringify(d?.diag,null,2)?.slice(0,500)}`);
+          <button onClick={async(e)=>{
+            const btn=e.currentTarget; btn.disabled=true; btn.textContent="⏳...";
+            try {
+              const r=await fetch("/api/quickbooks",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"get_custom_fields"})});
+              const d=await r.json();
+              console.log("QB get_custom_fields FULL:",JSON.stringify(d,null,2));
+              const txt=JSON.stringify(d,null,2);
+              const ov=document.createElement("div");
+              ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center";
+              ov.innerHTML=`<div style="background:#fff;border-radius:12px;padding:24px;max-width:700px;width:90%;max-height:80vh;overflow:auto;font-family:monospace;font-size:12px;white-space:pre-wrap">`+
+                `<div style="display:flex;justify-content:space-between;margin-bottom:12px"><strong style="font-size:14px">QB Diagnostic</strong>`+
+                `<button onclick="this.closest('div[style*=fixed]').remove()" style="border:none;background:#f1f5f9;padding:4px 10px;border-radius:6px;cursor:pointer">✕ Cerrar</button></div>`+
+                `<div style="color:#059669;font-weight:600;margin-bottom:8px">fieldMap: ${JSON.stringify(d?.fieldMap)}</div>`+
+                `<div>${txt.replace(/</g,"&lt;")}</div></div>`;
+              document.body.appendChild(ov);
+            } catch(err) {
+              console.error("QB Fields error:",err);
+              const ov=document.createElement("div");
+              ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center";
+              ov.innerHTML=`<div style="background:#fff;border-radius:12px;padding:24px;max-width:500px;width:90%"><strong>Error</strong><pre style="color:red">${String(err)}</pre><button onclick="this.closest('div[style*=fixed]').remove()">Cerrar</button></div>`;
+              document.body.appendChild(ov);
+            } finally { btn.disabled=false; btn.textContent="🔍 QB Fields"; }
           }} style={{fontSize:10,padding:"2px 6px",background:"#e0f2fe",border:"1px solid #38bdf8",borderRadius:4,cursor:"pointer",color:"#0c4a6e"}}>
             🔍 QB Fields
           </button>
