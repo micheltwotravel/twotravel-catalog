@@ -10460,6 +10460,8 @@ const loadKickoffs = async (forceRefresh = false) => {
         if (/^(__kpi|qb_tok|__sys|_internal)/i.test(k.id || "")) return false;
         if (!k.guestName?.trim() && !k.tripName?.trim()) return false;
         if (k.deletedAt) return false;
+        // Solo mostrar kickoffs de HubSpot
+        if (!k.hubspotDealId && !String(k.id || "").startsWith("hs_")) return false;
         if (statusFilter !== "all" && k.status !== statusFilter) return false;
         if (conciergeFilter !== "all" && !String(k.assignedConcierge || "").split(",").map(s => s.trim()).includes(conciergeFilter)) return false;
         if (filterCity !== "all") {
