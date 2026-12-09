@@ -1913,26 +1913,48 @@ function UnifiedDashboard({ currentUser, onLogout, initialTab, kpiOnly = false }
       .finally(() => setKLoading(false));
   }, []);
 
-  // Auto-sync concierge from HubSpot for kickoffs with dealId but no concierge
+  // Auto-sync concierge from HubSpot: resolve missing OR numeric owner IDs to names
   useEffect(() => {
-    const missing = kickoffs.filter(k =>
-      k.hubspotDealId && !k.assignedConcierge && !k.assignedConciergeName
+    const needsSync = kickoffs.filter(k =>
+      k.hubspotDealId && (
+        !k.assignedConcierge && !k.assignedConciergeName ||
+        /^\d+$/.test(String(k.assignedConcierge || ""))  // numeric = owner ID, not name
+      )
     );
-    if (!missing.length) return;
-    missing.forEach(async (k) => {
+    if (!needsSync.length) return;
+
+    (async () => {
+      // Fetch owner ID→name map once
+      let ownerMap = {};
       try {
-        const r = await fetch("/api/hubspot", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "sync_concierge", data: { dealId: k.hubspotDealId } }),
+        const or = await fetch("/api/hubspot", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "get_owners" }),
         });
-        const d = await r.json();
-        if (d.concierge) {
-          await updateKickoffInSheet(k.id, { assignedConcierge: d.concierge });
-          setKickoffs(prev => prev.map(x => x.id === k.id ? { ...x, assignedConcierge: d.concierge } : x));
-        }
+        const od = await or.json();
+        (od.owners || []).forEach(o => { ownerMap[String(o.id)] = o.name; });
       } catch {}
-    });
+
+      for (const k of needsSync) {
+        try {
+          const r = await fetch("/api/hubspot", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "sync_concierge", data: { dealId: k.hubspotDealId } }),
+          });
+          const d = await r.json();
+          let name = d.concierge || "";
+          // Resolve numeric owner ID to name
+          if (/^\d+$/.test(name)) name = ownerMap[name] || name;
+          // Also resolve existing numeric assignedConcierge
+          if (!name && /^\d+$/.test(String(k.assignedConcierge || "")))
+            name = ownerMap[String(k.assignedConcierge)] || k.assignedConcierge;
+          if (name) {
+            await updateKickoffInSheet(k.id, { assignedConcierge: name });
+            setKickoffs(prev => prev.map(x => x.id === k.id ? { ...x, assignedConcierge: name } : x));
+          }
+        } catch {}
+      }
+    })();
   }, [kickoffs]);
 
   // Load error log when KPI tab is opened
