@@ -60,6 +60,18 @@ const PAX_MULTIPLIES = new Set(["tours","tour","services","service","chef","priv
 // Transportation is priced per vehicle — never multiply by pax
 // City code → full name for PDF and QuickBooks
 const CITY_NAMES = { CTG:"Cartagena", MDE:"Medellín", CDMX:"Mexico City", TUL:"Tulum", CAB:"Los Cabos", BOG:"Bogotá" };
+// Reverse: normalize any city name/alias → canonical code (CTG, CDMX, etc.)
+const CITY_CODE_FROM_NAME = Object.fromEntries(
+  Object.entries(CITY_NAMES).map(([code, name]) => [name.toUpperCase(), code])
+);
+const normCityCode = (s) => {
+  const up = s.trim().toUpperCase();
+  // Already a code?
+  if (CITY_NAMES[up]) return up;
+  // Full name → code
+  if (CITY_CODE_FROM_NAME[up]) return CITY_CODE_FROM_NAME[up];
+  return up;
+};
 
 /* Branded cover photos (city photos with TW logo overlay) */
 const PRESET_COVER_PHOTOS = [
@@ -305,9 +317,9 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
   const cityParts3 = cityRaw.split(",").map(s => s.trim()).filter(Boolean);
   const is2Cities = cityParts3.length >= 2;
   const is3Cities = cityParts3.length >= 3;
-  const city1Code = cityParts3[0] || "";
-  const city2Code = cityParts3[1] || "";
-  const city3Code = cityParts3[2] || "";
+  const city1Code = normCityCode(cityParts3[0] || "");
+  const city2Code = normCityCode(cityParts3[1] || "");
+  const city3Code = normCityCode(cityParts3[2] || "");
   const city1Name = cityFullName(city1Code);
   const city2Name = cityFullName(city2Code);
   const city3Name = cityFullName(city3Code);
@@ -446,7 +458,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
   }
 
   // City flags (computed once for this trip)
-  const isCdmxTrip = (kickoff.city || kickoff.destination || "").split(",").map(c => c.trim().toUpperCase()).some(c => c === "CDMX" || c === "MEX");
+  const isCdmxTrip = (kickoff.city || kickoff.destination || "").split(",").map(c => normCityCode(c)).some(c => c === "CDMX" || c === "MEX");
 
   // Drinks (not shown for Mexico City itineraries)
   if (!isCdmxTrip) {
@@ -475,9 +487,9 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
   dtLink(grocDisplay, ML, y, grocUrl); y += 14;
 
   // Breakfast (CTG only — shown when any selected city is CTG, never for CDMX-only trips)
-  const cityCode = cl(kickoff.city || kickoff.destination || "").split(",")[0].trim().toUpperCase();
-  const allCityCodes = cl(kickoff.city || kickoff.destination || "").split(",").map(c => c.trim().toUpperCase());
-  const isCtg = allCityCodes.some(c => ["CTG","CARTAGENA"].some(k => c.includes(k)));
+  const cityCode = normCityCode((kickoff.city || kickoff.destination || "").split(",")[0]);
+  const allCityCodes = (kickoff.city || kickoff.destination || "").split(",").map(c => normCityCode(c));
+  const isCtg = allCityCodes.some(c => c === "CTG");
   if (isCtg) {
     const gs   = parseInt(cl(kickoff.groupSize)) || 1;
     const tier = gs <= 5 ? "1-5" : gs <= 10 ? "6-10" : "11-20";
@@ -566,7 +578,7 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
     },
   };
   // Build dynamic city guide lines for all selected cities
-  const selectedCityCodes = (kickoff.city || "").split(",").map(c => c.trim().toUpperCase()).filter(Boolean);
+  const selectedCityCodes = (kickoff.city || "").split(",").map(c => normCityCode(c)).filter(Boolean);
   const cityGuideLines = selectedCityCodes.flatMap(code => {
     const entry = CITY_GUIDE_LINKS[code];
     if (!entry) return [];
@@ -833,8 +845,8 @@ async function sendItineraryPdfToSlack(kickoff, lang = "en", currency = "USD", m
 
   // ── STATIC PAGE: CITY GUIDE ──────────────────────────────────
   newPage();
-  const guideCity = cityFullName(kickoff.city || "").split(",")[0].trim();
-  const guideCityCode = cl(kickoff.city || "").split(",")[0].trim().toUpperCase();
+  const guideCityCode = normCityCode((kickoff.city || "").split(",")[0]);
+  const guideCity = cityFullName(guideCityCode) || (kickoff.city || "").split(",")[0].trim();
   y = 100;
   doc.setFontSize(7.5); doc.setFont("helvetica","normal"); doc.setTextColor(154,125,82);
   dt(lang === "es" ? "GUIA DE VIAJE" : "CITY GUIDE", ML, y); y += 20;
@@ -7867,7 +7879,7 @@ function EditDrawer({ kickoff, onClose, onSave, onSilentUpdate }) {
 
           {/* ── City Guide links + Recomendaciones por ciudad ──────────── */}
           {(() => {
-            const selectedCodes = (city || kickoff?.city || "").split(",").map(c => c.trim().toUpperCase()).filter(Boolean);
+            const selectedCodes = (city || kickoff?.city || "").split(",").map(c => normCityCode(c)).filter(Boolean);
             const MDE_MAPS = [
               { cat: "ATM", url: "https://maps.app.goo.gl/e1zPvaZC59aCKqnG8" },
               { cat: "Desayunos, Brunch y Panaderías", url: "https://maps.app.goo.gl/FqbNbEmvraEn3E5b8" },
