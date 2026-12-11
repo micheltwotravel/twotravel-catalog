@@ -332,7 +332,8 @@ let panelType = null;
 let modalMode = null; // { type, id? }
 let currentWeek = getMonday(new Date());
 let projSortDate = false;
-let _turnosSynced = false;
+let _turnosSynced  = false;
+let _culturaSynced = false;
 
 // ── STAFF CLOUD SYNC ─────────────────────────────────────
 function saveStaff() {
@@ -462,7 +463,7 @@ function render() {
   if (currentTab === "hiring")     renderHiring();
   else if (currentTab === "projects") renderProjects();
   else if (currentTab === "attendance") renderAttendance();
-  else if (currentTab === "cultura") renderCultura();
+  else if (currentTab === "cultura") { loadCulturaCloud(); renderCultura(); }
   else if (currentTab === "staff") renderStaff();
   else if (currentTab === "turnos") loadWeekEvents();
   else if (currentTab === "horario") renderHorario();
@@ -805,7 +806,48 @@ function nextWeek() { currentWeek = addDays(currentWeek,  7); renderAttendance()
 // ══════════════════════════════════════════════
 // CULTURA
 // ══════════════════════════════════════════════
-function saveCultura() { save(KEY.cultura, cultura); }
+function saveCultura() {
+  save(KEY.cultura, cultura);
+  // Strip base64 images from cloud payload to avoid size limits
+  const cloudPayload = {
+    empMonth: cultura.empMonth ? { ...cultura.empMonth, photo: cultura.empMonth.photo?.startsWith('data:') ? '' : (cultura.empMonth.photo || '') } : null,
+    empHistory: (cultura.empHistory || []).map(e => ({ ...e, photo: e.photo?.startsWith('data:') ? '' : (e.photo || '') })),
+    posts: cultura.posts || [],
+    gallery: (cultura.gallery || []).filter(g => g.url && !g.url.startsWith('data:')),
+    updatedAt: new Date().toISOString(),
+  };
+  fetch(`${SB_URL}/rest/v1/kickoffs`, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({ id: 'hr_cultura_v1', data: cloudPayload })
+  }).catch(() => {});
+}
+
+async function loadCulturaCloud() {
+  if (_culturaSynced) return;
+  _culturaSynced = true;
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/kickoffs?id=eq.hr_cultura_v1&select=data`, {
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
+    });
+    const arr = await r.json();
+    if (arr.length && arr[0].data?.updatedAt) {
+      const cloud = arr[0].data;
+      const local = cultura;
+      // Use cloud data if newer or local has no empMonth
+      const cloudNewer = !local.empMonth?.name || (cloud.updatedAt > (local._updatedAt || ''));
+      if (cloudNewer && (cloud.empMonth?.name || (cloud.posts?.length) || (cloud.empHistory?.length))) {
+        // Merge: preserve base64 photos from localStorage if cloud stripped them
+        if (cloud.empMonth && !cloud.empMonth.photo && local.empMonth?.photo?.startsWith('data:')) {
+          cloud.empMonth.photo = local.empMonth.photo;
+        }
+        cultura = { ...local, ...cloud, gallery: cloud.gallery?.length ? cloud.gallery : local.gallery };
+        save(KEY.cultura, cultura);
+        if (currentTab === 'cultura') renderCultura();
+      }
+    }
+  } catch(e) {}
+}
 
 function renderCultura() {
   const tb = document.getElementById("toolbar");
@@ -1793,6 +1835,7 @@ if (_initTab && _VALID_TABS.includes(_initTab)) {
   render();
 }
 loadStaffCloud();
+loadCulturaCloud();
 
 // ══════════════════════════════════════════════
 // PAGOS — Créditos y Pagos por mes
