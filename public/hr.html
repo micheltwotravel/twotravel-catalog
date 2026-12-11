@@ -1811,7 +1811,6 @@ function loadPagosData() {
       "2026-10": [
         { id:"c1", name:"Crédito Ordinaria ibr mensual", bank:"Banco Bancolombia", due:"2026-10-16", amount:3599000, status:"Pago", resp:"Génesis", paid:"2026-10-16", support:"https://two743885.monday.com/protected_static/28056935/resources/3343578160/Detalle_Movimiento_26_Oct_26.pdf" },
         { id:"c2", name:"Crédito Cesantías ibr", bank:"Banco Bancolombia", due:"2026-10-28", amount:8550000, status:"Pago", resp:"Génesis", paid:"2026-10-28", support:null },
-        { id:"c3", name:"Crédito Credipago v", bank:"Banco Bancolombia", due:"2026-09-07", amount:null, status:"N/A", resp:"Génesis", paid:null, support:null },
         { id:"c4", name:"Crédito Fijo 7105056600774062", bank:"Banco Davivienda", due:"2026-10-26", amount:11341000, status:"Pago", resp:"Génesis", paid:"2026-10-26", support:"https://two743885.monday.com/protected_static/28056935/resources/3343574116/Comprobante_Transferencia_PSE1793046009944.pdf" },
         { id:"c5", name:"Crédito Fijo 7105056600676119", bank:"Banco Davivienda", due:"2026-10-20", amount:9001803, status:"Pago", resp:"Génesis", paid:"2026-10-21", support:"https://two743885.monday.com/protected_static/28056935/resources/3333540138/Comprobante_Transferencia_PSE1792615039735.pdf" },
         { id:"c6", name:"Crédito Express Rotativo 6705056600676131", bank:"Banco Davivienda", due:"2026-10-16", amount:27911516, status:"Pago", resp:"Génesis", paid:"2026-10-15", support:"https://two743885.monday.com/protected_static/28056935/resources/3305550903/Comprobante_Transferencia_PSE1791488840586.pdf" },
@@ -2019,6 +2018,9 @@ function renderPagos() {
         </div>
       </div>
       ${c.support?`<a href="${c.support}" target="_blank" rel="noopener" style="display:block;padding:7px 14px;border-top:1px solid var(--border);font-size:11px;color:var(--gold);text-decoration:none;background:var(--sand);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📎 Ver soporte de pago</a>`:''}
+      <div style="display:flex;justify-content:flex-end;padding:6px 10px;border-top:1px solid var(--border)">
+        <button onclick="pagosDeleteCredit('${c.id}')" style="background:none;border:none;cursor:pointer;color:var(--ink3);font-size:11px;padding:2px 6px;border-radius:4px;display:flex;align-items:center;gap:4px;opacity:.6" onmouseover="this.style.opacity='1';this.style.color='#dc2626'" onmouseout="this.style.opacity='.6';this.style.color='var(--ink3)'">🗑 Eliminar</button>
+      </div>
     </div>`;
   }).join('') : `<div style="text-align:center;padding:40px 20px;color:var(--ink3)">No hay créditos en este mes.<br>Agrega uno con el botón arriba.</div>`;
 
@@ -2189,6 +2191,14 @@ function pagosOpenAddModal() {
 function pagosCloseModal() {
   const m = document.getElementById('pagosModal');
   if (m) m.style.display = 'none';
+}
+function pagosDeleteCredit(id) {
+  if (!confirm('¿Eliminar este crédito?')) return;
+  const arr = pagosData[pagosActiveMonth];
+  if (!arr) return;
+  pagosData[pagosActiveMonth] = arr.filter(c => c.id !== id);
+  savePagosData();
+  renderPagos();
 }
 function pagosSaveCredit() {
   const name = document.getElementById('pf-name').value.trim();
