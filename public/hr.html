@@ -196,6 +196,7 @@ button,input,select,textarea{font-family:'Jost',sans-serif}
   <button class="tab" onclick="switchTab('staff')">⚙️ Equipo</button>
   <button class="tab" onclick="switchTab('turnos')">🕐 Turnos</button>
   <button class="tab" onclick="switchTab('horario')">🗓 Horario Fijo</button>
+  <button class="tab" onclick="switchTab('calendario')">📆 Calendario</button>
   <button class="tab" onclick="switchTab('pagos')">💰 Pagos</button>
 </div>
 
@@ -324,6 +325,7 @@ if (!staff.length) {
 // ── STATE ──────────────────────────────────────────────────
 let currentTab = "hiring";
 let attendSubTab = "standup";
+let calMonthOffset = 0;
 let searchQ = "";
 let panelId = null;
 let panelType = null;
@@ -449,7 +451,7 @@ function pill(status, map, onclick) {
 function switchTab(tab) {
   currentTab = tab;
   document.querySelectorAll(".tab").forEach((t,i) => {
-    t.classList.toggle("active", ["hiring","projects","attendance","cultura","staff","turnos","horario","pagos"][i] === tab);
+    t.classList.toggle("active", ["hiring","projects","attendance","cultura","staff","turnos","horario","calendario","pagos"][i] === tab);
   });
   history.replaceState(null,'', location.pathname + (tab==='hiring'?'':'#'+tab));
   render();
@@ -464,6 +466,7 @@ function render() {
   else if (currentTab === "staff") renderStaff();
   else if (currentTab === "turnos") loadWeekEvents();
   else if (currentTab === "horario") renderHorario();
+  else if (currentTab === "calendario") renderCalendario();
   else if (currentTab === "pagos") renderPagos();
 }
 
@@ -1535,7 +1538,7 @@ function renderTurnos() {
     </div>
     <div style="overflow-x:auto;border:1px solid var(--border);background:var(--white);border-radius:2px">
       <table style="width:100%;border-collapse:collapse;min-width:760px">
-        <thead style="position:sticky;top:0;z-index:5">
+        <thead style="position:sticky;top:143px;z-index:5">
           <tr>
             <th style="background:var(--sand);padding:8px 14px;font-size:11px;text-align:left;border-bottom:1px solid var(--border2);border-right:1px solid var(--border);font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);min-width:150px">Colaborador</th>
             ${days.map((d,i)=>{
@@ -1781,7 +1784,7 @@ if (!candidates.length && !projects.length) {
 const _aliaIdx = staff.findIndex(s => /^(alia|aria)\b/i.test(s.name));
 if (_aliaIdx >= 0) { staff.splice(_aliaIdx, 1); save(KEY.staff, staff); }
 
-const _VALID_TABS = ["hiring","projects","attendance","cultura","staff","turnos","horario","pagos"];
+const _VALID_TABS = ["hiring","projects","attendance","cultura","staff","turnos","horario","calendario","pagos"];
 const _initTab = new URLSearchParams(location.search).get('tab') || location.hash.replace('#','');
 if (_initTab && _VALID_TABS.includes(_initTab)) {
   currentTab = _initTab;
@@ -1930,7 +1933,7 @@ function renderHorario() {
     </div>
     <div style="overflow-x:auto;border:1px solid var(--border);background:var(--white);border-radius:2px">
       <table style="width:100%;border-collapse:collapse;min-width:600px">
-        <thead style="position:sticky;top:0;z-index:5">
+        <thead style="position:sticky;top:143px;z-index:5">
           <tr>
             <th style="background:var(--sand);padding:9px 16px;font-size:11px;text-align:left;border:1px solid var(--border);font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)">Equipo</th>
             ${DAY_LABELS.map(d=>`<th style="background:var(--sand);padding:9px 10px;font-size:11px;text-align:center;border:1px solid var(--border);font-weight:500;color:var(--ink3);width:72px">${d}</th>`).join('')}
@@ -2061,6 +2064,106 @@ function renderPagos() {
         </div>
       </div>
     </div>`;
+}
+
+// ══════════════════════════════════════════════
+// CALENDARIO MENSUAL
+// ══════════════════════════════════════════════
+function renderCalendario() {
+  const toolbar = document.getElementById('toolbar');
+  const content = document.getElementById('content');
+
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth() + calMonthOffset, 1);
+  const yr = target.getFullYear();
+  const mo = target.getMonth();
+  const MONTH_NAMES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const DAY_LABELS  = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+
+  // Turnos of this month
+  const monthStr = `${yr}-${String(mo+1).padStart(2,'0')}`;
+  const monthTurnos = turnos.filter(t => t.date.startsWith(monthStr));
+
+  // Group by date → [{staffId,staffName,shift}]
+  const byDate = {};
+  monthTurnos.forEach(t => {
+    if (!byDate[t.date]) byDate[t.date] = [];
+    byDate[t.date].push(t);
+  });
+
+  // Calendar grid: weeks × 7 days
+  const firstDay = new Date(yr, mo, 1);
+  const lastDay  = new Date(yr, mo + 1, 0);
+  // ISO Monday=1 … Sunday=7; firstDay.getDay() 0=Sun … 6=Sat → offset
+  const startOffset = (firstDay.getDay() + 6) % 7; // days to skip before 1st
+  const totalCells  = Math.ceil((startOffset + lastDay.getDate()) / 7) * 7;
+  const today = new Date().toISOString().slice(0,10);
+
+  const cellArr = [];
+  for (let ci = 0; ci < totalCells; ci++) {
+    const dayNum = ci - startOffset + 1;
+    const isValid = dayNum >= 1 && dayNum <= lastDay.getDate();
+    if (!isValid) { cellArr.push(`<td style="background:var(--sand);border:1px solid var(--border);vertical-align:top;min-height:90px;padding:4px"></td>`); continue; }
+    const dateStr = `${monthStr}-${String(dayNum).padStart(2,'0')}`;
+    const isToday = dateStr === today;
+    const dayTurnos = byDate[dateStr] || [];
+    const pills2 = dayTurnos.slice(0,4).map(t => {
+      const sh = SHIFT_TYPES[t.shift];
+      if (!sh) return '';
+      const abbr = t.staffName ? t.staffName.split(' ')[0] : '?';
+      return `<div style="font-size:9px;background:${sh.bg};color:${sh.color};border-left:2px solid ${sh.color};border-radius:2px;padding:1px 4px;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${t.staffName} · ${sh.label} · ${sh.hours}">${abbr} · ${sh.label}</div>`;
+    }).join('');
+    const extra2 = dayTurnos.length > 4 ? `<div style="font-size:9px;color:var(--ink3);padding:1px 3px">+${dayTurnos.length-4} más</div>` : '';
+    cellArr.push(`<td style="border:1px solid var(--border);vertical-align:top;min-height:90px;padding:4px;background:${isToday?'#fef9f0':'var(--white)'}">
+      <div style="font-size:11px;font-weight:${isToday?700:400};color:${isToday?'var(--gold)':'var(--ink)'};margin-bottom:2px">${dayNum}</div>
+      ${pills2}${extra2}
+    </td>`);
+  }
+
+  let tableRows = '';
+  for (let r = 0; r < cellArr.length / 7; r++) {
+    tableRows += `<tr>${cellArr.slice(r*7, r*7+7).join('')}</tr>`;
+  }
+
+  toolbar.innerHTML = `
+    <button class="tbtn" onclick="calMonthOffset--;renderCalendario()">← Anterior</button>
+    <button class="tbtn primary" onclick="calMonthOffset=0;renderCalendario()">Hoy</button>
+    <button class="tbtn" onclick="calMonthOffset++;renderCalendario()">Siguiente →</button>
+    <span style="font-size:13px;font-weight:500;color:var(--ink);margin:0 8px">${MONTH_NAMES[mo]} ${yr}</span>
+    <div style="margin-left:auto;display:flex;gap:6px">
+      <button class="tbtn" onclick="copyCalendarioLink()" title="Copiar link del calendario">🔗 Compartir</button>
+    </div>`;
+
+  content.innerHTML = `
+    <div style="margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span style="font-size:14px;font-weight:500;color:var(--ink)">${MONTH_NAMES[mo]} ${yr}</span>
+      <span style="font-size:11px;color:var(--ink3)">${monthTurnos.length} turnos asignados este mes</span>
+    </div>
+    <div style="overflow-x:auto;border:1px solid var(--border);background:var(--white);border-radius:2px">
+      <table style="width:100%;border-collapse:collapse;min-width:700px;table-layout:fixed">
+        <thead>
+          <tr>${DAY_LABELS.map(d=>`<th style="background:var(--sand);padding:7px 6px;font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);border-bottom:1px solid var(--border);text-align:center">${d}</th>`).join('')}</tr>
+        </thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+    </div>
+    <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+      <span style="font-size:11px;color:var(--ink3);font-weight:500">Turnos:</span>
+      ${Object.entries(SHIFT_TYPES).map(([,v])=>`<span style="font-size:9px;background:${v.bg};color:${v.color};border-left:2px solid ${v.color};border-radius:2px;padding:2px 6px">${v.label}</span>`).join('')}
+    </div>`;
+
+  // Load cloud data if not synced, then refresh
+  if (!_turnosSynced) {
+    loadTurnosCloud().then(() => { if (currentTab==='calendario') renderCalendario(); });
+  }
+}
+
+function copyCalendarioLink() {
+  const url = (location.origin + location.pathname).replace(/\/$/, '') + '#calendario';
+  navigator.clipboard.writeText(url).then(() => {
+    const btn = document.querySelector('[onclick="copyCalendarioLink()"]');
+    if (btn) { btn.textContent = '✓ Copiado'; setTimeout(()=>btn.textContent='🔗 Compartir',1800); }
+  }).catch(() => { prompt('Copia este link:', url); });
 }
 
 function pagosSetMonth(m) { pagosActiveMonth = m; renderPagos(); }
