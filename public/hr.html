@@ -197,6 +197,7 @@ button,input,select,textarea{font-family:'Jost',sans-serif}
   <button class="tab" onclick="switchTab('turnos')">🕐 Turnos</button>
   <button class="tab" onclick="switchTab('horario')">🗓 Horario Fijo</button>
   <button class="tab" onclick="switchTab('calendario')">📆 Calendario</button>
+  <button class="tab" onclick="switchTab('clientes')">🗺 Clientes</button>
   <button class="tab" onclick="switchTab('pagos')">💰 Pagos</button>
 </div>
 
@@ -264,6 +265,8 @@ const SB_KEY = "sb_publishable_7k9A4WP1x7hDQdrsHY52jQ_Rpj3ASjU";
 let _weekEvents = {}; // date → [{type:'checkin'|'checkout'|'bote', name, city}]
 let _eventsLoading = false;
 let staffSortOrder = load('hr_staff_sort') || []; // array of staffId in display order
+let _allKickoffs = null;          // cached full kickoff list for clientes tab
+let _clientesMonthOffset = 0;     // month offset from today for clientes timeline
 // ensure estructura
 if (!cultura.empMonth && !cultura.gallery) cultura = { empMonth: null, gallery: [], posts: [] };
 
@@ -453,7 +456,7 @@ function pill(status, map, onclick) {
 function switchTab(tab) {
   currentTab = tab;
   document.querySelectorAll(".tab").forEach((t,i) => {
-    t.classList.toggle("active", ["hiring","projects","attendance","cultura","staff","turnos","horario","calendario","pagos"][i] === tab);
+    t.classList.toggle("active", ["hiring","projects","attendance","cultura","staff","turnos","horario","calendario","clientes","pagos"][i] === tab);
   });
   history.replaceState(null,'', location.pathname + (tab==='hiring'?'':'#'+tab));
   render();
@@ -469,6 +472,7 @@ function render() {
   else if (currentTab === "turnos") loadWeekEvents();
   else if (currentTab === "horario") renderHorario();
   else if (currentTab === "calendario") renderCalendario();
+  else if (currentTab === "clientes") renderClientesTab();
   else if (currentTab === "pagos") renderPagos();
 }
 
@@ -1868,7 +1872,7 @@ if (!candidates.length && !projects.length) {
 const _aliaIdx = staff.findIndex(s => /^(alia|aria)\b/i.test(s.name));
 if (_aliaIdx >= 0) { staff.splice(_aliaIdx, 1); save(KEY.staff, staff); }
 
-const _VALID_TABS = ["hiring","projects","attendance","cultura","staff","turnos","horario","calendario","pagos"];
+const _VALID_TABS = ["hiring","projects","attendance","cultura","staff","turnos","horario","calendario","clientes","pagos"];
 const _initTab = new URLSearchParams(location.search).get('tab') || location.hash.replace('#','');
 if (_initTab && _VALID_TABS.includes(_initTab)) {
   currentTab = _initTab;
@@ -2156,6 +2160,219 @@ function renderPagos() {
 // ══════════════════════════════════════════════
 // CALENDARIO MENSUAL
 // ══════════════════════════════════════════════
+// ══════════════════════════════════════════════
+// CLIENTES TAB — timeline view
+// ══════════════════════════════════════════════
+async function fetchAllKickoffs() {
+  if (_allKickoffs) return _allKickoffs;
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/kickoffs?select=data`, {
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
+    });
+    if (!res.ok) return [];
+    const rows = await res.json();
+    _allKickoffs = rows.map(r => r.data).filter(d => d && !d.deletedAt && (d.arrivalDate || d.arrivalDate2));
+  } catch(e) { _allKickoffs = []; }
+  return _allKickoffs;
+}
+
+function parseDateStr(s) { return s ? new Date(s + 'T00:00:00') : null; }
+function addDays(d, n) { const r=new Date(d); r.setDate(r.getDate()+n); return r; }
+function isoDate(d) { return d.toISOString().slice(0,10); }
+
+function clientNights(arrivalDate, departureDate) {
+  if (!arrivalDate || !departureDate) return 0;
+  const a = parseDateStr(arrivalDate), b = parseDateStr(departureDate);
+  return Math.round((b - a) / 86400000);
+}
+
+function renderClientesTab() {
+  const toolbar = document.getElementById('toolbar');
+  const content = document.getElementById('content');
+
+  // date range: 35-day window starting 2 days before today in the current month offset
+  const baseDate = new Date();
+  baseDate.setMonth(baseDate.getMonth() + _clientesMonthOffset);
+  const yr = baseDate.getFullYear(), mo = baseDate.getMonth();
+  const rangeStart = new Date(yr, mo, 1);
+  const daysInMonth = new Date(yr, mo+1, 0).getDate();
+  const rangeEnd = new Date(yr, mo, daysInMonth);
+
+  // Build days array
+  const days = [];
+  for (let d = new Date(rangeStart); d <= rangeEnd; d = addDays(d,1)) days.push(isoDate(d));
+
+  const today = isoDate(new Date());
+  const MONTH_NAMES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const monthLabel = `${MONTH_NAMES[mo]} ${yr}`;
+
+  toolbar.innerHTML = `
+    <button class="tbtn" onclick="_clientesMonthOffset--;_allKickoffs=null;renderClientesTab()">← Anterior</button>
+    <button class="tbtn primary" onclick="_clientesMonthOffset=0;_allKickoffs=null;renderClientesTab()">Hoy</button>
+    <button class="tbtn" onclick="_clientesMonthOffset++;_allKickoffs=null;renderClientesTab()">Siguiente →</button>
+    <span style="margin-left:12px;font-size:13px;font-weight:500;color:var(--ink)">${monthLabel}</span>
+    <span style="margin-left:auto;font-size:11px;color:var(--ink3)">Línea de tiempo · Llegadas y salidas</span>`;
+
+  content.innerHTML = `<div style="text-align:center;padding:40px;color:var(--ink3)"><span style="color:var(--gold)">⟳</span> Cargando clientes…</div>`;
+
+  fetchAllKickoffs().then(kickoffs => {
+    if (currentTab !== 'clientes') return;
+
+    // Build active stays list (clients with stays overlapping this month)
+    const stays = [];
+    kickoffs.forEach(d => {
+      const addStay = (arr, dep, idx) => {
+        if (!arr) return;
+        const a = parseDateStr(arr);
+        const b = dep ? parseDateStr(dep) : addDays(a, 1);
+        // overlaps range?
+        if (a > rangeEnd || b < rangeStart) return;
+        const name = (d.guestName || d.tripName || '').trim() || 'Sin nombre';
+        const rawCity = (d.city||d.Ciudad||d.destinacion||d.destination||'').toLowerCase();
+        const city = rawCity.includes('mde')||rawCity.includes('medellin')||rawCity.includes('medellín') ? 'MDE'
+                   : rawCity.includes('ctg')||rawCity.includes('cartagena') ? 'CTG' : '';
+        const concierge = d.conciergeAssigned||d.concierge||d.conciergeRep||'';
+        const nights = clientNights(arr, dep);
+        stays.push({ name, city, concierge, arrivalDate: arr, departureDate: dep, a, b, nights, pax: d.pax||d.groupSize||d.guests||d.numberOfGuests||'' });
+      };
+      addStay(d.arrivalDate, d.departureDate, 0);
+      if (d.arrivalDate2) addStay(d.arrivalDate2, d.departureDate2, 1);
+    });
+
+    // Sort by arrival date
+    stays.sort((a,b) => a.a - b.a);
+
+    // Today summary
+    const todayDate = parseDateStr(today);
+    const todayStays = stays.filter(s => s.a <= todayDate && s.b > todayDate);
+    const arriving  = stays.filter(s => s.arrivalDate === today);
+    const departing = stays.filter(s => s.departureDate === today);
+
+    // Color by city/concierge
+    const CITY_COLOR = { CTG: {color:'#be185d',bg:'#fce7f3'}, MDE: {color:'#7c3aed',bg:'#ede9fe'}, '': {color:'#0891b2',bg:'#cffafe'} };
+    const getStyle = (s) => CITY_COLOR[s.city] || CITY_COLOR[''];
+
+    // DAY headers — group by week label
+    const DAY_LETTERS = ['D','L','M','M','J','V','S'];
+
+    // Summary cards
+    const summaryHtml = `
+    <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+      <div style="flex:1;min-width:140px;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 18px;border-left:3px solid #059669">
+        <div style="font-size:22px;font-weight:700;color:#059669">${arriving.length}</div>
+        <div style="font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px">⬆ Llegan hoy</div>
+        ${arriving.map(s=>`<div style="font-size:10px;color:var(--ink3);margin-top:4px">${s.name}${s.city?' · '+s.city:''}</div>`).join('')}
+      </div>
+      <div style="flex:1;min-width:140px;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 18px;border-left:3px solid #7c3aed">
+        <div style="font-size:22px;font-weight:700;color:#7c3aed">${departing.length}</div>
+        <div style="font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px">⬇ Salen hoy</div>
+        ${departing.map(s=>`<div style="font-size:10px;color:var(--ink3);margin-top:4px">${s.name}${s.city?' · '+s.city:''}</div>`).join('')}
+      </div>
+      <div style="flex:1;min-width:140px;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 18px;border-left:3px solid var(--gold)">
+        <div style="font-size:22px;font-weight:700;color:var(--gold)">${todayStays.length}</div>
+        <div style="font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px">🏨 Hospedados</div>
+        ${todayStays.slice(0,3).map(s=>`<div style="font-size:10px;color:var(--ink3);margin-top:4px">${s.name}${s.city?' · '+s.city:''}</div>`).join('')}
+        ${todayStays.length>3?`<div style="font-size:10px;color:var(--ink3)">+${todayStays.length-3} más</div>`:''}
+      </div>
+      <div style="flex:1;min-width:140px;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 18px;border-left:3px solid var(--ink3)">
+        <div style="font-size:22px;font-weight:700;color:var(--ink)">${stays.length}</div>
+        <div style="font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px">📋 Este mes</div>
+        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+          ${Object.entries(stays.reduce((acc,s)=>{acc[s.city||'—']=(acc[s.city||'—']||0)+1;return acc;},{})).map(([c,n])=>`<span style="font-size:9px;background:${CITY_COLOR[c]?.bg||'#f3f4f6'};color:${CITY_COLOR[c]?.color||'#374151'};padding:1px 6px;border-radius:10px">${c||'—'} ${n}</span>`).join('')}
+        </div>
+      </div>
+    </div>`;
+
+    if (!stays.length) {
+      content.innerHTML = summaryHtml + `<div style="text-align:center;padding:40px;color:var(--ink3);background:var(--white);border:1px solid var(--border);border-radius:8px">Sin reservas activas este mes.</div>`;
+      return;
+    }
+
+    // Timeline table
+    const COL_W = 36; // px per day
+    const NAME_W = 180;
+
+    // Header row: day numbers
+    const headerCells = days.map(d => {
+      const dt = parseDateStr(d);
+      const isToday = d === today;
+      const dow = DAY_LETTERS[dt.getDay()];
+      const dayNum = dt.getDate();
+      return `<th style="width:${COL_W}px;min-width:${COL_W}px;padding:3px 0;text-align:center;font-size:9px;font-weight:${isToday?700:400};color:${isToday?'var(--gold)':'var(--ink3)'};border-right:1px solid var(--border2);background:${isToday?'#fef9f0':'var(--sand)'}${dt.getDay()===0||dt.getDay()===6?';opacity:.6':''}">
+        <div>${dow}</div>
+        <div style="font-size:11px;color:${isToday?'var(--gold)':'var(--ink)'};font-weight:${isToday?700:400}">${dayNum}</div>
+      </th>`;
+    }).join('');
+
+    // Client rows
+    const bodyRows = stays.map(s => {
+      const st = getStyle(s);
+      const initN = s.name.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+
+      const cells = days.map(d => {
+        const dt = parseDateStr(d);
+        const isToday = d === today;
+        const inStay  = dt >= s.a && dt < s.b;
+        const isFirst = d === s.arrivalDate;
+        const isLastDay = s.departureDate && d === isoDate(addDays(s.b,-1));
+        const onlyDay = isFirst && isLastDay;
+
+        if (!inStay) {
+          return `<td style="width:${COL_W}px;border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);background:${isToday?'#fef9f0':''}" ></td>`;
+        }
+
+        const radius = onlyDay ? '20px' : isFirst ? '20px 0 0 20px' : isLastDay ? '0 20px 20px 0' : '0';
+        const showLabel = isFirst;
+        const nightsLabel = s.nights > 0 ? `${s.nights}n` : '';
+
+        return `<td style="width:${COL_W}px;border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);padding:3px 0;background:${isToday?'#fef9f0':''}">
+          <div style="background:${st.color};border-radius:${radius};height:28px;display:flex;align-items:center;${isFirst?'padding-left:8px':''}${isLastDay&&!isFirst?'padding-right:4px':''}overflow:hidden;white-space:nowrap" title="${s.name}${s.city?' · '+s.city:''}${s.nights?' · '+s.nights+' noches':''}">
+            ${showLabel?`<span style="font-size:9px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:${COL_W*4}px">${nightsLabel?nightsLabel+' · ':''}</span>`:''}
+          </div>
+        </td>`;
+      }).join('');
+
+      return `<tr>
+        <td style="position:sticky;left:0;z-index:2;background:var(--white);border-bottom:1px solid var(--border2);border-right:2px solid var(--border);padding:6px 10px;min-width:${NAME_W}px;max-width:${NAME_W}px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="width:28px;height:28px;border-radius:50%;background:${st.color};color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">${initN}</div>
+            <div style="overflow:hidden">
+              <div style="font-size:12px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.name}</div>
+              <div style="font-size:10px;color:var(--ink3)">${[s.city,s.nights?s.nights+' noches':'',s.concierge].filter(Boolean).join(' · ')}</div>
+            </div>
+          </div>
+        </td>
+        ${cells}
+      </tr>`;
+    }).join('');
+
+    const tableHtml = `
+    <div style="overflow-x:auto;border:1px solid var(--border);background:var(--white);border-radius:4px">
+      <table style="border-collapse:collapse;table-layout:fixed">
+        <thead style="position:sticky;top:143px;z-index:5">
+          <tr>
+            <th style="position:sticky;left:0;z-index:6;width:${NAME_W}px;min-width:${NAME_W}px;background:var(--sand);padding:8px 12px;font-size:11px;text-align:left;border-bottom:1px solid var(--border2);border-right:2px solid var(--border);color:var(--ink3);font-weight:500;letter-spacing:.05em;text-transform:uppercase">Cliente</th>
+            ${headerCells}
+          </tr>
+        </thead>
+        <tbody>${bodyRows}</tbody>
+      </table>
+    </div>`;
+
+    content.innerHTML = summaryHtml + tableHtml;
+
+    // Scroll to today
+    setTimeout(() => {
+      const tbl = content.querySelector('table');
+      if (!tbl) return;
+      const todayIdx = days.indexOf(today);
+      if (todayIdx < 0) return;
+      const scrollX = NAME_W + todayIdx * COL_W - 80;
+      content.querySelector('div[style*="overflow-x:auto"]').scrollLeft = Math.max(0, scrollX);
+    }, 50);
+  });
+}
+
 function renderCalendario() {
   const toolbar = document.getElementById('toolbar');
   const content = document.getElementById('content');
