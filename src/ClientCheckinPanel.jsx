@@ -8,9 +8,19 @@ const CITY_NAMES = {
   TUL: "Tulum", BOG: "Bogotá", CAB: "Los Cabos",
 };
 
+const CITY_CODE_FROM_NAME = Object.fromEntries(
+  Object.entries(CITY_NAMES).map(([code, name]) => [name.toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,""), code])
+);
+function normCityCode(s) {
+  const up = s.trim().toUpperCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  if (CITY_NAMES[up]) return up;
+  if (CITY_CODE_FROM_NAME[up]) return CITY_CODE_FROM_NAME[up];
+  const extra = { "MEXICO CITY":"CDMX","CIUDAD DE MEXICO":"CDMX","LOS CABOS":"CAB","BOGOTA":"BOG" };
+  return extra[up] || up;
+}
 function cityLabel(code) {
   if (!code) return "";
-  return String(code).split(",").map(c => CITY_NAMES[c.trim().toUpperCase()] || c.trim()).filter(Boolean).join(" · ");
+  return String(code).split(",").map(c => { const k = normCityCode(c); return CITY_NAMES[k] || c.trim(); }).filter(Boolean).join(" · ");
 }
 
 function fmtDate(d) {
