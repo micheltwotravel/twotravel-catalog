@@ -165,7 +165,10 @@ ul.bullet-list li { margin-bottom: 5px; }
     <a href="#bodas" class="nav-link"><span class="icon">💍</span> Bodas</a>
     <a href="#mesas" class="nav-link"><span class="icon">🪑</span> Plano de Mesas</a>
     <a href="#calendarios" class="nav-link"><span class="icon">📅</span> Calendarios</a>
-    <a href="#hr" class="nav-link"><span class="icon">🧑‍💼</span> HR</a>
+    <a href="#hr" class="nav-link"><span class="icon">🧑‍💼</span> HR — Panel de Equipo</a>
+    <a href="#hr-turnos" class="nav-link"><span class="icon">🕐</span> Turnos semanales</a>
+    <a href="#hr-horario" class="nav-link"><span class="icon">🗓</span> Horario fijo</a>
+    <a href="#hr-calendario" class="nav-link"><span class="icon">📆</span> Calendario mensual</a>
     <a href="#marketing" class="nav-link"><span class="icon">📸</span> Marketing</a>
     <a href="#kpis" class="nav-link"><span class="icon">📊</span> KPIs</a>
     <a href="#client-view" class="nav-link"><span class="icon">🌐</span> Vista del Cliente</a>
@@ -660,6 +663,28 @@ ul.bullet-list li { margin-bottom: 5px; }
     <tr><td><strong>URL</strong></td><td>Escribe o pega la URL de la imagen y presiona Enter. Se muestra como preview.</td></tr>
   </table></div>
 
+  <h3>Bloque gris (item sin foto)</h3>
+  <p>Cuando un item no tiene fotos asignadas, en modo edición aparece un bloque gris con dos opciones:</p>
+  <div class="mockup">
+    <div class="mockup-title">Bloque gris — opciones</div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;background:var(--bg3);border-radius:8px;font-size:13px;color:var(--fg3)">
+      <span style="font-size:20px">✦</span>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span class="mock-btn blue">1 · Agregar foto</span>
+        <span class="mock-btn">2 · Sin bloque imagen</span>
+      </div>
+    </div>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>Opción</th><th>Qué hace</th></tr>
+    <tr><td><strong>1 · Agregar foto</strong></td><td>Pide una URL de imagen. Al confirmar, se agrega como foto del item</td></tr>
+    <tr><td><strong>2 · Sin bloque imagen</strong></td><td>Oculta permanentemente el bloque gris en la vista del cliente. El item se muestra solo con texto, sin espacio reservado para foto. Se guarda al hacer save del itinerario.</td></tr>
+  </table></div>
+  <div class="callout">
+    <strong>Persistencia</strong>
+    La opción "Sin bloque imagen" se guarda en Supabase junto con el snapshot del itinerario. Se mantiene aunque el concierge recargue la página.
+  </div>
+
   <h3>VideosField — Videos del Item</h3>
   <p>Acepta URLs de plataformas de video. Compatible con:</p>
   <ul class="bullet-list">
@@ -831,14 +856,163 @@ ul.bullet-list li { margin-bottom: 5px; }
 <section id="hr">
   <div class="section-label">🧑‍💼 HR</div>
   <h2>Panel de Recursos Humanos</h2>
-  <p>Centraliza la información del equipo Two Travel. Accesible solo para admin.</p>
+  <p>El panel HR (<code>/hr.html</code>) centraliza la gestión del equipo Two Travel: contrataciones, proyectos, asistencia, turnos semanales, horario fijo, calendario mensual y pagos internos. Tiene 9 pestañas en la barra superior.</p>
+
+  <div class="table-wrap"><table>
+    <tr><th>Pestaña</th><th>Qué hace</th><th>Acceso sugerido</th></tr>
+    <tr><td>👥 <strong>Hiring</strong></td><td>Pipeline de candidatos: estado (Contactado → Contratado), notas por candidato, historial de actualizaciones</td><td>Admin, Dirección</td></tr>
+    <tr><td>📋 <strong>Proyectos</strong></td><td>Board estilo kanban: Backlog, Planning, En Curso, Completado. Cada proyecto tiene estado, responsable y fechas</td><td>Admin, Dirección</td></tr>
+    <tr><td>📅 <strong>Asistencia</strong></td><td>Grid diario con estado de cada persona: Presente ✓ / Ausente ✗ / Day Off ✦. Sub-tabs: Standup y Semana</td><td>Admin</td></tr>
+    <tr><td>🌟 <strong>Cultura</strong></td><td>Empleado del mes, galería de fotos del equipo, posts internos</td><td>Admin</td></tr>
+    <tr><td>⚙️ <strong>Equipo</strong></td><td>Directorio completo: agregar, editar o eliminar personas. Se asigna el <em>team</em> que determina sus turnos disponibles</td><td>Admin</td></tr>
+    <tr><td>🕐 <strong>Turnos</strong></td><td>Asignación semanal de turnos por persona. Ver sección siguiente →</td><td>Admin, Dirección</td></tr>
+    <tr><td>🗓 <strong>Horario Fijo</strong></td><td>Días de oficina por equipo (editable). Ver sección siguiente →</td><td>Admin</td></tr>
+    <tr><td>📆 <strong>Calendario</strong></td><td>Vista mensual de todos los turnos. Ver sección siguiente →</td><td>Admin, Dirección, equipo</td></tr>
+    <tr><td>💰 <strong>Pagos</strong></td><td>Créditos y pagos internos por mes: monto, banco, estado (Pendiente / Pagado), responsable</td><td>Admin, Finance</td></tr>
+  </table></div>
+</section>
+
+<!-- HR TURNOS -->
+<section id="hr-turnos">
+  <h2>🕐 Turnos Semanales</h2>
+  <p>El tab <strong>Turnos</strong> muestra un grid de 7 días con todas las personas del equipo, agrupadas por área. Cada celda representa un día de trabajo.</p>
+
+  <h3>Barra de herramientas (Turnos)</h3>
+  <div class="mockup">
+    <div class="mockup-title">Toolbar</div>
+    <div class="toolbar">
+      <span class="tb-btn wide">← Anterior</span>
+      <span class="tb-btn wide green-c">Esta semana</span>
+      <span class="tb-btn wide">Siguiente →</span>
+      <span class="tb-btn wide amber-c">⚡ Auto Julián</span>
+      <span class="tb-btn wide" style="background:#fef3c7;color:#92400e">💡 Sugerencias</span>
+      <span class="tb-btn wide red-c">🗑 Limpiar semana</span>
+    </div>
+  </div>
+
+  <div class="table-wrap"><table>
+    <tr><th>Botón</th><th>Qué hace</th></tr>
+    <tr><td><strong>← / →</strong></td><td>Navega entre semanas anteriores y futuras</td></tr>
+    <tr><td><strong>Esta semana</strong></td><td>Vuelve a la semana actual</td></tr>
+    <tr><td><strong>⚡ Auto Julián</strong></td><td>Aplica automáticamente el turno "Trabajo en Campo 09:00–17:00" a Julián Pardo en todos los días vacíos Lun–Sáb de la semana visible</td></tr>
+    <tr><td><strong>💡 Sugerencias</strong></td><td>Aplica turnos sugeridos según las reglas automáticas (ej. si hay check-in CTG → asigna turno DIA, si hay bote → asigna BOTE a Jr Concierge)</td></tr>
+    <tr><td><strong>🗑 Limpiar semana</strong></td><td>Borra todos los turnos de la semana actual para empezar desde cero</td></tr>
+  </table></div>
+
+  <h3>Tipos de turno disponibles</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Código</th><th>Nombre</th><th>Horario</th><th>Equipo</th></tr>
+    <tr><td><code>DIA</code></td><td>Day Time Concierge</td><td>09:00–17:00</td><td>Todos</td></tr>
+    <tr><td><code>JR</code></td><td>Jr Day Time</td><td>09:00–18:00</td><td>Todos</td></tr>
+    <tr><td><code>BOTE</code></td><td>Día de Bote</td><td>08:00–16:00</td><td>Jr Concierge</td></tr>
+    <tr><td><code>NITE</code></td><td>Night Time Concierge</td><td>17:00–01:00</td><td>Todos</td></tr>
+    <tr><td><code>ADM</code></td><td>Día Administrativo</td><td>10:00–18:00</td><td>Todos</td></tr>
+    <tr><td><code>OFF</code></td><td>Time Off</td><td>Todo el día</td><td>Todos</td></tr>
+    <tr><td><code>BOD</code></td><td>Boda</td><td>09:00–21:00</td><td>Todos</td></tr>
+    <tr><td><code>REM</code></td><td>Remoto</td><td>🏠 Remote</td><td>Todos</td></tr>
+    <tr><td><code>CAMPO</code></td><td>Trabajo en Campo</td><td>09:00–17:00</td><td>Logistics (Julián)</td></tr>
+    <tr><td><code>CHIN</code></td><td>Check In Only</td><td>10:00–15:00</td><td>Logistics</td></tr>
+    <tr><td><code>WED</code></td><td>Weddings</td><td>10:00–17:00</td><td>Logistics</td></tr>
+    <tr><td><code>MENU</code></td><td>Prueba de Menú</td><td>09:00–17:00</td><td>Chef (Miguel Cruz)</td></tr>
+    <tr><td><code>COB</code></td><td>Chef on Board</td><td>08:00–16:00</td><td>Chef</td></tr>
+    <tr><td><code>BBQ</code></td><td>BBQ</td><td>11:00–19:00</td><td>Chef</td></tr>
+    <tr><td><code>CDIN</code></td><td>Chef Dinner</td><td>12:00–20:00</td><td>Chef</td></tr>
+    <tr><td><code>CSRV</code></td><td>Chef Service</td><td>09:00–17:00</td><td>Chef</td></tr>
+    <tr><td><code>LBOX</code></td><td>Lunch Box</td><td>09:00–17:00</td><td>Chef</td></tr>
+  </table></div>
+
+  <h3>Reglas automáticas (💡 Sugerencias)</h3>
   <ul class="bullet-list">
-    <li>Directorio del equipo (nombre, email, teléfono, ciudad)</li>
-    <li>Roles y áreas de trabajo (<code>TEAM_AREAS</code>)</li>
-    <li>Historial de pagos a concierges y juniors</li>
-    <li>Documentos del equipo (contratos, certificados)</li>
-    <li>Métricas de rendimiento por concierge (viajes atendidos, reseñas)</li>
+    <li>🛥 <strong>Día de Bote</strong> → Jr Concierge: turno BOTE 08:00–16:00</li>
+    <li>⚓ <strong>Check-In CTG + Check-In MDE mismo día</strong> → Logistics: Night Time 17:00–01:00</li>
+    <li>🏙 <strong>Check-In Medellín</strong> → Amaury Rocha: Day Time 09:00–17:00</li>
+    <li>📅 <strong>Julián Pardo</strong>: Trabajo en Campo 09:00–17:00 Lun–Sáb (auto ⚡)</li>
+    <li>🔑 <strong>Check-Out sin Check-In</strong> → solo Concierge Day Time</li>
+    <li>💒 <strong>Boda</strong> → turno Boda 09:00–21:00</li>
   </ul>
+
+  <h3>Asignar turno manualmente</h3>
+  <ol class="step-list">
+    <li>Haz clic en la celda de la persona y día que quieras editar</li>
+    <li>Se abre un picker con todos los turnos disponibles para ese equipo</li>
+    <li>Selecciona el turno. Se guarda automáticamente en la nube (Supabase)</li>
+    <li>Para borrar un turno: abre el picker y elige "— Sin turno —"</li>
+  </ol>
+
+  <div class="callout info">
+    <strong>Sincronización en la nube</strong>
+    Los turnos se guardan en Supabase (<code>hr_turnos_v1</code>). Cualquier cambio se ve en tiempo real para todas las personas con acceso al panel HR.
+  </div>
+</section>
+
+<!-- HR HORARIO FIJO -->
+<section id="hr-horario">
+  <h2>🗓 Horario Fijo</h2>
+  <p>El tab <strong>Horario Fijo</strong> muestra qué días de la semana cada equipo viene a la oficina. Es una tabla editable: haz clic en cualquier celda para activar o desactivar ese día.</p>
+
+  <div class="table-wrap"><table>
+    <tr><th>Equipo</th><th>Días fijos en oficina</th><th>Tipo</th></tr>
+    <tr><td>💼 Finanzas</td><td>Lunes y Martes</td><td>Fijo</td></tr>
+    <tr><td>📱 Community Manager</td><td>Martes</td><td>Fijo</td></tr>
+    <tr><td>📋 Project Manager</td><td>Martes</td><td>Fijo</td></tr>
+    <tr><td>🚗 Logistics</td><td>Lunes y Martes</td><td>Fijo</td></tr>
+    <tr><td>🍽 Chef</td><td>Martes</td><td>Ocasional</td></tr>
+    <tr><td>👤 Jr Concierge</td><td>Martes</td><td>Ocasional</td></tr>
+    <tr><td>🏡 Julián / Property</td><td>Martes</td><td>Ocasional</td></tr>
+    <tr><td>💑 Two Lovers</td><td>Martes y Miércoles</td><td>Ocasional</td></tr>
+  </table></div>
+
+  <div class="table-wrap" style="margin-top:16px"><table>
+    <tr><th>Botón</th><th>Qué hace</th></tr>
+    <tr><td><strong>🔗 Compartir</strong></td><td>Copia el link <code>#horario</code> para compartir con el equipo</td></tr>
+    <tr><td><strong>↺ Resetear</strong></td><td>Vuelve al horario por defecto guardado en el sistema</td></tr>
+    <tr><td>Celda con <strong>✓</strong></td><td>Día activo (viene a la oficina). Haz clic para desactivarlo</td></tr>
+    <tr><td>Celda con <strong>·</strong></td><td>Día inactivo (remoto o libre). Haz clic para activarlo</td></tr>
+  </table></div>
+
+  <div class="callout">
+    <strong>Almacenamiento local</strong>
+    Los cambios al horario fijo se guardan en el navegador (localStorage). Cada persona que edite verá sus propios cambios, no afecta a otras sesiones.
+  </div>
+</section>
+
+<!-- HR CALENDARIO -->
+<section id="hr-calendario">
+  <h2>📆 Calendario Mensual</h2>
+  <p>El tab <strong>Calendario</strong> muestra una vista de mes con todos los turnos asignados del equipo, día a día. Útil para planificación, enviar horarios al equipo y detectar días sin cobertura.</p>
+
+  <h3>Navegación</h3>
+  <div class="mockup">
+    <div class="mockup-title">Toolbar del Calendario</div>
+    <div class="toolbar">
+      <span class="tb-btn wide">← Anterior</span>
+      <span class="tb-btn wide green-c">Hoy</span>
+      <span class="tb-btn wide">Siguiente →</span>
+      <span class="tb-btn wide" style="font-size:12px">Diciembre 2026</span>
+      <span class="tb-btn wide" style="margin-left:auto">🔗 Compartir</span>
+    </div>
+  </div>
+
+  <div class="table-wrap"><table>
+    <tr><th>Botón</th><th>Qué hace</th></tr>
+    <tr><td><strong>← / →</strong></td><td>Navega entre meses anteriores y futuros</td></tr>
+    <tr><td><strong>Hoy</strong></td><td>Vuelve al mes actual</td></tr>
+    <tr><td><strong>🔗 Compartir</strong></td><td>Copia el link <code>twotravelvip.com/hr.html#calendario</code> para compartir. Cualquiera con el link puede ver el calendario completo del equipo</td></tr>
+  </table></div>
+
+  <h3>Cómo leer el calendario</h3>
+  <ul class="bullet-list">
+    <li>Cada día del mes muestra <strong>pills de colores</strong> con el nombre de la persona y su turno</li>
+    <li>El color del pill corresponde al tipo de turno (ej. BOTE = azul cielo, Chef = verde, Bodas = violeta)</li>
+    <li>Si hay más de 4 turnos en un día, aparece "+N más"</li>
+    <li>El día de hoy se resalta con fondo dorado</li>
+    <li>Hover sobre cualquier pill muestra nombre completo + horario exacto</li>
+  </ul>
+
+  <div class="callout tip">
+    <strong>Link directo para el equipo</strong>
+    El botón 🔗 Compartir genera un link que cualquier persona puede abrir. Los datos se cargan desde la nube (Supabase) automáticamente, así todos ven el mismo horario actualizado.
+  </div>
 </section>
 
 <!-- MARKETING -->
