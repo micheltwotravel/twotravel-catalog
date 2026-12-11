@@ -722,6 +722,7 @@ function buildDays(matched, lang, dayMeta, tripCityRaw, clientType = 1) {
       tierTotal       : cartItem.tierTotal || 0,
       _boatBadge      : !!cartItem._boatBadge,
       _boatData       : cartItem._boatData || null,
+      _noImgBlock     : !!cartItem.noImgBlock,
       notes           : cartItem.notes || "",
       passengers      : cartItem.passengers || "",
       _subItems       : Array.isArray(cartItem.subItems) ? cartItem.subItems : null,
@@ -3705,6 +3706,7 @@ export default function ItineraryPrintView() {
             else if (field === "priceTiers")   cartMirror.priceTiers = val;
             else if (field === "passengers")   cartMirror.passengers = val;
             else if (field === "duration")     cartMirror.duration = val;
+            else if (field === "_noImgBlock")  cartMirror.noImgBlock = val;
             if (Object.keys(cartMirror).length) {
               updated._rawCartItem = { ...updated._rawCartItem, ...cartMirror };
             }
