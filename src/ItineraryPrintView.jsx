@@ -47,7 +47,7 @@ function renderMd(text) {
   return parts;
 }
 
-function Editable({ value, tag: Tag = "span", className = "", editMode, style, onChange, multiline }) {
+function Editable({ value, tag: Tag = "span", className = "", editMode, style, onChange, multiline, placeholder }) {
   const ref = useRef();
   const taRef = useRef();
   if (!editMode) {
@@ -82,6 +82,7 @@ function Editable({ value, tag: Tag = "span", className = "", editMode, style, o
         <textarea
           key={value}
           defaultValue={value}
+          placeholder={placeholder}
           className={className}
           ref={r => { taRef.current = r; if (r) { r.style.height = "auto"; r.style.height = (r.scrollHeight + 4) + "px"; } }}
           style={{
@@ -607,9 +608,9 @@ function matchCart(cartRaw, catalog, kickoff) {
     const svc = s || {
       name: item.name || item.displayName || "",
       name_en: item.name_en || item.name || "",
-      description: { es: item.description_es || "", en: item.description_en || "" },
-      descriptionEs: item.description_es || "",
-      descriptionEn: item.description_en || "",
+      description: { es: item.description_es || item.description || "", en: item.description_en || item.description || "" },
+      descriptionEs: item.description_es || item.description || "",
+      descriptionEn: item.description_en || item.description || "",
       image: driveImgUrl(item.image || ""),
       images: (Array.isArray(item.images) ? item.images : []).map(driveImgUrl).filter(Boolean),
       category: item.category || "",
@@ -659,8 +660,8 @@ function buildDays(matched, lang, dayMeta, tripCityRaw, clientType = 1) {
       map.get(key).push({ isBlock: true, cartItem, sort: Number(cartItem.sortOrder ?? idx), _rawCartItem: cartItem });
       return;
     }
-    const _cartDescEs = (cartItem.description_es || "").trim();
-    const _cartDescEn = (cartItem.description_en || "").trim();
+    const _cartDescEs = (cartItem.description_es || cartItem.description || "").trim();
+    const _cartDescEn = (cartItem.description_en || cartItem.description || "").trim();
     const _isTbcEs = /^tbc$/i.test(_cartDescEs);
     const _isTbcEn = /^tbc$/i.test(_cartDescEn);
     const desc = lang === "es"
@@ -2633,8 +2634,8 @@ function EventBlock({ it, lang, editMode, onRemove, onDuplicate, hasFamilies, pa
         )}
 
         {/* Description — hidden for arrive-at-airport items (#49) */}
-        {it.description && it.category !== "recommendations" && !_isArriveItem && (
-          <Editable value={it.description} tag="p" className="ev-desc" editMode={editMode} onChange={v => patchItem?.("description", v)} multiline />
+        {it.category !== "recommendations" && !_isArriveItem && (it.description || editMode) && (
+          <Editable value={it.description || ""} tag="p" className="ev-desc" editMode={editMode} onChange={v => patchItem?.("description", v)} multiline placeholder="Agregar descripción…" />
         )}
 
         {/* Recommendations: rendered as section cards */}
