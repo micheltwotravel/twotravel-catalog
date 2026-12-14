@@ -3595,7 +3595,7 @@ function ItineraryCanvas({ kickoff, onSave, onCartChange, onLangChange, clientTy
           serviceDescription: r.activity,
           conciergeRep: concierge,
           serviceCategory: r.serviceCategory || "",
-          clientTotalUSD: r.precioCliente ? String(r.precioCliente) : "", precioProveedor: "", currency: "COP",
+          precioCOP: r.precioCliente ? String(r.precioCliente) : "", clientTotalUSD: "", precioProveedor: "", currency: "COP",
           servicesStatus: "Confirmed", _source: "itinerary",
           _kickoffId: kickoffId, _itemUid: r._itemUid,
           createdAt: new Date().toISOString(),
