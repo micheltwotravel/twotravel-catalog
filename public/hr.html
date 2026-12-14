@@ -1900,7 +1900,13 @@ const _MANUAL_CLIENTS_KEY = 'hr_manual_clients_v1';
 function getManualClientEvents(date) {
   try {
     const all = JSON.parse(localStorage.getItem(_MANUAL_CLIENTS_KEY)||'{}');
-    return (all[date]||[]).map(e=>({...e, _manual:true}));
+    const evs = (all[date]||[]).map(e=>({...e, _manual:true}));
+    // Also include stays added in CLIENTES tab
+    manualClientStays.forEach(m => {
+      if (m.arrivalDate === date)   evs.push({name:m.name, type:'checkin',  city:m.city||'', _manual:true, _fromStay:true});
+      if (m.departureDate === date) evs.push({name:m.name, type:'checkout', city:m.city||'', _manual:true, _fromStay:true});
+    });
+    return evs;
   } catch(e) { return []; }
 }
 
@@ -2752,7 +2758,7 @@ function renderClientesTab() {
     const tableHtml = `
     <div style="overflow-x:auto;border:1px solid var(--border);background:var(--white);border-radius:4px">
       <table style="border-collapse:collapse;table-layout:fixed">
-        <thead style="position:sticky;top:143px;z-index:5">
+        <thead style="position:sticky;top:153px;z-index:5">
           <tr>
             <th style="position:sticky;left:0;z-index:6;width:${NAME_W}px;min-width:${NAME_W}px;background:var(--sand);padding:8px 12px;font-size:11px;text-align:left;border-bottom:1px solid var(--border2);border-right:2px solid var(--border);color:var(--ink3);font-weight:500;letter-spacing:.05em;text-transform:uppercase">Cliente</th>
             ${headerCells}
