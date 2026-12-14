@@ -3488,9 +3488,31 @@ function ItineraryCanvas({ kickoff, onSave, onCartChange, onLangChange, clientTy
     if (!guestName) { alert("El kickoff no tiene nombre del cliente."); return; }
 
     const selectedItems = days
-      .flatMap(d => d.items.filter(it => it.type !== "block" && it._uid && exportSelected.has(it._uid)));
+      .flatMap((d, dayIdx) => d.items
+        .filter(it => it.type !== "block" && it._uid && exportSelected.has(it._uid))
+        .map(it => ({ ...it, _dayIdx: dayIdx }))
+      );
 
     if (selectedItems.length === 0) { alert("Selecciona al menos un item."); return; }
+
+    // Convert "10:00 AM" / "2:30 PM" → "10:00" / "14:30" for ISO date
+    const to24h = (tl) => {
+      if (!tl) return "";
+      const m12 = String(tl).match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (m12) {
+        let h = parseInt(m12[1], 10);
+        const mn = m12[2];
+        if (m12[3].toUpperCase() === "PM" && h !== 12) h += 12;
+        if (m12[3].toUpperCase() === "AM" && h === 12) h = 0;
+        return `${String(h).padStart(2,"0")}:${mn}`;
+      }
+      const m24 = String(tl).match(/^(\d{1,2}):(\d{2})$/);
+      if (m24) return `${m24[1].padStart(2,"0")}:${m24[2]}`;
+      return "";
+    };
+
+    const arrDateStr = kickoff?.arrivalDate || kickoff?.checkIn || "";
+    const arrDateObj = arrDateStr ? new Date(arrDateStr + "T12:00:00") : null;
 
     setExportingItems(true);
     try {
@@ -3510,9 +3532,11 @@ function ItineraryCanvas({ kickoff, onSave, onCartChange, onLangChange, clientTy
           (r._itemUid ? r._itemUid === item._uid : r.activity === itemName && r.client === guestName)
         );
         if (alreadyExported) continue;
-        const baseDate = kickoff?.arrivalDate || kickoff?.checkIn || "";
-        const timeStr  = item.timeLabel || "";
-        const dateVal  = baseDate ? (timeStr ? `${baseDate}T${timeStr}` : `${baseDate}T10:00`) : "";
+        const dayDate = arrDateObj
+          ? new Date(arrDateObj.getTime() + item._dayIdx * 86400000).toISOString().slice(0, 10)
+          : arrDateStr;
+        const timeStr = to24h(item.timeLabel);
+        const dateVal = dayDate ? (timeStr ? `${dayDate}T${timeStr}` : `${dayDate}T10:00`) : "";
         newRows.push({
           id:              `core_${kickoffId}_${item._uid || Date.now()}`,
           _kickoffId:      kickoffId,
