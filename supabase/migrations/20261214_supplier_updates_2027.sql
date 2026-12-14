@@ -1,4 +1,4 @@
--- Tabla para formulario de actualización de datos proveedores 2027
+-- Tabla donde los proveedores guardan su formulario 2027
 create table if not exists public.supplier_updates_2027 (
   id              uuid primary key default gen_random_uuid(),
   nit             text not null,
@@ -7,27 +7,22 @@ create table if not exists public.supplier_updates_2027 (
   phone           text,
   email           text,
   city            text,
-  category        text,
   rates_changed   boolean default false,
-  rate_link       text,
-  rate_file_name  text,
-  comments        text,
-  status          text default 'submitted',
+  rate_link       text default '',
+  rate_file_name  text default '',
+  comments        text default '',
   submitted_at    timestamptz default now(),
-  created_at      timestamptz default now()
+  status          text default 'submitted'
 );
 
--- RLS: proveedores (anon) pueden insertar y leer/actualizar su propia fila
 alter table public.supplier_updates_2027 enable row level security;
 
-drop policy if exists "anon_insert_supplier_2027" on public.supplier_updates_2027;
-create policy "anon_insert_supplier_2027"
-  on public.supplier_updates_2027 for insert to anon with check (true);
+-- Acceso público: proveedores pueden insertar/actualizar sin autenticación
+create policy "public insert updates" on public.supplier_updates_2027
+  for insert with check (true);
 
-drop policy if exists "anon_select_supplier_2027" on public.supplier_updates_2027;
-create policy "anon_select_supplier_2027"
-  on public.supplier_updates_2027 for select to anon using (true);
+create policy "public select updates" on public.supplier_updates_2027
+  for select using (true);
 
-drop policy if exists "anon_update_supplier_2027" on public.supplier_updates_2027;
-create policy "anon_update_supplier_2027"
-  on public.supplier_updates_2027 for update to anon using (true);
+create policy "public update updates" on public.supplier_updates_2027
+  for update using (true) with check (true);

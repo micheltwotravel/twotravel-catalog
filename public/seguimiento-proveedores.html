@@ -50,6 +50,7 @@ html,body{min-height:100vh;font-family:'Inter',sans-serif;background:var(--bg);c
 .stats{
   background:var(--surface);border-bottom:1px solid var(--border);
   padding:12px 20px;display:flex;align-items:center;gap:0;
+  position:sticky;top:57px;z-index:45;
 }
 .stat{
   display:flex;flex-direction:column;gap:1px;
@@ -71,7 +72,7 @@ html,body{min-height:100vh;font-family:'Inter',sans-serif;background:var(--bg);c
 .toolbar{
   padding:10px 20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
   border-bottom:1px solid var(--border);background:var(--bg);
-  position:sticky;top:57px;z-index:40;
+  position:sticky;top:113px;z-index:40;
 }
 .search{
   flex:1;min-width:140px;max-width:260px;
@@ -92,7 +93,7 @@ table{width:100%;border-collapse:collapse;min-width:600px}
 thead th{
   padding:8px 12px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;
   color:var(--muted);text-align:left;border-bottom:1px solid var(--border);
-  background:var(--bg);position:sticky;top:101px;z-index:30;white-space:nowrap;
+  background:var(--bg);white-space:nowrap;
 }
 thead th:first-child{padding-left:20px}
 thead th:last-child{padding-right:20px;text-align:right}
@@ -362,17 +363,22 @@ async function syncFromSupabase() {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?select=nit,name,contact`, {
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
     });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const rows = await r.json();
+    const json = await r.json();
+    if (!r.ok) {
+      // Table may not exist yet
+      const msg = json?.message || '';
+      document.getElementById('lastSync').textContent = msg.includes('Could not find') ? '⚠ Tabla respuestas sin crear' : 'Sin conexión';
+      renderList(); return;
+    }
     respondedNits   = new Set();
     respondedNames  = new Set();
-    rows.forEach(row => {
+    json.forEach(row => {
       if (row.nit) respondedNits.add(String(row.nit).trim().replace(/\s/g,''));
       const n = (row.name || row.contact || '').toLowerCase().trim();
       if (n) respondedNames.add(n);
     });
     const t = new Date().toLocaleTimeString('es-CO', { hour:'2-digit', minute:'2-digit' });
-    document.getElementById('lastSync').textContent = `↺ ${t} · ${rows.length} resp.`;
+    document.getElementById('lastSync').textContent = `↺ ${t} · ${json.length} resp.`;
   } catch(e) {
     document.getElementById('lastSync').textContent = 'Sin conexión';
     console.warn('sync:', e);
@@ -420,8 +426,8 @@ function uid() { return Math.random().toString(36).slice(2,9) + Date.now().toStr
 // ── WA OPEN ───────────────────────────────────────────
 function buildMsg(name, isReminder) {
   return isReminder
-    ? `Hola *${name}*! 😊 Solo para recordarles que aún tenemos pendiente la actualización de sus datos 2027.\n\n👉 ${FORM_URL}\n\n¡Gracias! 🙏`
-    : `Hola *${name}*! 👋 Somos Two Travel. Les pedimos amablemente actualizar sus datos y tarifas 2027 en este formulario (5 min):\n\n👉 ${FORM_URL}\n\n¡Muchas gracias! 🙏`;
+    ? `Hola *${name}* 😊 ¡Feliz día! Les escribimos de Two Travel para recordarles que tenemos pendiente la actualización de sus datos 2027. Solo toma 2 minutos:\n\n👉 ${FORM_URL}\n\n¡Mil gracias! 🙏`
+    : `Hola *${name}* 👋 ¡Esperamos que estén muy bien! Les escribe Two Travel. Estamos actualizando nuestra base de proveedores para 2027 y nos gustaría contar con sus datos actualizados.\n\n¿Nos ayudan con este formulario? Solo toma 2 minutos:\n\n👉 ${FORM_URL}\n\n¡Mil gracias por su tiempo! 🙏`;
 }
 
 function openWA(id, name, isReminder) {
