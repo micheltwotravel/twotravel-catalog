@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tablero de Clientes — Two Travel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<style>
+:root{
+  --bg:#0d0d10;--surface:#17171c;--surface2:#1e1e25;--surface3:#26262f;
+  --border:#2e2e38;--border2:#3a3a46;
+  --text:#e8e8f0;--text2:#9494a8;--text3:#5a5a6e;
+  --gold:#c9a84c;--gold-dim:#8a7034;--gold-light:#e8c97a;
+  --green:#3dba78;--green-dim:#1d6640;
+  --blue:#4a9eff;--blue-dim:#1a4a7a;
+  --red:#ff5f5f;--red-dim:#7a1a1a;
+  --purple:#a78bfa;--purple-dim:#4c2e9a;
+  --orange:#fb923c;
+  --radius:10px;--radius-sm:6px;
+  --shadow:0 2px 12px rgba(0,0,0,.4);
+  --font:'Inter',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+/* ── TOOLBAR ── */
+.toolbar{position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:1px solid var(--border);
+  padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.toolbar-logo{font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--gold);text-transform:uppercase;white-space:nowrap}
+.toolbar-logo a{color:var(--gold);text-decoration:none}
+.toolbar-sep{width:1px;height:20px;background:var(--border);flex-shrink:0}
+.view-tabs{display:flex;gap:2px;background:var(--surface2);border-radius:8px;padding:3px}
+.view-tab{padding:5px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:500;color:var(--text2);border:none;background:none;transition:all .15s}
+.view-tab.active{background:var(--surface3);color:var(--text)}
+.nav-btn{width:28px;height:28px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;transition:all .15s}
+.nav-btn:hover{background:var(--surface3);color:var(--text)}
+.period-label{font-size:13px;font-weight:600;color:var(--text);min-width:150px;text-align:center;white-space:nowrap}
+.today-btn{padding:4px 10px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);color:var(--text2);font-size:11px;cursor:pointer;font-family:var(--font);transition:all .15s;white-space:nowrap}
+.today-btn:hover{background:var(--surface3);color:var(--text)}
+.filter-pill{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;cursor:pointer;border:1.5px solid var(--border2);background:none;color:var(--text2);font-family:var(--font);transition:all .15s;white-space:nowrap}
+.filter-pill.active{background:var(--gold);border-color:var(--gold);color:#111}
+.spacer{flex:1}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0}
+.sync-dot.loading{background:var(--orange);animation:blink .8s infinite}
+.sync-dot.error{background:var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── SEARCH ── */
+.search-wrap{position:relative;flex-shrink:0}
+.search-wrap input{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:5px 10px 5px 28px;font-size:12px;color:var(--text);font-family:var(--font);width:160px;outline:none}
+.search-wrap input::placeholder{color:var(--text3)}
+.search-wrap input:focus{border-color:var(--gold-dim);width:200px;transition:width .2s}
+.search-icon{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:12px;pointer-events:none}
+
+/* ── DAY VIEW ── */
+#view-day{padding:12px 16px}
+.day-header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.day-label-big{font-size:20px;font-weight:700;color:var(--text)}
+.day-sub{font-size:12px;color:var(--text2)}
+.lanes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:768px){.lanes{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.lanes{grid-template-columns:1fr}}
+.lane{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.lane-head{padding:8px 12px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
+.lane-head .count{background:var(--surface3);border-radius:20px;padding:1px 6px;font-size:9px;color:var(--text2)}
+.lane-body{padding:8px;display:flex;flex-direction:column;gap:6px;min-height:80px}
+.lane.lane-in .lane-head{color:var(--green)}
+.lane.lane-out .lane-head{color:var(--red)}
+.lane.lane-boat .lane-head{color:var(--blue)}
+.lane.lane-stay .lane-head{color:var(--text2)}
+.res-card{background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:8px 10px;cursor:pointer;transition:all .15s;position:relative}
+.res-card:hover{border-color:var(--gold-dim);background:var(--surface3)}
+.res-card .rc-name{font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res-card .rc-sub{font-size:10px;color:var(--text2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res-card .rc-badges{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+.badge{padding:2px 7px;border-radius:12px;font-size:9px;font-weight:600;letter-spacing:.04em}
+.badge-ctg{background:rgba(201,168,76,.18);color:var(--gold)}
+.badge-mde{background:rgba(74,158,255,.18);color:var(--blue)}
+.badge-bog{background:rgba(163,163,163,.18);color:#a3a3a3}
+.badge-cdmx{background:rgba(167,139,250,.18);color:var(--purple)}
+.badge-tul{background:rgba(61,186,120,.18);color:var(--green)}
+.badge-smr{background:rgba(251,146,60,.18);color:var(--orange)}
+.badge-concierge{background:var(--surface3);color:var(--text2)}
+.badge-nights{background:rgba(255,255,255,.06);color:var(--text3)}
+.res-card .rc-dot{width:6px;height:6px;border-radius:50%;position:absolute;top:8px;right:8px}
+.dot-nataly{background:#f472b6}
+.dot-giulia{background:#a78bfa}
+.dot-natalia{background:#34d399}
+.dot-caro{background:#fb923c}
+.dot-dani{background:#60a5fa}
+.dot-other{background:#9ca3af}
+.empty-lane{color:var(--text3);font-size:11px;padding:8px;text-align:center}
+
+/* ── TIMELINE VIEW ── */
+#view-timeline{padding:12px 16px;overflow-x:auto}
+.tl-container{min-width:900px}
+.tl-header{display:flex;border-bottom:1px solid var(--border);margin-bottom:0;position:sticky;top:60px;background:var(--bg);z-index:10}
+.tl-label-col{width:180px;flex-shrink:0;padding:6px 10px;font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.06em;text-transform:uppercase}
+.tl-days-col{flex:1;display:flex}
+.tl-day-cell{flex:1;text-align:center;padding:5px 2px;font-size:10px;color:var(--text3);border-left:1px solid var(--border);white-space:nowrap}
+.tl-day-cell.today{color:var(--gold);font-weight:700}
+.tl-row{display:flex;border-bottom:1px solid var(--border);align-items:center;min-height:36px;cursor:pointer;transition:background .1s}
+.tl-row:hover{background:var(--surface2)}
+.tl-row-label{width:180px;flex-shrink:0;padding:6px 10px}
+.tl-row-label .tl-name{font-size:11px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-row-label .tl-city{font-size:9px;color:var(--text2)}
+.tl-row-bars{flex:1;position:relative;height:36px}
+.tl-bar{position:absolute;top:6px;height:24px;border-radius:6px;display:flex;align-items:center;padding:0 7px;font-size:9px;font-weight:600;overflow:hidden;white-space:nowrap;cursor:pointer;transition:filter .15s}
+.tl-bar:hover{filter:brightness(1.2)}
+.tl-bar.bar-stay{background:linear-gradient(90deg,var(--gold-dim),rgba(138,112,52,.4))}
+.tl-bar.bar-boat{background:rgba(74,158,255,.35);border:1px solid rgba(74,158,255,.5);color:var(--blue)}
+.bar-label{color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.5)}
+
+/* ── CALENDAR VIEW ── */
+#view-cal{padding:12px 16px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dow{text-align:center;font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--text3);text-transform:uppercase;padding:4px 0}
+.cal-cell{background:var(--surface);border:1px solid var(--border);border-radius:8px;min-height:90px;padding:5px;cursor:default;transition:border-color .15s}
+.cal-cell.today{border-color:var(--gold-dim)}
+.cal-cell.other-month{opacity:.35}
+.cal-day-num{font-size:11px;color:var(--text2);margin-bottom:4px;font-weight:500}
+.cal-cell.today .cal-day-num{color:var(--gold);font-weight:700}
+.cal-pill{padding:1px 6px;border-radius:4px;font-size:9px;font-weight:600;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:filter .15s;line-height:1.5}
+.cal-pill:hover{filter:brightness(1.2)}
+.cal-pill.p-in{background:rgba(61,186,120,.25);color:var(--green);border-left:2px solid var(--green)}
+.cal-pill.p-out{background:rgba(255,95,95,.2);color:var(--red);border-left:2px solid var(--red)}
+.cal-pill.p-stay{background:rgba(201,168,76,.12);color:var(--gold)}
+.cal-pill.p-boat{background:rgba(74,158,255,.2);color:var(--blue)}
+.cal-more{font-size:9px;color:var(--text3);margin-top:2px}
+@media(max-width:600px){.cal-grid{grid-template-columns:repeat(7,1fr);gap:1px}
+.cal-cell{min-height:60px}.cal-pill{display:none}.cal-day-num{font-size:9px}}
+
+/* ── DETAIL DRAWER ── */
+.drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:none;align-items:flex-end}
+.drawer-overlay.open{display:flex}
+.drawer{background:var(--surface);border-top:1px solid var(--border2);border-radius:16px 16px 0 0;width:100%;max-width:520px;margin:0 auto;padding:20px;max-height:85vh;overflow-y:auto;animation:slideUp .2s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.drawer-handle{width:40px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 16px}
+.drawer-name{font-size:20px;font-weight:700;color:var(--text);margin-bottom:4px}
+.drawer-city{font-size:13px;color:var(--text2);margin-bottom:16px}
+.drawer-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.drawer-field{background:var(--surface2);border-radius:8px;padding:10px 12px}
+.drawer-field label{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);display:block;margin-bottom:4px}
+.drawer-field .df-val{font-size:13px;font-weight:600;color:var(--text)}
+.drawer-field .df-val.link{color:var(--blue);cursor:pointer;text-decoration:underline}
+.drawer-boat-days{margin-bottom:16px}
+.drawer-boat-days label{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);display:block;margin-bottom:6px}
+.boat-day-list{display:flex;flex-wrap:wrap;gap:6px}
+.boat-day-chip{padding:4px 10px;background:rgba(74,158,255,.18);border-radius:20px;font-size:11px;color:var(--blue);font-weight:600}
+.drawer-close{position:absolute;top:16px;right:16px;width:30px;height:30px;border-radius:8px;background:var(--surface3);border:none;color:var(--text2);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.drawer-close:hover{color:var(--text)}
+.drawer-btn{display:block;width:100%;padding:10px;background:var(--gold);border-radius:8px;border:none;color:#111;font-weight:700;font-size:13px;cursor:pointer;font-family:var(--font);margin-top:4px;transition:filter .15s;text-align:center;text-decoration:none}
+.drawer-btn:hover{filter:brightness(1.1)}
+.drawer-btn.secondary{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+.concierge-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+
+/* ── CONCIERGE LEGEND ── */
+.legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2);cursor:pointer;padding:2px 6px;border-radius:20px;transition:background .1s}
+.legend-item:hover{background:var(--surface2)}
+.legend-item.dim{opacity:.35}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ── EMPTY / LOADING ── */
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-state .es-icon{font-size:40px;margin-bottom:12px}
+.loading-spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border2);border-top-color:var(--gold);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- TOOLBAR -->
+<div class="toolbar" id="toolbar">
+  <div class="toolbar-logo"><a href="/menu.html">← Two Travel</a></div>
+  <div class="toolbar-sep"></div>
+  <div class="view-tabs">
+    <button class="view-tab active" data-view="day" onclick="setView('day')">Día</button>
+    <button class="view-tab" data-view="timeline" onclick="setView('timeline')">Timeline</button>
+    <button class="view-tab" data-view="cal" onclick="setView('cal')">Mes</button>
+  </div>
+  <div class="toolbar-sep"></div>
+  <button class="nav-btn" onclick="navPrev()">‹</button>
+  <div class="period-label" id="period-label">—</div>
+  <button class="nav-btn" onclick="navNext()">›</button>
+  <button class="today-btn" onclick="goToday()">Hoy</button>
+  <div class="toolbar-sep"></div>
+  <div class="legend" id="legend"></div>
+  <div class="spacer"></div>
+  <div class="search-wrap">
+    <span class="search-icon">⌕</span>
+    <input type="text" id="search" placeholder="Buscar cliente…" oninput="onSearch(this.value)">
+  </div>
+  <div class="sync-dot loading" id="sync-dot" title="Sincronizando…"></div>
+</div>
+
+<!-- DAY VIEW -->
+<div id="view-day" style="display:none">
+  <div class="lanes" id="day-lanes"></div>
+</div>
+
+<!-- TIMELINE VIEW -->
+<div id="view-timeline" style="display:none">
+  <div class="tl-container" id="tl-container"></div>
+</div>
+
+<!-- CALENDAR VIEW -->
+<div id="view-cal" style="display:none">
+  <div class="cal-grid" id="cal-grid"></div>
+</div>
+
+<!-- DETAIL DRAWER -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer(event)">
+  <div class="drawer" id="drawer">
+    <div class="drawer-handle"></div>
+    <button class="drawer-close" onclick="closeDrawerDirect()">✕</button>
+    <div id="drawer-content"></div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://zcgisoigfzytpanoaomq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_7k9A4WP1x7hDQdrsHY52jQ_Rpj3ASjU";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ── STATE ──
+let _reservations = [];
+let _view = "day";
+let _cursor = new Date(); // anchor date
+let _searchQ = "";
+let _conciergeFilter = new Set(); // empty = show all
+let _channel = null;
+
+// ── CONCIERGE COLORS ──
+const CONCIERGE_COLORS = {
+  nataly:   "#f472b6",
+  giulia:   "#a78bfa",
+  natalia:  "#34d399",
+  caro:     "#fb923c",
+  dani:     "#60a5fa",
+  carolina: "#fb923c",
+};
+function conciergeColor(name){
+  if(!name) return "#9ca3af";
+  const k = name.toLowerCase().trim();
+  for(const [key,col] of Object.entries(CONCIERGE_COLORS)) if(k.includes(key)) return col;
+  return "#9ca3af";
+}
+function conciergeKey(name){
+  if(!name) return "other";
+  const k = name.toLowerCase().trim();
+  for(const key of Object.keys(CONCIERGE_COLORS)) if(k.includes(key)) return key;
+  return "other";
+}
+
+// ── CITY BADGE ──
+const CITY_MAP = {
+  cartagena:["ctg","cartagena","cart"],"medellín":["mde","medellín","medellin"],"bogotá":["bog","bogotá","bogota"],
+  "ciudad de méxico":["cdmx","ciudad de mexico","ciudad de méxico","mexico city"],"tulum":["tul","tulum"],
+  "santa marta":["smr","santa marta"],"barranquilla":["baq","barranquilla"],"los cabos":["cab","cabos","los cabos"]
+};
+const CITY_CLASS = {cartagena:"badge-ctg","medellín":"badge-mde","bogotá":"badge-bog","ciudad de méxico":"badge-cdmx",tulum:"badge-tul","santa marta":"badge-smr",barranquilla:"badge-smr","los cabos":"badge-mde"};
+function normalizeCity(c){
+  if(!c) return "";
+  const lc = c.toLowerCase().trim();
+  for(const [std,aliases] of Object.entries(CITY_MAP)) if(aliases.some(a=>lc.includes(a))) return std;
+  return lc;
+}
+function cityBadge(city){
+  const nc = normalizeCity(city);
+  const cls = CITY_CLASS[nc]||"badge-concierge";
+  const labels = {cartagena:"CTG","medellín":"MDE","bogotá":"BOG","ciudad de méxico":"CDMX",tulum:"TUL","santa marta":"SMR",barranquilla:"BAQ","los cabos":"CAB"};
+  const lbl = labels[nc]||(nc.slice(0,3).toUpperCase());
+  if(!nc) return "";
+  return `<span class="badge ${cls}">${lbl}</span>`;
+}
+
+// ── DATE HELPERS ──
+function isoDate(d){
+  if(!d) return "";
+  const s = String(d).trim();
+  return s.slice(0,10);
+}
+function parseDateLocal(s){
+  if(!s) return null;
+  const d = new Date(s.slice(0,10)+"T12:00:00");
+  return isNaN(d)?null:d;
+}
+function addDays(d,n){
+  const r=new Date(d);r.setDate(r.getDate()+n);return r;
+}
+function sameDay(a,b){
+  return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+}
+function daysBetween(a,b){
+  return Math.round((b-a)/86400000);
+}
+function formatDate(s){
+  const d=parseDateLocal(s);
+  if(!d) return s||"—";
+  return d.toLocaleDateString("es-CO",{day:"numeric",month:"short",year:"numeric"});
+}
+const DOW_SHORT=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+const MON_SHORT=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+
+// ── LOAD DATA ──
+async function loadData(){
+  setSyncState("loading");
+  try{
+    const { data, error } = await sb.from("kickoffs")
+      .select("id,guestName,tripName,arrivalDate,departureDate,arrivalDate2,departureDate2,city1,city2,assignedConciergeName,assignedConcierge,concierges,boatDay,accommodationName,accommodationName2,groupSize,pax,destination")
+      .order("arrivalDate",{ascending:true});
+    if(error) throw error;
+    _reservations = (data||[]).filter(r=>
+      r.id && !/^(__kpi|qb_tok|__sys|_internal)/i.test(r.id) &&
+      (r.guestName?.trim()||r.tripName?.trim())
+    ).map(normalizeReservation);
+    setSyncState("ok");
+    renderAll();
+  }catch(e){
+    console.error(e);
+    setSyncState("error");
+  }
+}
+
+function normalizeReservation(k){
+  const getName = () => k.guestName?.trim()||k.tripName?.trim()||k.id;
+  const getConcierge = () => {
+    if(k.assignedConciergeName) return k.assignedConciergeName;
+    if(k.assignedConcierge) return k.assignedConcierge;
+    if(Array.isArray(k.concierges)) return k.concierges[0]||"";
+    if(typeof k.concierges==="string") return k.concierges;
+    return "";
+  };
+  // Build rows: may have city1 and city2
+  const rows = [];
+  if(k.arrivalDate){
+    rows.push({
+      _id:k.id+"_1", _kickoffId:k.id,
+      name: getName(),
+      lodging: k.accommodationName||"",
+      city: normalizeCity(k.city1||k.destination||""),
+      cityRaw: k.city1||k.destination||"",
+      checkIn: isoDate(k.arrivalDate),
+      checkOut: isoDate(k.departureDate),
+      concierge: getConcierge(),
+      boatDays: k.boatDay?[isoDate(k.boatDay)]:[],
+      pax: parseInt(k.groupSize||k.pax||"1",10)||1,
+    });
+  }
+  if(k.arrivalDate2){
+    rows.push({
+      _id:k.id+"_2", _kickoffId:k.id,
+      name: getName(),
+      lodging: k.accommodationName2||"",
+      city: normalizeCity(k.city2||""),
+      cityRaw: k.city2||"",
+      checkIn: isoDate(k.arrivalDate2),
+      checkOut: isoDate(k.departureDate2||k.departureDate),
+      concierge: getConcierge(),
+      boatDays:[],
+      pax: parseInt(k.groupSize||k.pax||"1",10)||1,
+    });
+  }
+  return rows;
+}
+
+function getReservations(){
+  const flat = _reservations.flat();
+  if(!_searchQ && _conciergeFilter.size===0) return flat;
+  return flat.filter(r=>{
+    if(_searchQ){
+      const q=_searchQ.toLowerCase();
+      if(!r.name.toLowerCase().includes(q)&&!r.city.toLowerCase().includes(q)&&
+         !r.concierge.toLowerCase().includes(q)) return false;
+    }
+    if(_conciergeFilter.size>0){
+      if(!_conciergeFilter.has(conciergeKey(r.concierge))) return false;
+    }
+    return true;
+  });
+}
+
+function setSyncState(s){
+  const dot=document.getElementById("sync-dot");
+  dot.className="sync-dot"+(s==="loading"?" loading":s==="error"?" error":"");
+}
+
+// ── REALTIME ──
+function subscribeRealtime(){
+  if(_channel) sb.removeChannel(_channel);
+  _channel = sb.channel("kickoffs-changes")
+    .on("postgres_changes",{event:"*",schema:"public",table:"kickoffs"},()=>{
+      loadData();
+    })
+    .subscribe();
+}
+
+// ── VIEW SWITCHING ──
+function setView(v){
+  _view=v;
+  document.querySelectorAll(".view-tab").forEach(t=>t.classList.toggle("active",t.dataset.view===v));
+  document.getElementById("view-day").style.display=v==="day"?"block":"none";
+  document.getElementById("view-timeline").style.display=v==="timeline"?"block":"none";
+  document.getElementById("view-cal").style.display=v==="cal"?"block":"none";
+  renderAll();
+}
+
+function navPrev(){
+  if(_view==="day") _cursor=addDays(_cursor,-1);
+  else if(_view==="timeline") _cursor=addDays(_cursor,-7);
+  else _cursor=new Date(_cursor.getFullYear(),_cursor.getMonth()-1,1);
+  renderAll();
+}
+function navNext(){
+  if(_view==="day") _cursor=addDays(_cursor,1);
+  else if(_view==="timeline") _cursor=addDays(_cursor,7);
+  else _cursor=new Date(_cursor.getFullYear(),_cursor.getMonth()+1,1);
+  renderAll();
+}
+function goToday(){
+  _cursor=new Date();
+  renderAll();
+}
+
+function updatePeriodLabel(){
+  const lbl=document.getElementById("period-label");
+  if(_view==="day"){
+    const today=new Date();
+    const isToday=sameDay(_cursor,today);
+    const isTomorrow=sameDay(_cursor,addDays(today,1));
+    const isYesterday=sameDay(_cursor,addDays(today,-1));
+    const prefix=isToday?"Hoy · ":isTomorrow?"Mañana · ":isYesterday?"Ayer · ":"";
+    lbl.textContent=prefix+DOW_SHORT[_cursor.getDay()]+" "+_cursor.getDate()+" "+MON_SHORT[_cursor.getMonth()];
+  } else if(_view==="timeline"){
+    const end=addDays(_cursor,13);
+    lbl.textContent=_cursor.getDate()+" "+MON_SHORT[_cursor.getMonth()]+" – "+end.getDate()+" "+MON_SHORT[end.getMonth()];
+  } else {
+    lbl.textContent=MON_SHORT[_cursor.getMonth()]+" "+_cursor.getFullYear();
+  }
+}
+
+function renderAll(){
+  updatePeriodLabel();
+  renderLegend();
+  if(_view==="day") renderDay();
+  else if(_view==="timeline") renderTimeline();
+  else renderCal();
+}
+
+// ── LEGEND ──
+function renderLegend(){
+  const concierges = [...new Set(_reservations.flat().map(r=>r.concierge).filter(Boolean))];
+  const knownOrder = ["nataly","giulia","natalia","caro","dani"];
+  concierges.sort((a,b)=>{
+    const ia=knownOrder.indexOf(conciergeKey(a));
+    const ib=knownOrder.indexOf(conciergeKey(b));
+    return (ia===-1?99:ia)-(ib===-1?99:ib);
+  });
+  const html=concierges.map(c=>{
+    const key=conciergeKey(c);
+    const dim=_conciergeFilter.size>0&&!_conciergeFilter.has(key);
+    const name=c.charAt(0).toUpperCase()+c.slice(1);
+    return `<div class="legend-item${dim?" dim":""}" onclick="toggleConciergeFilter('${key}')">
+      <div class="legend-dot" style="background:${conciergeColor(c)}"></div>
+      <span>${name}</span>
+    </div>`;
+  }).join("");
+  document.getElementById("legend").innerHTML=html;
+}
+
+function toggleConciergeFilter(key){
+  if(_conciergeFilter.has(key)) _conciergeFilter.delete(key);
+  else _conciergeFilter.add(key);
+  renderAll();
+}
+
+// ── DAY VIEW ──
+function renderDay(){
+  const date=_cursor;
+  const dateStr=isoDate(date);
+  const rsvs=getReservations();
+
+  const laneIn=rsvs.filter(r=>r.checkIn===dateStr);
+  const laneOut=rsvs.filter(r=>r.checkOut===dateStr);
+  const laneBoat=rsvs.filter(r=>r.boatDays.includes(dateStr));
+  const laneStay=rsvs.filter(r=>{
+    const ci=parseDateLocal(r.checkIn);
+    const co=parseDateLocal(r.checkOut);
+    if(!ci||!co) return false;
+    return date>=ci&&date<co&&r.checkIn!==dateStr&&r.checkOut!==dateStr;
+  });
+
+  const makeCards=(list)=>list.length?list.map(r=>resCard(r,true)).join(""):"<div class='empty-lane'>—</div>";
+
+  document.getElementById("day-lanes").innerHTML=`
+    <div class="lane lane-in">
+      <div class="lane-head">↓ Check-In <span class="count">${laneIn.length}</span></div>
+      <div class="lane-body">${makeCards(laneIn)}</div>
+    </div>
+    <div class="lane lane-out">
+      <div class="lane-head">↑ Check-Out <span class="count">${laneOut.length}</span></div>
+      <div class="lane-body">${makeCards(laneOut)}</div>
+    </div>
+    <div class="lane lane-boat">
+      <div class="lane-head">⛵ Día de Bote <span class="count">${laneBoat.length}</span></div>
+      <div class="lane-body">${makeCards(laneBoat)}</div>
+    </div>
+    <div class="lane lane-stay">
+      <div class="lane-head">◉ Hospedados <span class="count">${laneStay.length}</span></div>
+      <div class="lane-body">${makeCards(laneStay)}</div>
+    </div>`;
+}
+
+function resCard(r,showCity=false){
+  const ci=parseDateLocal(r.checkIn);
+  const co=parseDateLocal(r.checkOut);
+  const nights=(ci&&co)?daysBetween(ci,co):null;
+  const dotCls="dot-"+conciergeKey(r.concierge);
+  const cityB=showCity?cityBadge(r.cityRaw):"";
+  const concB=r.concierge?`<span class="badge badge-concierge">${r.concierge}</span>`:"";
+  const nightB=nights?`<span class="badge badge-nights">${nights}n</span>`:"";
+  return `<div class="res-card" onclick='openDrawer(${JSON.stringify(r._id)})'>
+    <div class="rc-dot ${dotCls}"></div>
+    <div class="rc-name">${esc(r.name)}</div>
+    ${r.lodging?`<div class="rc-sub">${esc(r.lodging)}</div>`:""}
+    <div class="rc-badges">${cityB}${concB}${nightB}</div>
+  </div>`;
+}
+
+// ── TIMELINE VIEW ──
+function renderTimeline(){
+  const start=new Date(_cursor);
+  start.setHours(0,0,0,0);
+  const totalDays=14;
+  const end=addDays(start,totalDays);
+  const rsvs=getReservations().filter(r=>{
+    const ci=parseDateLocal(r.checkIn);
+    const co=parseDateLocal(r.checkOut)||ci;
+    if(!ci) return false;
+    return ci<end&&co>=start;
+  });
+
+  // Header days
+  const today=new Date(); today.setHours(0,0,0,0);
+  const headerCells=Array.from({length:totalDays},(_,i)=>{
+    const d=addDays(start,i);
+    const isToday=sameDay(d,today);
+    return `<div class="tl-day-cell${isToday?" today":""}">${DOW_SHORT[d.getDay()]}<br><b>${d.getDate()}</b></div>`;
+  }).join("");
+
+  const rows=rsvs.map(r=>{
+    const ci=parseDateLocal(r.checkIn);
+    const co=parseDateLocal(r.checkOut)||addDays(ci,1);
+    const leftPct=Math.max(0,daysBetween(start,ci))/totalDays*100;
+    const widthDays=Math.min(totalDays,daysBetween(start,co))-Math.max(0,daysBetween(start,ci));
+    const widthPct=Math.max(widthDays/totalDays*100,0);
+    const col=conciergeColor(r.concierge);
+    const barStyle=`left:${leftPct}%;width:${widthPct}%;background:linear-gradient(90deg,${col}55,${col}22);border:1px solid ${col}66;color:${col}`;
+    // Boat day bars
+    const boatBars=r.boatDays.map(bd=>{
+      const bd_d=parseDateLocal(bd);
+      if(!bd_d) return "";
+      const bl=Math.max(0,daysBetween(start,bd_d))/totalDays*100;
+      const bw=1/totalDays*100;
+      return `<div class="tl-bar bar-boat" style="left:${bl}%;width:${bw}%" title="⛵ ${esc(r.name)}"><span class="bar-label">⛵</span></div>`;
+    }).join("");
+    return `<div class="tl-row" onclick='openDrawer(${JSON.stringify(r._id)})'>
+      <div class="tl-row-label">
+        <div class="tl-name">${esc(r.name)}</div>
+        <div class="tl-city">${cityBadge(r.cityRaw)||r.cityRaw||"—"}</div>
+      </div>
+      <div class="tl-row-bars">
+        <div class="tl-bar bar-stay" style="${barStyle}"><span class="bar-label">${esc(r.name.split(" ")[0])}</span></div>
+        ${boatBars}
+      </div>
+    </div>`;
+  }).join("");
+
+  const empty=!rsvs.length?`<div class="empty-state"><div class="es-icon">📅</div>Sin reservaciones en este período</div>`:"";
+
+  document.getElementById("tl-container").innerHTML=`
+    <div class="tl-header">
+      <div class="tl-label-col">Cliente</div>
+      <div class="tl-days-col">${headerCells}</div>
+    </div>
+    ${rows}${empty}`;
+}
+
+// ── CALENDAR VIEW ──
+function renderCal(){
+  const year=_cursor.getFullYear();
+  const month=_cursor.getMonth();
+  const firstDay=new Date(year,month,1);
+  const lastDay=new Date(year,month+1,0);
+  const startDow=firstDay.getDay(); // 0=Sun
+  const totalCells=Math.ceil((startDow+lastDay.getDate())/7)*7;
+  const rsvs=getReservations();
+  const today=new Date();
+
+  const dows=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"].map(d=>`<div class="cal-dow">${d}</div>`).join("");
+
+  const cells=Array.from({length:totalCells},(_,i)=>{
+    const cellDate=addDays(firstDay,i-startDow);
+    const dateStr=isoDate(cellDate);
+    const isToday=sameDay(cellDate,today);
+    const isOther=cellDate.getMonth()!==month;
+
+    const ins=rsvs.filter(r=>r.checkIn===dateStr);
+    const outs=rsvs.filter(r=>r.checkOut===dateStr);
+    const stays=rsvs.filter(r=>{
+      const ci=parseDateLocal(r.checkIn);
+      const co=parseDateLocal(r.checkOut);
+      return ci&&co&&cellDate>ci&&cellDate<co;
+    });
+    const boats=rsvs.filter(r=>r.boatDays.includes(dateStr));
+
+    const pills=[
+      ...ins.map(r=>`<div class="cal-pill p-in" onclick='openDrawer(${JSON.stringify(r._id)});event.stopPropagation()' title="Check-in: ${esc(r.name)}">↓ ${esc(r.name.split(" ")[0])}</div>`),
+      ...outs.map(r=>`<div class="cal-pill p-out" onclick='openDrawer(${JSON.stringify(r._id)});event.stopPropagation()' title="Check-out: ${esc(r.name)}">↑ ${esc(r.name.split(" ")[0])}</div>`),
+      ...boats.map(r=>`<div class="cal-pill p-boat" onclick='openDrawer(${JSON.stringify(r._id)});event.stopPropagation()' title="Bote: ${esc(r.name)}">⛵ ${esc(r.name.split(" ")[0])}</div>`),
+      ...stays.slice(0,2).map(r=>`<div class="cal-pill p-stay" title="${esc(r.name)}">◉ ${esc(r.name.split(" ")[0])}</div>`),
+    ];
+    const extra=stays.length>2?`<div class="cal-more">+${stays.length-2} más</div>`:"";
+    const total=ins.length+outs.length+stays.length+boats.length;
+
+    return `<div class="cal-cell${isToday?" today":""}${isOther?" other-month":""}">
+      <div class="cal-day-num">${cellDate.getDate()}${total&&!isOther?` <span style="color:var(--gold);font-size:8px">●</span>`:"" }</div>
+      ${pills.slice(0,3).join("")}
+      ${pills.length>3?`<div class="cal-more">+${pills.length-3}</div>`:""}
+    </div>`;
+  }).join("");
+
+  document.getElementById("cal-grid").innerHTML=dows+cells;
+}
+
+// ── DETAIL DRAWER ──
+let _drawerRsvId=null;
+function openDrawer(id){
+  _drawerRsvId=id;
+  const r=_reservations.flat().find(x=>x._id===id);
+  if(!r) return;
+  const col=conciergeColor(r.concierge);
+  const ci=parseDateLocal(r.checkIn);
+  const co=parseDateLocal(r.checkOut);
+  const nights=(ci&&co)?daysBetween(ci,co):null;
+  const boatHtml=r.boatDays.length?`
+    <div class="drawer-boat-days">
+      <label>⛵ Días de Bote</label>
+      <div class="boat-day-list">${r.boatDays.map(d=>`<div class="boat-day-chip">${formatDate(d)}</div>`).join("")}</div>
+    </div>`:"";
+
+  document.getElementById("drawer-content").innerHTML=`
+    <div class="drawer-name">${esc(r.name)}</div>
+    <div class="drawer-city" style="color:${col}">
+      <span class="concierge-dot" style="background:${col}"></span>
+      ${esc(r.concierge||"Sin concierge")} · ${r.cityRaw||"—"}
+    </div>
+    <div class="drawer-grid">
+      <div class="drawer-field"><label>Check-In</label><div class="df-val">${formatDate(r.checkIn)}</div></div>
+      <div class="drawer-field"><label>Check-Out</label><div class="df-val">${formatDate(r.checkOut)}</div></div>
+      ${r.lodging?`<div class="drawer-field"><label>Alojamiento</label><div class="df-val">${esc(r.lodging)}</div></div>`:""}
+      ${nights!==null?`<div class="drawer-field"><label>Noches</label><div class="df-val">${nights}</div></div>`:""}
+      ${r.pax>1?`<div class="drawer-field"><label>Pax</label><div class="df-val">${r.pax}</div></div>`:""}
+    </div>
+    ${boatHtml}
+    <a href="/?mode=concierge&kickoffId=${encodeURIComponent(r._kickoffId)}" class="drawer-btn">Ver Itinerario ✦</a>
+    <br>
+    <button class="drawer-btn secondary" onclick="closeDrawerDirect()" style="margin-top:6px">Cerrar</button>`;
+
+  document.getElementById("drawer-overlay").classList.add("open");
+}
+
+function closeDrawer(e){
+  if(e.target===document.getElementById("drawer-overlay")) closeDrawerDirect();
+}
+function closeDrawerDirect(){
+  document.getElementById("drawer-overlay").classList.remove("open");
+  _drawerRsvId=null;
+}
+
+function onSearch(q){
+  _searchQ=q.trim();
+  renderAll();
+}
+
+function esc(s){
+  if(!s) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ── INIT ──
+(async()=>{
+  setView("day");
+  await loadData();
+  subscribeRealtime();
+})();
+</script>
+</body>
+</html>
