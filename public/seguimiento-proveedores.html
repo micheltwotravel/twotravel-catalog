@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seguimiento Proveedores 2027 · Two Travel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0a;
+  --surface:#141414;
+  --surface2:#1c1c1c;
+  --border:#2a2a2a;
+  --text:#f0ede8;
+  --muted:#6b6560;
+  --gold:#d4a017;
+  --gold-dim:#a07a10;
+  --green:#22c55e;
+  --orange:#f97316;
+  --red:#ef4444;
+  --blue:#3b82f6;
+}
+html,body{min-height:100vh;font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+
+/* ── HEADER ── */
+.header{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:16px 20px;
+  display:flex;align-items:center;gap:12px;
+  position:sticky;top:0;z-index:50;
+}
+.header-logo{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.header-title{font-size:14px;font-weight:600;color:var(--text)}
+.header-sub{font-size:11px;color:var(--muted);margin-left:auto}
+.header-actions{display:flex;gap:8px}
+
+/* ── STATS BAR ── */
+.stats-bar{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:14px 20px;
+  display:flex;align-items:center;gap:24px;flex-wrap:wrap;
+}
+.stat{display:flex;flex-direction:column;gap:2px}
+.stat-val{font-size:22px;font-weight:700;color:var(--text);line-height:1}
+.stat-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.stat.gold .stat-val{color:var(--gold)}
+.stat.green .stat-val{color:var(--green)}
+.stat.orange .stat-val{color:var(--orange)}
+.progress-wrap{flex:1;min-width:140px;display:flex;flex-direction:column;gap:4px}
+.progress-lbl{font-size:10px;color:var(--muted);display:flex;justify-content:space-between}
+.progress-track{height:6px;background:var(--border);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;background:var(--gold);border-radius:99px;transition:width .4s}
+
+/* ── TOOLBAR ── */
+.toolbar{
+  padding:12px 20px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  border-bottom:1px solid var(--border);
+}
+.search-input{
+  flex:1;min-width:160px;max-width:300px;
+  background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:7px 12px;font-size:13px;outline:none;font-family:inherit;
+}
+.search-input::placeholder{color:var(--muted)}
+.search-input:focus{border-color:var(--gold)}
+.filter-select{
+  background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:7px 10px;font-size:12px;outline:none;cursor:pointer;font-family:inherit;
+}
+.btn{
+  display:inline-flex;align-items:center;gap:5px;
+  border-radius:8px;padding:7px 12px;font-size:12px;font-weight:500;cursor:pointer;
+  border:1px solid;font-family:inherit;transition:all .15s;white-space:nowrap;
+}
+.btn-primary{background:var(--gold);border-color:var(--gold);color:#0a0a0a}
+.btn-primary:hover{background:#b8890f;border-color:#b8890f}
+.btn-ghost{background:transparent;border-color:var(--border);color:var(--muted)}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
+.btn-sm{padding:5px 10px;font-size:11px}
+
+/* ── SUPPLIER LIST ── */
+.list-wrap{padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+
+.supplier-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:14px 16px;
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:10px;
+  align-items:start;
+  transition:border-color .15s;
+}
+.supplier-card:hover{border-color:#3a3a3a}
+.supplier-card.responded{border-color:rgba(34,197,94,.25);background:rgba(34,197,94,.03)}
+.supplier-card.pending-reminder{border-color:rgba(249,115,22,.25)}
+
+.sup-info{display:flex;flex-direction:column;gap:4px}
+.sup-name{font-size:14px;font-weight:600;color:var(--text)}
+.sup-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sup-nit{font-size:11px;color:var(--muted);font-family:monospace}
+.city-chip{
+  font-size:10px;padding:2px 7px;border-radius:99px;
+  background:rgba(212,160,23,.12);color:var(--gold);border:1px solid rgba(212,160,23,.2);
+  font-weight:500;letter-spacing:.05em;
+}
+.wa-chip{font-size:10px;color:var(--muted)}
+
+.status-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;
+  white-space:nowrap;
+}
+.status-responded{background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.2)}
+.status-pending{background:rgba(107,101,96,.1);color:var(--muted);border:1px solid var(--border)}
+
+.sent-badge{
+  font-size:10px;padding:2px 7px;border-radius:99px;
+  background:rgba(59,130,246,.1);color:var(--blue);border:1px solid rgba(59,130,246,.2);
+}
+.reminder-badge{
+  font-size:10px;padding:2px 7px;border-radius:99px;
+  background:rgba(249,115,22,.1);color:var(--orange);border:1px solid rgba(249,115,22,.2);
+}
+
+.sup-actions{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.wa-buttons{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.btn-wa{
+  display:inline-flex;align-items:center;gap:4px;
+  border-radius:8px;padding:5px 10px;font-size:11px;font-weight:500;cursor:pointer;
+  border:1px solid;font-family:inherit;transition:all .15s;
+}
+.btn-msg{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.25);color:var(--green)}
+.btn-msg:hover{background:rgba(34,197,94,.2)}
+.btn-rem{background:rgba(249,115,22,.08);border-color:rgba(249,115,22,.2);color:var(--orange)}
+.btn-rem:hover{background:rgba(249,115,22,.15)}
+.btn-del-sup{background:transparent;border-color:transparent;color:var(--muted);padding:4px 6px}
+.btn-del-sup:hover{color:var(--red);border-color:rgba(239,68,68,.2)}
+
+/* ── EMPTY STATE ── */
+.empty{
+  text-align:center;padding:60px 20px;
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+}
+.empty-icon{font-size:40px;opacity:.3}
+.empty-title{font-size:15px;font-weight:600;color:var(--muted)}
+.empty-desc{font-size:12px;color:var(--muted);max-width:280px;line-height:1.5}
+
+/* ── MODALS ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);
+  z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;
+}
+.modal{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;
+}
+.modal-header{
+  padding:18px 20px 14px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.modal-title{font-size:15px;font-weight:600}
+.modal-body{padding:20px}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.close-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:2px}
+.close-btn:hover{color:var(--text)}
+
+.form-group{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.form-label{font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.form-input{
+  background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:9px 12px;font-size:13px;outline:none;font-family:inherit;width:100%;
+}
+.form-input:focus{border-color:var(--gold)}
+.form-input::placeholder{color:var(--muted)}
+.form-textarea{
+  background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:9px 12px;font-size:12px;outline:none;font-family:inherit;width:100%;
+  min-height:120px;resize:vertical;line-height:1.5;
+}
+.form-textarea:focus{border-color:var(--gold)}
+.form-hint{font-size:10px;color:var(--muted);line-height:1.4}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#1c2a1c;border:1px solid rgba(34,197,94,.3);color:var(--green);
+  border-radius:8px;padding:10px 18px;font-size:13px;font-weight:500;
+  z-index:200;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.error{background:#2a1c1c;border-color:rgba(239,68,68,.3);color:var(--red)}
+
+@media(max-width:600px){
+  .stats-bar{gap:14px}
+  .supplier-card{grid-template-columns:1fr}
+  .sup-actions{align-items:flex-start}
+  .wa-buttons{justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-logo">Two Travel</div>
+    <div class="header-title">Seguimiento Proveedores 2027</div>
+  </div>
+  <div class="header-sub" id="lastSync">Cargando…</div>
+  <div class="header-actions">
+    <button class="btn btn-ghost btn-sm" onclick="syncFromSupabase()">↺ Sincronizar</button>
+    <a href="/menu.html" class="btn btn-ghost btn-sm">← Menú</a>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-bar">
+  <div class="stat gold">
+    <span class="stat-val" id="statTotal">0</span>
+    <span class="stat-lbl">Total</span>
+  </div>
+  <div class="stat green">
+    <span class="stat-val" id="statResponded">0</span>
+    <span class="stat-lbl">Respondieron</span>
+  </div>
+  <div class="stat orange">
+    <span class="stat-val" id="statPending">0</span>
+    <span class="stat-lbl">Pendientes</span>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-lbl">
+      <span>Completado</span>
+      <span id="statPct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <input class="search-input" type="text" placeholder="Buscar proveedor…" id="searchInput" oninput="renderList()">
+  <select class="filter-select" id="filterStatus" onchange="renderList()">
+    <option value="all">Todos</option>
+    <option value="responded">✅ Respondieron</option>
+    <option value="pending">⏳ Pendientes</option>
+  </select>
+  <select class="filter-select" id="filterCity" onchange="renderList()">
+    <option value="all">Todas las ciudades</option>
+  </select>
+  <div style="margin-left:auto;display:flex;gap:8px">
+    <button class="btn btn-ghost" onclick="openImportModal()">📋 Importar lista</button>
+    <button class="btn btn-primary" onclick="openAddModal()">+ Agregar proveedor</button>
+  </div>
+</div>
+
+<!-- List -->
+<div class="list-wrap" id="supplierList"></div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="addModal" style="display:none" onclick="if(event.target===this)closeAddModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Agregar proveedor</span>
+      <button class="close-btn" onclick="closeAddModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nombre *</label>
+        <input class="form-input" id="addName" placeholder="Nombre del proveedor o empresa" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">NIT / CC</label>
+        <input class="form-input" id="addNit" placeholder="900123456-7" type="text">
+      </div>
+      <div class="form-group">
+        <label class="form-label">WhatsApp</label>
+        <input class="form-input" id="addWa" placeholder="+57 300 123 4567" type="tel">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Ciudad</label>
+        <input class="form-input" id="addCity" placeholder="Cartagena, Medellín, México…" list="cityOptions">
+        <datalist id="cityOptions">
+          <option value="Cartagena">
+          <option value="Medellín">
+          <option value="Ciudad de México">
+          <option value="Cabo San Lucas">
+          <option value="Bogotá">
+        </datalist>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeAddModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveNewSupplier()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-overlay" id="importModal" style="display:none" onclick="if(event.target===this)closeImportModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Importar lista de proveedores</span>
+      <button class="close-btn" onclick="closeImportModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Pegar lista (una por línea)</label>
+        <textarea class="form-textarea" id="importText" placeholder="Nombre | NIT | WhatsApp | Ciudad
+Hotel El Marqués | 900123456-7 | +57 300 123 4567 | Cartagena
+Botes del Caribe | 800987654-3 | +57 310 987 6543 | Cartagena
+El Fogón | 900555666-1 | +57 320 555 6666 | Medellín"></textarea>
+        <div class="form-hint">Formato: <code>Nombre | NIT | WhatsApp | Ciudad</code> — NIT, WhatsApp y Ciudad son opcionales. Los proveedores duplicados se omiten.</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeImportModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="processImport()">Importar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://zcgisoigfzytpanoaomq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_7k9A4WP1x7hDQdrsHY52jQ_Rpj3ASjU';
+const TABLE = 'supplier_updates_2027';
+const FORM_URL = 'https://www.twotravelvip.com/proveedor-2027.html';
+const LS_KEY = 'tt_suppliers_2027';
+const LS_SENT_KEY = 'tt_suppliers_sent_2027';
+
+let suppliers = [];
+let respondedNits = new Set();
+let respondedNames = new Set();
+let sentTimestamps = {};
+
+function loadLocal() {
+  try { suppliers = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch { suppliers = []; }
+  try { sentTimestamps = JSON.parse(localStorage.getItem(LS_SENT_KEY) || '{}'); } catch { sentTimestamps = {}; }
+}
+function saveLocal() {
+  localStorage.setItem(LS_KEY, JSON.stringify(suppliers));
+  localStorage.setItem(LS_SENT_KEY, JSON.stringify(sentTimestamps));
+}
+
+async function syncFromSupabase() {
+  document.getElementById('lastSync').textContent = 'Sincronizando…';
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?select=nit,nombre_empresa,nombre_contacto`, {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const rows = await res.json();
+    respondedNits = new Set();
+    respondedNames = new Set();
+    rows.forEach(r => {
+      if (r.nit) respondedNits.add(String(r.nit).trim().replace(/\s/g,''));
+      const n = (r.nombre_empresa || r.nombre_contacto || '').toLowerCase().trim();
+      if (n) respondedNames.add(n);
+    });
+    const now = new Date().toLocaleTimeString('es-CO', { hour:'2-digit', minute:'2-digit' });
+    document.getElementById('lastSync').textContent = `Sincronizado ${now} · ${rows.length} respuesta${rows.length!==1?'s':''}`;
+  } catch(e) {
+    document.getElementById('lastSync').textContent = 'Error al sincronizar';
+    console.error(e);
+  }
+  renderList();
+}
+
+function isResponded(sup) {
+  if (!sup) return false;
+  const nit = String(sup.nit || '').trim().replace(/\s/g,'');
+  if (nit && respondedNits.has(nit)) return true;
+  const name = (sup.name || '').toLowerCase().trim();
+  if (name && respondedNames.has(name)) return true;
+  return false;
+}
+
+function daysSince(ts) {
+  if (!ts) return null;
+  const ms = Date.now() - new Date(ts).getTime();
+  return Math.floor(ms / (1000 * 60 * 60 * 24));
+}
+
+function updateStats() {
+  const total = suppliers.length;
+  const responded = suppliers.filter(isResponded).length;
+  const pending = total - responded;
+  const pct = total ? Math.round((responded / total) * 100) : 0;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statResponded').textContent = responded;
+  document.getElementById('statPending').textContent = pending;
+  document.getElementById('statPct').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function renderList() {
+  updateStats();
+  updateCityFilter();
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const filterStatus = document.getElementById('filterStatus').value;
+  const filterCity = document.getElementById('filterCity').value;
+
+  let filtered = suppliers.filter(s => {
+    if (q && !s.name.toLowerCase().includes(q) && !(s.nit||'').toLowerCase().includes(q) && !(s.city||'').toLowerCase().includes(q)) return false;
+    const resp = isResponded(s);
+    if (filterStatus === 'responded' && !resp) return false;
+    if (filterStatus === 'pending' && resp) return false;
+    if (filterCity !== 'all' && (s.city||'') !== filterCity) return false;
+    return true;
+  });
+
+  const list = document.getElementById('supplierList');
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty">
+      <div class="empty-icon">📋</div>
+      <div class="empty-title">${suppliers.length === 0 ? 'No hay proveedores aún' : 'Sin resultados'}</div>
+      <div class="empty-desc">${suppliers.length === 0 ? 'Agrega proveedores uno a uno o importa una lista completa.' : 'Prueba con otros filtros o búsqueda.'}</div>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map((s, i) => {
+    const resp = isResponded(s);
+    const sentTs = sentTimestamps[s.id];
+    const days = daysSince(sentTs);
+    const needsReminder = !resp && days !== null && days >= 1;
+    const sentStr = days === null ? '' : days === 0 ? 'enviado hoy' : `enviado hace ${days}d`;
+    return `
+    <div class="supplier-card${resp ? ' responded' : needsReminder ? ' pending-reminder' : ''}" id="card-${s.id}">
+      <div class="sup-info">
+        <div class="sup-name">${escHtml(s.name)}</div>
+        <div class="sup-meta">
+          ${s.nit ? `<span class="sup-nit">${escHtml(s.nit)}</span>` : ''}
+          ${s.city ? `<span class="city-chip">${escHtml(s.city)}</span>` : ''}
+          ${s.wa ? `<span class="wa-chip">📱 ${escHtml(s.wa)}</span>` : ''}
+        </div>
+        <div class="sup-meta" style="margin-top:4px">
+          <span class="status-badge ${resp ? 'status-responded' : 'status-pending'}">${resp ? '✅ Respondió' : '⏳ Pendiente'}</span>
+          ${sentTs ? `<span class="sent-badge">📤 ${sentStr}</span>` : ''}
+          ${needsReminder ? `<span class="reminder-badge">🔔 Recordar</span>` : ''}
+        </div>
+      </div>
+      <div class="sup-actions">
+        <div class="wa-buttons">
+          ${!resp ? `<button class="btn-wa btn-msg" onclick="copyMessage(${JSON.stringify(s.id)}, ${JSON.stringify(s.name)}, false)" title="Copiar mensaje inicial">📱 Copiar mensaje</button>` : ''}
+          ${!resp && sentTs ? `<button class="btn-wa btn-rem" onclick="copyMessage(${JSON.stringify(s.id)}, ${JSON.stringify(s.name)}, true)" title="Copiar recordatorio">🔔 Recordatorio</button>` : ''}
+        </div>
+        <button class="btn btn-del-sup btn-sm" onclick="deleteSupplier(${JSON.stringify(s.id)})" title="Eliminar proveedor">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateCityFilter() {
+  const sel = document.getElementById('filterCity');
+  const current = sel.value;
+  const cities = [...new Set(suppliers.map(s => s.city).filter(Boolean))].sort();
+  sel.innerHTML = `<option value="all">Todas las ciudades</option>` +
+    cities.map(c => `<option value="${escHtml(c)}"${current===c?' selected':''}>${escHtml(c)}</option>`).join('');
+}
+
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function copyMessage(id, name, isReminder) {
+  const msg = isReminder
+    ? `Hola ${name}! 😊 Solo para recordarles que aún tenemos pendiente la actualización de sus datos 2027.\n\n👉 ${FORM_URL}\n\n¡Gracias por su tiempo! 🙏`
+    : `Hola ${name}! 👋 Les escribimos de Two Travel para pedirles amablemente que actualicen sus datos y tarifas para el año 2027.\n\nPor favor diligencien este formulario (solo toma 5 minutos):\n👉 ${FORM_URL}\n\n¡Muchas gracias! 🙏`;
+
+  navigator.clipboard.writeText(msg).then(() => {
+    if (!isReminder) {
+      sentTimestamps[id] = new Date().toISOString();
+      saveLocal();
+    }
+    showToast(isReminder ? '🔔 Recordatorio copiado' : '📱 Mensaje copiado al portapapeles');
+    setTimeout(renderList, 300);
+  }).catch(() => {
+    showToast('Error al copiar — intenta de nuevo', true);
+  });
+}
+
+function deleteSupplier(id) {
+  if (!confirm('¿Eliminar este proveedor de la lista?')) return;
+  suppliers = suppliers.filter(s => s.id !== id);
+  delete sentTimestamps[id];
+  saveLocal();
+  renderList();
+  showToast('Proveedor eliminado');
+}
+
+function uid() { return Math.random().toString(36).slice(2,10) + Date.now().toString(36); }
+
+function openAddModal() { document.getElementById('addModal').style.display='flex'; document.getElementById('addName').focus(); }
+function closeAddModal() { document.getElementById('addModal').style.display='none'; ['addName','addNit','addWa','addCity'].forEach(id=>document.getElementById(id).value=''); }
+
+function saveNewSupplier() {
+  const name = document.getElementById('addName').value.trim();
+  if (!name) { showToast('El nombre es obligatorio', true); return; }
+  const nit = document.getElementById('addNit').value.trim();
+  const wa = document.getElementById('addWa').value.trim();
+  const city = document.getElementById('addCity').value.trim();
+  suppliers.push({ id: uid(), name, nit, wa, city });
+  saveLocal();
+  closeAddModal();
+  renderList();
+  showToast('✓ Proveedor agregado');
+}
+
+function openImportModal() { document.getElementById('importModal').style.display='flex'; document.getElementById('importText').focus(); }
+function closeImportModal() { document.getElementById('importModal').style.display='none'; document.getElementById('importText').value=''; }
+
+function processImport() {
+  const text = document.getElementById('importText').value.trim();
+  if (!text) { showToast('Pega la lista primero', true); return; }
+  const existingNames = new Set(suppliers.map(s => s.name.toLowerCase()));
+  let added = 0, skipped = 0;
+  text.split('\n').forEach(line => {
+    line = line.trim();
+    if (!line || line.startsWith('#')) return;
+    const parts = line.split('|').map(p => p.trim());
+    const name = parts[0];
+    if (!name) return;
+    if (existingNames.has(name.toLowerCase())) { skipped++; return; }
+    suppliers.push({ id: uid(), name, nit: parts[1]||'', wa: parts[2]||'', city: parts[3]||'' });
+    existingNames.add(name.toLowerCase());
+    added++;
+  });
+  saveLocal();
+  closeImportModal();
+  renderList();
+  showToast(`✓ ${added} proveedor${added!==1?'es':''} importado${added!==1?'s':''}${skipped ? ` · ${skipped} duplicado${skipped!==1?'s':''}` : ''}`);
+}
+
+function showToast(msg, isError=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '') + ' show';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.className = 'toast' + (isError ? ' error' : ''); }, 2500);
+}
+
+// Keyboard shortcut
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeAddModal(); closeImportModal(); }
+});
+
+// Init
+loadLocal();
+renderList();
+syncFromSupabase();
+</script>
+</body>
+</html>
