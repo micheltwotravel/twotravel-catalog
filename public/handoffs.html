@@ -351,10 +351,6 @@ html,body{height:100%;font-family:'Jost',sans-serif;background:var(--sand);color
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Enlace Travefy</label>
-          <input class="form-input" id="n-travefy" placeholder="https://travefy.com/...">
-        </div>
-        <div class="form-group">
           <label class="form-label">Estado</label>
           <select class="form-select" id="n-status">
             <option value="todo">Por hacer</option>
@@ -883,7 +879,6 @@ function renderTable(){
           <th>Fecha · Hora</th>
           <th>Actividad</th>
           <th>Clientes</th>
-          <th>Enlace Travefy</th>
           <th>Operador</th>
           <th>Reservación via</th>
           <th>Confirmación</th>
@@ -946,7 +941,6 @@ function renderRow(h){
     <td><div class="cell" ondblclick="editCell(this,'${h.id}','date')">${fmtDate(h.date)}</div></td>
     <td><div class="cell" ondblclick="editCell(this,'${h.id}','activity')">${esc(h.activity||'')}</div></td>
     <td><div class="cell" ondblclick="editCell(this,'${h.id}','pax')">${esc(h.pax||'')}</div></td>
-    <td><div class="cell">${h.travefy ? `<a class="travefy-link" href="${esc(h.travefy)}" target="_blank" rel="noreferrer">🔗 Link</a>` : `<span ondblclick="editCell(this.parentNode,'${h.id}','travefy')" style="color:var(--ink3);font-size:11px">—</span>`}</div></td>
     <td><div class="cell" ondblclick="editCell(this,'${h.id}','operator')">${esc(h.operator||'')}</div></td>
     <td><div class="cell" ondblclick="editCell(this,'${h.id}','bookingWhere')" style="font-size:11px;color:var(--ink2)">${esc(h.bookingWhere||'')}</div></td>
     <td><div class="confirm-cell">
@@ -1277,7 +1271,7 @@ function checkUrlParams(){
 }
 function closeNewModal(){
   document.getElementById('new-modal').style.display = 'none';
-  ['n-client','n-date','n-activity','n-pax','n-operator','n-travefy','n-notes'].forEach(id => {
+  ['n-client','n-date','n-activity','n-pax','n-operator','n-notes'].forEach(id => {
     const el = document.getElementById(id); if(el) el.value='';
   });
   const sel = document.getElementById('n-activity-sel'); if(sel) sel.value='';
@@ -1296,7 +1290,7 @@ function createHandoff(){
     pax:         document.getElementById('n-pax').value.trim(),
     operator:    document.getElementById('n-operator').value.trim(),
     bookingWhere:document.getElementById('n-booking-where').value,
-    travefy:     document.getElementById('n-travefy').value.trim(),
+    travefy:     "",
     confirmation:false,
     person:      document.getElementById('n-person').value,
     personLive:  document.getElementById('n-person-live').value,
