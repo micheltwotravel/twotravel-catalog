@@ -10455,6 +10455,15 @@ const loadKickoffs = async (forceRefresh = false) => {
   useEffect(() => {
     loadKickoffs();
   }, []);
+
+  // Auto-open kickoff from URL param (e.g. coming from handoffs.html link)
+  useEffect(() => {
+    const kid = new URLSearchParams(window.location.search).get("kickoffId");
+    if (!kid || !kickoffs.length) return;
+    const found = kickoffs.find(k => k.id === kid);
+    if (found) setSelectedForSummary(found);
+  }, [kickoffs]);
+
   // After creating a new client, store the kickoff here so we can show both links
   const [newClientKickoff, setNewClientKickoff] = useState(null);
   const _creatingRef = React.useRef(false);

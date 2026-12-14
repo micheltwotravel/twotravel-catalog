@@ -866,6 +866,7 @@ function renderTable(){
         <div class="week-color wc-${ci}"></div>
         <span class="week-toggle ${collapsed?'closed':'open'}">▼</span>
         <span class="week-label">${esc(clientName)}</span>
+        ${(()=>{ const kid = rows.find(r=>r._kickoffId)?._kickoffId; return kid ? `<a href="https://www.twotravelvip.com/?mode=concierge&kickoffId=${encodeURIComponent(kid)}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()" title="Abrir itinerario" style="font-size:11px;color:var(--accent);text-decoration:none;padding:1px 6px;border:1px solid var(--accent-soft,#e5ddd3);border-radius:4px;margin-left:4px;opacity:.8">✦ itinerario</a>` : ''; })()}
         <span class="week-count">${rows.length}</span>
       </div>`;
     if(!collapsed){
