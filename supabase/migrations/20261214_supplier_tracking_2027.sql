@@ -1,0 +1,80 @@
+-- Lista interna de proveedores para seguimiento 2027
+create table if not exists public.supplier_tracking_2027 (
+  id          text primary key,
+  name        text not null,
+  nit         text default '',
+  wa          text default '',
+  city        text default '',
+  type        text default '',
+  status      text default 'pending',
+  sent_at     timestamptz,
+  notes       text default '',
+  created_at  timestamptz default now(),
+  updated_at  timestamptz default now()
+);
+
+alter table public.supplier_tracking_2027 enable row level security;
+
+drop policy if exists "pub_all_tracking_2027" on public.supplier_tracking_2027;
+create policy "pub_all_tracking_2027"
+  on public.supplier_tracking_2027 for all to anon using (true) with check (true);
+
+-- Seed: 56 proveedores importados de Notion
+insert into public.supplier_tracking_2027 (id, name, nit, wa, city, type) values
+  ('p_001','Grupo Sinmente','','','','Club Nocturno, Restaurante'),
+  ('p_002','El Cielo','','https://chat.whatsapp.com/EvkXp1sMEX20N7atVVDFpy','','Restaurante'),
+  ('p_003','Magic Hands','','https://chat.whatsapp.com/FoHWvXYzcz0K2AEljsbO6R','','SPA, Servicios, Tratamientos'),
+  ('p_004','Nirvana Sede Diez Hotel','','https://chat.whatsapp.com/IRJVJUwdPe7Fq89ntmg6wZ','','Masajes, SPA, Servicios, Tratamientos'),
+  ('p_005','Finca la Manuela','','https://chat.whatsapp.com/BIpuZBOANEI9Nw1RzLrBCq','MDE','Servicios'),
+  ('p_006','Carmen Restaurante','','https://chat.whatsapp.com/EvkXp1sMEX20N7atVVDFpy','','Restaurante'),
+  ('p_007','Casa Eterna','','https://chat.whatsapp.com/IvY1SU2o6cFDLS9Zim2WCi','MDE','Gastrobar, Restaurante'),
+  ('p_008','Parapente San Félix','','https://chat.whatsapp.com/KzDPA6y8n7LGImCIICNI5z','','Servicios'),
+  ('p_009','Hookah Masters','','https://chat.whatsapp.com/KLuAtlSjUlfK5vhG07gGDl','','Servicios'),
+  ('p_010','Bosko','','','','Actividades, Hotel'),
+  ('p_011','Cigüeñas','','https://chat.whatsapp.com/Jdl3hlo1Keb8Nko3k9n37V','','Servicios'),
+  ('p_012','Vivanti','','','','Actividades, Hotel'),
+  ('p_013','OCIO.Med','','+57 3182402859','MDE','Cocktail Bar, Restaurante'),
+  ('p_014','Cleaning Service','','','','Servicios'),
+  ('p_015','Palenque TRANSPORTES','','','','Tours, Transporte'),
+  ('p_016','Palenque Tours','','','','Actividades, Tours, Transporte'),
+  ('p_017','X.O Medellín','','https://chat.whatsapp.com/E8YDzUvrHmRCrZckUhpEtF','MDE','Restaurante'),
+  ('p_018','TEST Kitchen Lab','','','','Restaurante'),
+  ('p_019','Serenity Catamarán','','','','Servicios, Tours'),
+  ('p_020','MAOKE TRAVEL','','https://chat.whatsapp.com/FuNtXxWauly01cU4L8rvlI','MDE','Actividades, Tours'),
+  ('p_021','DJ JT VAQUERO - Jonathan Angulo','','','','Servicios'),
+  ('p_022','Mamba Negra','','','','Cocktail Bar, Gastrobar, Restaurante'),
+  ('p_023','Sala Despecho','','','CTG','Club Nocturno'),
+  ('p_024','AquaDrive','','+573206043283','','Servicios'),
+  ('p_025','Wellcomm SPA','','https://chat.whatsapp.com/K5JNU0zquZcAqSkfqtPf2N','','SPA, Servicios, Tratamientos'),
+  ('p_026','903 Night Club','','https://chat.whatsapp.com/IvY1SU2o6cFDLS9Zim2WCi','','Club Nocturno'),
+  ('p_027','EC TRANSPORTES','','https://chat.whatsapp.com/FtvT9mAXbDQ4dbtZ8xP0ia','','Servicios'),
+  ('p_028','Luxury Rentals','','https://wa.me/573207284655','','Servicios'),
+  ('p_029','Grupo Belisario + Be Host','','','','Club Nocturno, Gastrobar, Restaurante'),
+  ('p_030','Maoke TRANSPORTES','','','MDE','Tours, Transporte'),
+  ('p_031','Chef - Manuel Duarte Rodriguez MED','','https://chat.whatsapp.com/GhoiOjvqdCzBtFsknpOZBC','MDE','Servicios'),
+  ('p_032','Super Bowling','','https://chat.whatsapp.com/Cqcapodo3vADtaojGhWPYE','','Club Nocturno, Cocktail Bar, Gastrobar'),
+  ('p_033','Grupo The Hacienda','','','','Club Nocturno, Gastrobar, Restaurante'),
+  ('p_034','Ritwal','','https://chat.whatsapp.com/FUlKkhOiALbGgLTmKC7s3Z','','Restaurante'),
+  ('p_035','Zombra','','','','Servicios'),
+  ('p_036','Relato','','https://chat.whatsapp.com/CSZo2FfPZrZ5BxMsflvbWR','','Restaurante'),
+  ('p_037','Shalá SPA','','','','SPA, Servicios, Tratamientos'),
+  ('p_038','Leo Tours - Transporte (Check In Only)','','','','Tours, Transporte'),
+  ('p_039','Pemberthy - Servicio de seguridad privada','','','','Servicios'),
+  ('p_040','Bartender Camilo - Medellin','','','MDE','Servicios'),
+  ('p_041','IV MD - MDE','','https://chat.whatsapp.com/HDggk5bOxLKE94lXf4aKoT','MDE','Servicios'),
+  ('p_042','Helitours','','https://chat.whatsapp.com/BIpuZBOANEI9Nw1RzLrBCq','MDE','Servicios'),
+  ('p_043','Transportes Medellín Travel SAS','','https://chat.whatsapp.com/EqR2QfEh5h3AAGm9LDY1jb','MDE','Tours, Transporte'),
+  ('p_044','Restaurante Gabriela (Cocina oculta)','','','','Restaurante'),
+  ('p_045','Tours Medellín Travel SAS','','https://chat.whatsapp.com/EqR2QfEh5h3AAGm9LDY1jb','MDE','Tours, Transporte'),
+  ('p_046','Hi I''m SCI','','','','Cocktail Bar, Gastrobar, Restaurante'),
+  ('p_047','Don Diablo Restaurante - MDE','','https://chat.whatsapp.com/EUlSJ3KfYbr7U0qalQ6XJ7','MDE','Restaurante'),
+  ('p_048','Tu Plan Guatape - Boat','','','','Tours'),
+  ('p_049','Guatape Tour (Public)','','','','Tours'),
+  ('p_050','Poblatours','','','','Tours'),
+  ('p_051','Akzara','','https://chat.whatsapp.com/EbqyQ9ywLrK17w17twFgX8','MDE','Servicios'),
+  ('p_052','Niku Medellín','','','MDE','Gastrobar, Restaurante'),
+  ('p_053','Chivas Medellin','','https://chat.whatsapp.com/Ej6N5GRHCVy48WCxzvdBw5','MDE','Tours'),
+  ('p_054','Transporte Poblatours','','','','Transporte'),
+  ('p_055','Maximo Marea Mediterránea - MDE','','','MDE','Restaurante'),
+  ('p_056','Guia Gabriel - Guatape','','','','Tours')
+on conflict (id) do nothing;

@@ -333,6 +333,7 @@ El Fogón | 900555666-1 | +57 320 555 6666 | Medellín"></textarea>
 const SUPABASE_URL = 'https://zcgisoigfzytpanoaomq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_7k9A4WP1x7hDQdrsHY52jQ_Rpj3ASjU';
 const TABLE = 'supplier_updates_2027';
+const TRACKING_TABLE = 'supplier_tracking_2027';
 const FORM_URL = 'https://www.twotravelvip.com/proveedor-2027.html';
 const LS_KEY = 'tt_suppliers_2027';
 const LS_SENT_KEY = 'tt_suppliers_sent_2027';
@@ -349,6 +350,43 @@ function loadLocal() {
 function saveLocal() {
   localStorage.setItem(LS_KEY, JSON.stringify(suppliers));
   localStorage.setItem(LS_SENT_KEY, JSON.stringify(sentTimestamps));
+}
+
+async function loadFromSupabaseTracking() {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${TRACKING_TABLE}?select=id,name,nit,wa,city,type,status,sent_at,notes&order=id`, {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const rows = await res.json();
+    if (rows.length > 0) {
+      suppliers = rows.map(r => ({
+        id: r.id, name: r.name, nit: r.nit||'', wa: r.wa||'',
+        city: r.city||'', type: r.type||'', status: r.status||'pending',
+        sentAt: r.sent_at, notes: r.notes||''
+      }));
+      saveLocal();
+    }
+  } catch(e) {
+    console.error('Error cargando tracking:', e);
+  }
+}
+
+async function saveSupplierToSupabase(sup) {
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/${TRACKING_TABLE}`, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({
+        id: sup.id, name: sup.name, nit: sup.nit||'', wa: sup.wa||'',
+        city: sup.city||'', type: sup.type||'', status: sup.status||'pending',
+        sent_at: sup.sentAt||null, notes: sup.notes||''
+      })
+    });
+  } catch(e) { console.error('Error guardando en Supabase:', e); }
 }
 
 async function syncFromSupabase() {
@@ -481,6 +519,8 @@ function copyMessage(id, name, isReminder) {
     if (!isReminder) {
       sentTimestamps[id] = new Date().toISOString();
       saveLocal();
+      const sup = suppliers.find(s => s.id === id);
+      if (sup) { sup.sentAt = sentTimestamps[id]; sup.status = 'sent'; saveSupplierToSupabase(sup); }
     }
     showToast(isReminder ? '🔔 Recordatorio copiado' : '📱 Mensaje copiado al portapapeles');
     setTimeout(renderList, 300);
@@ -554,10 +594,11 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { closeAddModal(); closeImportModal(); }
 });
 
-// Init
+// Init: load from Supabase (source of truth), fall back to localStorage
 loadLocal();
 renderList();
 syncFromSupabase();
+loadFromSupabaseTracking().then(() => renderList());
 </script>
 </body>
 </html>
