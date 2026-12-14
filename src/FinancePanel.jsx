@@ -1368,7 +1368,7 @@ export function FinanceReservaciones({ currentUser }) {
   const [typeF,      setTypeF]      = useState("all");
   const [repF,       setRepF]       = useState("all");
   const [statusF,    setStatusF]    = useState("all");
-  const [monthF,     setMonthF]     = useState("all");
+  const [monthF,     setMonthF]     = useState(() => new URLSearchParams(window.location.search).get("month") || "all");
   const [dateFrom,   setDateFrom]   = useState("");
   const [dateTo,     setDateTo]     = useState("");
   const [slackOnly,  setSlackOnly]  = useState(false);

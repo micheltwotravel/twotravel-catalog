@@ -3586,7 +3586,10 @@ function ItineraryCanvas({ kickoff, onSave, onCartChange, onLangChange, clientTy
 
       setExportModal(false);
       const n = newRows.length;
-      alert(`✅ ${n} item${n !== 1 ? "s" : ""} de ${guestName} exportado${n !== 1 ? "s" : ""} al Tablero de Reservas.`);
+      const tripMonth = (kickoff?.arrivalDate || kickoff?.checkIn || "").slice(0, 7);
+      const boardUrl = `/?mode=f-reservaciones${tripMonth ? `&month=${tripMonth}` : ""}`;
+      const goToBoard = confirm(`✅ ${n} item${n !== 1 ? "s" : ""} de ${guestName} exportado${n !== 1 ? "s" : ""} al Tablero de Reservas.\n\n¿Abrir tablero?`);
+      if (goToBoard) window.open(boardUrl, "_blank");
     } catch (e) {
       console.error("exportReservation error:", e);
       alert("Error exportando: " + e.message);
