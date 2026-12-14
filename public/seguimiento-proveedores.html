@@ -8,323 +8,304 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#0a0a0a;
-  --surface:#141414;
-  --surface2:#1c1c1c;
-  --border:#2a2a2a;
-  --text:#f0ede8;
+  --bg:#0d0d0d;
+  --surface:#161616;
+  --surface2:#1e1e1e;
+  --border:#252525;
+  --border2:#2e2e2e;
+  --text:#ece8e1;
   --muted:#6b6560;
+  --muted2:#4a4540;
   --gold:#d4a017;
-  --gold-dim:#a07a10;
   --green:#22c55e;
   --orange:#f97316;
   --red:#ef4444;
-  --blue:#3b82f6;
+  --blue:#60a5fa;
+  --yellow:#eab308;
 }
 html,body{min-height:100vh;font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
 
 /* ── HEADER ── */
-.header{
-  background:var(--surface);
-  border-bottom:1px solid var(--border);
-  padding:16px 20px;
-  display:flex;align-items:center;gap:12px;
+.hdr{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:12px 20px;display:flex;align-items:center;gap:14px;
   position:sticky;top:0;z-index:50;
 }
-.header-logo{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);font-weight:600}
-.header-title{font-size:14px;font-weight:600;color:var(--text)}
-.header-sub{font-size:11px;color:var(--muted);margin-left:auto}
-.header-actions{display:flex;gap:8px}
-
-/* ── STATS BAR ── */
-.stats-bar{
-  background:var(--surface);
-  border-bottom:1px solid var(--border);
-  padding:14px 20px;
-  display:flex;align-items:center;gap:24px;flex-wrap:wrap;
+.hdr-brand{display:flex;flex-direction:column;gap:1px}
+.hdr-logo{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:600}
+.hdr-title{font-size:13px;font-weight:600;color:var(--text)}
+.hdr-sync{font-size:11px;color:var(--muted);margin-left:auto}
+.hdr-actions{display:flex;gap:6px}
+.btn{
+  display:inline-flex;align-items:center;gap:5px;
+  border-radius:7px;padding:6px 11px;font-size:12px;font-weight:500;cursor:pointer;
+  border:1px solid;font-family:inherit;transition:all .15s;white-space:nowrap;text-decoration:none;
 }
-.stat{display:flex;flex-direction:column;gap:2px}
-.stat-val{font-size:22px;font-weight:700;color:var(--text);line-height:1}
-.stat-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-.stat.gold .stat-val{color:var(--gold)}
-.stat.green .stat-val{color:var(--green)}
-.stat.orange .stat-val{color:var(--orange)}
-.progress-wrap{flex:1;min-width:140px;display:flex;flex-direction:column;gap:4px}
-.progress-lbl{font-size:10px;color:var(--muted);display:flex;justify-content:space-between}
-.progress-track{height:6px;background:var(--border);border-radius:99px;overflow:hidden}
-.progress-fill{height:100%;background:var(--gold);border-radius:99px;transition:width .4s}
+.btn-ghost{background:transparent;border-color:var(--border2);color:var(--muted)}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
+.btn-gold{background:var(--gold);border-color:var(--gold);color:#0d0d0d;font-weight:600}
+.btn-gold:hover{background:#bb8c0d;border-color:#bb8c0d}
+
+/* ── STATS ── */
+.stats{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:12px 20px;display:flex;align-items:center;gap:0;
+}
+.stat{
+  display:flex;flex-direction:column;gap:1px;
+  padding:0 20px 0 0;border-right:1px solid var(--border);margin-right:20px;
+}
+.stat:last-of-type{border:none}
+.stat-n{font-size:20px;font-weight:700;line-height:1}
+.stat-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-top:1px}
+.stat.gold .stat-n{color:var(--gold)}
+.stat.green .stat-n{color:var(--green)}
+.stat.orange .stat-n{color:var(--orange)}
+.prog-wrap{flex:1;min-width:120px}
+.prog-row{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:5px}
+.prog-pct{color:var(--gold);font-weight:600}
+.prog-track{height:4px;background:var(--border2);border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;background:var(--gold);border-radius:99px;transition:width .5s}
 
 /* ── TOOLBAR ── */
 .toolbar{
-  padding:12px 20px;
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-  border-bottom:1px solid var(--border);
+  padding:10px 20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  border-bottom:1px solid var(--border);background:var(--bg);
+  position:sticky;top:57px;z-index:40;
 }
-.search-input{
-  flex:1;min-width:160px;max-width:300px;
-  background:var(--surface2);border:1px solid var(--border);color:var(--text);
-  border-radius:8px;padding:7px 12px;font-size:13px;outline:none;font-family:inherit;
+.search{
+  flex:1;min-width:140px;max-width:260px;
+  background:var(--surface2);border:1px solid var(--border2);color:var(--text);
+  border-radius:7px;padding:6px 11px;font-size:12px;outline:none;font-family:inherit;
 }
-.search-input::placeholder{color:var(--muted)}
-.search-input:focus{border-color:var(--gold)}
-.filter-select{
-  background:var(--surface2);border:1px solid var(--border);color:var(--text);
-  border-radius:8px;padding:7px 10px;font-size:12px;outline:none;cursor:pointer;font-family:inherit;
+.search::placeholder{color:var(--muted2)}
+.search:focus{border-color:var(--gold)}
+.fsel{
+  background:var(--surface2);border:1px solid var(--border2);color:var(--text);
+  border-radius:7px;padding:6px 9px;font-size:11px;outline:none;cursor:pointer;font-family:inherit;
 }
-.btn{
-  display:inline-flex;align-items:center;gap:5px;
-  border-radius:8px;padding:7px 12px;font-size:12px;font-weight:500;cursor:pointer;
+.ml{margin-left:auto}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px}
+thead th{
+  padding:8px 12px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--muted);text-align:left;border-bottom:1px solid var(--border);
+  background:var(--bg);position:sticky;top:101px;z-index:30;white-space:nowrap;
+}
+thead th:first-child{padding-left:20px}
+thead th:last-child{padding-right:20px;text-align:right}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:hover{background:var(--surface)}
+tbody tr.responded{background:rgba(34,197,94,.03)}
+tbody tr.needs-remind{background:rgba(249,115,22,.03)}
+td{padding:10px 12px;font-size:13px;vertical-align:middle}
+td:first-child{padding-left:20px}
+td:last-child{padding-right:20px}
+
+.td-name{font-weight:500;color:var(--text);max-width:200px}
+.td-name small{display:block;font-size:10px;color:var(--muted);font-weight:400;margin-top:1px}
+.td-type{font-size:11px;color:var(--muted);max-width:150px;line-height:1.3}
+.city-tag{
+  display:inline-block;font-size:10px;padding:2px 7px;border-radius:99px;
+  background:rgba(212,160,23,.1);color:var(--gold);border:1px solid rgba(212,160,23,.18);
+  font-weight:500;
+}
+.td-actions{display:flex;align-items:center;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+
+/* STATUS BADGES */
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:10px;font-weight:600;padding:3px 8px;border-radius:99px;white-space:nowrap;
+}
+.badge-pending{background:rgba(107,101,96,.12);color:var(--muted);border:1px solid var(--border2)}
+.badge-sent{background:rgba(96,165,250,.1);color:var(--blue);border:1px solid rgba(96,165,250,.2)}
+.badge-remind{background:rgba(249,115,22,.1);color:var(--orange);border:1px solid rgba(249,115,22,.2)}
+.badge-done{background:rgba(34,197,94,.1);color:var(--green);border:1px solid rgba(34,197,94,.2)}
+
+/* ACTION BUTTONS */
+.abt{
+  display:inline-flex;align-items:center;gap:4px;
+  border-radius:6px;padding:5px 9px;font-size:11px;font-weight:500;cursor:pointer;
   border:1px solid;font-family:inherit;transition:all .15s;white-space:nowrap;
 }
-.btn-primary{background:var(--gold);border-color:var(--gold);color:#0a0a0a}
-.btn-primary:hover{background:#b8890f;border-color:#b8890f}
-.btn-ghost{background:transparent;border-color:var(--border);color:var(--muted)}
-.btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
-.btn-sm{padding:5px 10px;font-size:11px}
+.abt-wa{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.25);color:var(--green)}
+.abt-wa:hover{background:rgba(34,197,94,.2)}
+.abt-wa:disabled{opacity:.35;cursor:default}
+.abt-remind{background:rgba(249,115,22,.08);border-color:rgba(249,115,22,.2);color:var(--orange)}
+.abt-remind:hover{background:rgba(249,115,22,.15)}
+.abt-check{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.18);color:var(--green)}
+.abt-check:hover{background:rgba(34,197,94,.18)}
+.abt-del{background:transparent;border-color:transparent;color:var(--muted2);padding:5px 6px}
+.abt-del:hover{color:var(--red);border-color:rgba(239,68,68,.2)}
 
-/* ── SUPPLIER LIST ── */
-.list-wrap{padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+/* EMPTY */
+.empty{text-align:center;padding:70px 20px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.empty-ico{font-size:36px;opacity:.25}
+.empty-t{font-size:14px;font-weight:600;color:var(--muted)}
+.empty-s{font-size:12px;color:var(--muted2);max-width:260px;line-height:1.5}
 
-.supplier-card{
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:12px;
-  padding:14px 16px;
-  display:grid;
-  grid-template-columns:1fr auto;
-  gap:10px;
-  align-items:start;
-  transition:border-color .15s;
-}
-.supplier-card:hover{border-color:#3a3a3a}
-.supplier-card.responded{border-color:rgba(34,197,94,.25);background:rgba(34,197,94,.03)}
-.supplier-card.pending-reminder{border-color:rgba(249,115,22,.25)}
-
-.sup-info{display:flex;flex-direction:column;gap:4px}
-.sup-name{font-size:14px;font-weight:600;color:var(--text)}
-.sup-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.sup-nit{font-size:11px;color:var(--muted);font-family:monospace}
-.city-chip{
-  font-size:10px;padding:2px 7px;border-radius:99px;
-  background:rgba(212,160,23,.12);color:var(--gold);border:1px solid rgba(212,160,23,.2);
-  font-weight:500;letter-spacing:.05em;
-}
-.wa-chip{font-size:10px;color:var(--muted)}
-
-.status-badge{
-  display:inline-flex;align-items:center;gap:5px;
-  font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;
-  white-space:nowrap;
-}
-.status-responded{background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.2)}
-.status-pending{background:rgba(107,101,96,.1);color:var(--muted);border:1px solid var(--border)}
-
-.sent-badge{
-  font-size:10px;padding:2px 7px;border-radius:99px;
-  background:rgba(59,130,246,.1);color:var(--blue);border:1px solid rgba(59,130,246,.2);
-}
-.reminder-badge{
-  font-size:10px;padding:2px 7px;border-radius:99px;
-  background:rgba(249,115,22,.1);color:var(--orange);border:1px solid rgba(249,115,22,.2);
-}
-
-.sup-actions{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-.wa-buttons{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
-.btn-wa{
-  display:inline-flex;align-items:center;gap:4px;
-  border-radius:8px;padding:5px 10px;font-size:11px;font-weight:500;cursor:pointer;
-  border:1px solid;font-family:inherit;transition:all .15s;
-}
-.btn-msg{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.25);color:var(--green)}
-.btn-msg:hover{background:rgba(34,197,94,.2)}
-.btn-rem{background:rgba(249,115,22,.08);border-color:rgba(249,115,22,.2);color:var(--orange)}
-.btn-rem:hover{background:rgba(249,115,22,.15)}
-.btn-del-sup{background:transparent;border-color:transparent;color:var(--muted);padding:4px 6px}
-.btn-del-sup:hover{color:var(--red);border-color:rgba(239,68,68,.2)}
-
-/* ── EMPTY STATE ── */
-.empty{
-  text-align:center;padding:60px 20px;
-  display:flex;flex-direction:column;align-items:center;gap:12px;
-}
-.empty-icon{font-size:40px;opacity:.3}
-.empty-title{font-size:15px;font-weight:600;color:var(--muted)}
-.empty-desc{font-size:12px;color:var(--muted);max-width:280px;line-height:1.5}
-
-/* ── MODALS ── */
-.modal-overlay{
-  position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);
+/* MODALS */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);
   z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;
 }
 .modal{
-  background:var(--surface);border:1px solid var(--border);
-  border-radius:16px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:14px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;
 }
-.modal-header{
-  padding:18px 20px 14px;border-bottom:1px solid var(--border);
-  display:flex;align-items:center;justify-content:space-between;
+.mhdr{padding:16px 18px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.mtitle{font-size:14px;font-weight:600}
+.mbody{padding:18px}
+.mftr{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.xbtn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:17px;line-height:1;padding:2px}
+.xbtn:hover{color:var(--text)}
+.fg{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.fl{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.fi{
+  background:var(--surface2);border:1px solid var(--border2);color:var(--text);
+  border-radius:7px;padding:8px 11px;font-size:13px;outline:none;font-family:inherit;width:100%;
 }
-.modal-title{font-size:15px;font-weight:600}
-.modal-body{padding:20px}
-.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
-.close-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:2px}
-.close-btn:hover{color:var(--text)}
+.fi:focus{border-color:var(--gold)}
+.fi::placeholder{color:var(--muted2)}
+.fta{
+  background:var(--surface2);border:1px solid var(--border2);color:var(--text);
+  border-radius:7px;padding:8px 11px;font-size:12px;outline:none;font-family:inherit;width:100%;
+  min-height:110px;resize:vertical;line-height:1.5;
+}
+.fta:focus{border-color:var(--gold)}
+.fhint{font-size:10px;color:var(--muted);line-height:1.4}
 
-.form-group{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
-.form-label{font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
-.form-input{
-  background:var(--surface2);border:1px solid var(--border);color:var(--text);
-  border-radius:8px;padding:9px 12px;font-size:13px;outline:none;font-family:inherit;width:100%;
-}
-.form-input:focus{border-color:var(--gold)}
-.form-input::placeholder{color:var(--muted)}
-.form-textarea{
-  background:var(--surface2);border:1px solid var(--border);color:var(--text);
-  border-radius:8px;padding:9px 12px;font-size:12px;outline:none;font-family:inherit;width:100%;
-  min-height:120px;resize:vertical;line-height:1.5;
-}
-.form-textarea:focus{border-color:var(--gold)}
-.form-hint{font-size:10px;color:var(--muted);line-height:1.4}
-
-/* ── TOAST ── */
+/* TOAST */
 .toast{
-  position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);
-  background:#1c2a1c;border:1px solid rgba(34,197,94,.3);color:var(--green);
-  border-radius:8px;padding:10px 18px;font-size:13px;font-weight:500;
-  z-index:200;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap;
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(16px);
+  background:var(--surface2);border:1px solid var(--border2);color:var(--text);
+  border-radius:8px;padding:9px 16px;font-size:12px;font-weight:500;
+  z-index:200;opacity:0;transition:all .22s;pointer-events:none;white-space:nowrap;
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.toast.error{background:#2a1c1c;border-color:rgba(239,68,68,.3);color:var(--red)}
+.toast.ok{background:#0f1f12;border-color:rgba(34,197,94,.3);color:var(--green)}
+.toast.err{background:#1f0f0f;border-color:rgba(239,68,68,.3);color:var(--red)}
 
-@media(max-width:600px){
-  .stats-bar{gap:14px}
-  .supplier-card{grid-template-columns:1fr}
-  .sup-actions{align-items:flex-start}
-  .wa-buttons{justify-content:flex-start}
+@media(max-width:640px){
+  thead th:nth-child(2),td:nth-child(2){display:none}
+  .td-actions{flex-direction:column;align-items:flex-end}
 }
 </style>
 </head>
 <body>
 
-<div class="header">
-  <div>
-    <div class="header-logo">Two Travel</div>
-    <div class="header-title">Seguimiento Proveedores 2027</div>
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-brand">
+    <div class="hdr-logo">Two Travel</div>
+    <div class="hdr-title">Proveedores 2027</div>
   </div>
-  <div class="header-sub" id="lastSync">Cargando…</div>
-  <div class="header-actions">
-    <button class="btn btn-ghost btn-sm" onclick="syncFromSupabase()">↺ Sincronizar</button>
-    <a href="/menu.html" class="btn btn-ghost btn-sm">← Menú</a>
+  <div class="hdr-sync" id="lastSync">Cargando…</div>
+  <div class="hdr-actions">
+    <button class="btn btn-ghost" onclick="syncFromSupabase()" title="Sincronizar respuestas">↺</button>
+    <a href="/menu.html" class="btn btn-ghost">← Menú</a>
   </div>
 </div>
 
-<!-- Stats -->
-<div class="stats-bar">
+<!-- STATS -->
+<div class="stats">
   <div class="stat gold">
-    <span class="stat-val" id="statTotal">0</span>
-    <span class="stat-lbl">Total</span>
+    <span class="stat-n" id="statTotal">0</span>
+    <span class="stat-l">Total</span>
   </div>
   <div class="stat green">
-    <span class="stat-val" id="statResponded">0</span>
-    <span class="stat-lbl">Respondieron</span>
+    <span class="stat-n" id="statResponded">0</span>
+    <span class="stat-l">Llenaron</span>
   </div>
   <div class="stat orange">
-    <span class="stat-val" id="statPending">0</span>
-    <span class="stat-lbl">Pendientes</span>
+    <span class="stat-n" id="statPending">0</span>
+    <span class="stat-l">Pendientes</span>
   </div>
-  <div class="progress-wrap">
-    <div class="progress-lbl">
-      <span>Completado</span>
-      <span id="statPct">0%</span>
+  <div class="prog-wrap">
+    <div class="prog-row">
+      <span>Progreso</span>
+      <span class="prog-pct" id="statPct">0%</span>
     </div>
-    <div class="progress-track">
-      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    <div class="prog-track">
+      <div class="prog-fill" id="progFill" style="width:0%"></div>
     </div>
   </div>
 </div>
 
-<!-- Toolbar -->
+<!-- TOOLBAR -->
 <div class="toolbar">
-  <input class="search-input" type="text" placeholder="Buscar proveedor…" id="searchInput" oninput="renderList()">
-  <select class="filter-select" id="filterStatus" onchange="renderList()">
+  <input class="search" type="text" placeholder="Buscar…" id="searchInput" oninput="renderList()">
+  <select class="fsel" id="filterStatus" onchange="renderList()">
     <option value="all">Todos</option>
-    <option value="responded">✅ Respondieron</option>
-    <option value="pending">⏳ Pendientes</option>
+    <option value="responded">✓ Llenaron</option>
+    <option value="sent">📤 Enviado</option>
+    <option value="pending">⏳ Pendiente</option>
   </select>
-  <select class="filter-select" id="filterCity" onchange="renderList()">
+  <select class="fsel" id="filterCity" onchange="renderList()">
     <option value="all">Todas las ciudades</option>
   </select>
-  <div style="margin-left:auto;display:flex;gap:8px">
-    <button class="btn btn-ghost" onclick="openImportModal()">📋 Importar lista</button>
-    <button class="btn btn-primary" onclick="openAddModal()">+ Agregar proveedor</button>
+  <div class="ml" style="display:flex;gap:6px">
+    <button class="btn btn-ghost" onclick="openAddModal()">+ Agregar</button>
   </div>
 </div>
 
-<!-- List -->
-<div class="list-wrap" id="supplierList"></div>
+<!-- TABLE -->
+<div class="tbl-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Proveedor</th>
+        <th>Industria</th>
+        <th>Ciudad</th>
+        <th>Estado</th>
+        <th style="text-align:right">Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="supplierList"></tbody>
+  </table>
+  <div id="emptyState" style="display:none" class="empty">
+    <div class="empty-ico">📋</div>
+    <div class="empty-t">Sin resultados</div>
+    <div class="empty-s">Prueba con otros filtros o búsqueda.</div>
+  </div>
+</div>
 
-<!-- Toast -->
+<!-- TOAST -->
 <div class="toast" id="toast"></div>
 
 <!-- ADD MODAL -->
-<div class="modal-overlay" id="addModal" style="display:none" onclick="if(event.target===this)closeAddModal()">
+<div class="overlay" id="addModal" style="display:none" onclick="if(event.target===this)closeAddModal()">
   <div class="modal">
-    <div class="modal-header">
-      <span class="modal-title">Agregar proveedor</span>
-      <button class="close-btn" onclick="closeAddModal()">×</button>
+    <div class="mhdr">
+      <span class="mtitle">Agregar proveedor</span>
+      <button class="xbtn" onclick="closeAddModal()">×</button>
     </div>
-    <div class="modal-body">
-      <div class="form-group">
-        <label class="form-label">Nombre *</label>
-        <input class="form-input" id="addName" placeholder="Nombre del proveedor o empresa" required>
+    <div class="mbody">
+      <div class="fg">
+        <label class="fl">Nombre *</label>
+        <input class="fi" id="addName" placeholder="Nombre del proveedor o empresa">
       </div>
-      <div class="form-group">
-        <label class="form-label">NIT / CC</label>
-        <input class="form-input" id="addNit" placeholder="900123456-7" type="text">
+      <div class="fg">
+        <label class="fl">WhatsApp</label>
+        <input class="fi" id="addWa" placeholder="+57 300 123 4567 o link de grupo">
       </div>
-      <div class="form-group">
-        <label class="form-label">WhatsApp</label>
-        <input class="form-input" id="addWa" placeholder="+57 300 123 4567" type="tel">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Ciudad</label>
-        <input class="form-input" id="addCity" placeholder="Cartagena, Medellín, México…" list="cityOptions">
-        <datalist id="cityOptions">
-          <option value="Cartagena">
-          <option value="Medellín">
-          <option value="Ciudad de México">
-          <option value="Cabo San Lucas">
-          <option value="Bogotá">
+      <div class="fg">
+        <label class="fl">Ciudad</label>
+        <input class="fi" id="addCity" placeholder="CTG, MDE…" list="cityOpts">
+        <datalist id="cityOpts">
+          <option value="CTG"><option value="MDE"><option value="BOG">
         </datalist>
       </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeAddModal()">Cancelar</button>
-      <button class="btn btn-primary" onclick="saveNewSupplier()">Guardar</button>
-    </div>
-  </div>
-</div>
-
-<!-- IMPORT MODAL -->
-<div class="modal-overlay" id="importModal" style="display:none" onclick="if(event.target===this)closeImportModal()">
-  <div class="modal">
-    <div class="modal-header">
-      <span class="modal-title">Importar lista de proveedores</span>
-      <button class="close-btn" onclick="closeImportModal()">×</button>
-    </div>
-    <div class="modal-body">
-      <div class="form-group">
-        <label class="form-label">Pegar lista (una por línea)</label>
-        <textarea class="form-textarea" id="importText" placeholder="Nombre | NIT | WhatsApp | Ciudad
-Hotel El Marqués | 900123456-7 | +57 300 123 4567 | Cartagena
-Botes del Caribe | 800987654-3 | +57 310 987 6543 | Cartagena
-El Fogón | 900555666-1 | +57 320 555 6666 | Medellín"></textarea>
-        <div class="form-hint">Formato: <code>Nombre | NIT | WhatsApp | Ciudad</code> — NIT, WhatsApp y Ciudad son opcionales. Los proveedores duplicados se omiten.</div>
+      <div class="fg">
+        <label class="fl">Industria / Tipo</label>
+        <input class="fi" id="addType" placeholder="Restaurante, Transporte, SPA…">
       </div>
     </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeImportModal()">Cancelar</button>
-      <button class="btn btn-primary" onclick="processImport()">Importar</button>
+    <div class="mftr">
+      <button class="btn btn-ghost" onclick="closeAddModal()">Cancelar</button>
+      <button class="btn btn-gold" onclick="saveNewSupplier()">Guardar</button>
     </div>
   </div>
 </div>
@@ -332,49 +313,77 @@ El Fogón | 900555666-1 | +57 320 555 6666 | Medellín"></textarea>
 <script>
 const SUPABASE_URL = 'https://zcgisoigfzytpanoaomq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_7k9A4WP1x7hDQdrsHY52jQ_Rpj3ASjU';
-const TABLE = 'supplier_updates_2027';
-const TRACKING_TABLE = 'supplier_tracking_2027';
-const FORM_URL = 'https://www.twotravelvip.com/proveedor-2027.html';
-const LS_KEY = 'tt_suppliers_2027';
-const LS_SENT_KEY = 'tt_suppliers_sent_2027';
+const TABLE        = 'supplier_updates_2027';
+const TRACKING     = 'supplier_tracking_2027';
+const FORM_URL     = 'https://www.twotravelvip.com/proveedor-2027.html';
+const LS_KEY       = 'tt_suppliers_2027';
+const LS_SENT      = 'tt_suppliers_sent_2027';
 
 let suppliers = [];
 let respondedNits = new Set();
 let respondedNames = new Set();
 let sentTimestamps = {};
 
+// ── LOCAL STORAGE ─────────────────────────────────────
 function loadLocal() {
   try { suppliers = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch { suppliers = []; }
-  try { sentTimestamps = JSON.parse(localStorage.getItem(LS_SENT_KEY) || '{}'); } catch { sentTimestamps = {}; }
+  try { sentTimestamps = JSON.parse(localStorage.getItem(LS_SENT) || '{}'); } catch { sentTimestamps = {}; }
 }
 function saveLocal() {
   localStorage.setItem(LS_KEY, JSON.stringify(suppliers));
-  localStorage.setItem(LS_SENT_KEY, JSON.stringify(sentTimestamps));
+  localStorage.setItem(LS_SENT, JSON.stringify(sentTimestamps));
 }
 
-async function loadFromSupabaseTracking() {
+// ── SUPABASE: load tracking list ───────────────────────
+async function loadFromSupabase() {
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/${TRACKING_TABLE}?select=id,name,nit,wa,city,type,status,sent_at,notes&order=id`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${TRACKING}?select=id,name,nit,wa,city,type,status,sent_at,notes&order=id`, {
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
     });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const rows = await res.json();
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const rows = await r.json();
     if (rows.length > 0) {
       suppliers = rows.map(r => ({
         id: r.id, name: r.name, nit: r.nit||'', wa: r.wa||'',
         city: r.city||'', type: r.type||'', status: r.status||'pending',
         sentAt: r.sent_at, notes: r.notes||''
       }));
+      // Merge sentTimestamps
+      suppliers.forEach(s => { if (s.sentAt) sentTimestamps[s.id] = s.sentAt; });
       saveLocal();
     }
-  } catch(e) {
-    console.error('Error cargando tracking:', e);
-  }
+  } catch(e) { console.warn('tracking load:', e); }
 }
 
-async function saveSupplierToSupabase(sup) {
+// ── SUPABASE: sync responses from form ────────────────
+async function syncFromSupabase() {
+  document.getElementById('lastSync').textContent = 'Sincronizando…';
   try {
-    await fetch(`${SUPABASE_URL}/rest/v1/${TRACKING_TABLE}`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?select=nit,name,contact`, {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const rows = await r.json();
+    respondedNits   = new Set();
+    respondedNames  = new Set();
+    rows.forEach(row => {
+      if (row.nit) respondedNits.add(String(row.nit).trim().replace(/\s/g,''));
+      const n = (row.name || row.contact || '').toLowerCase().trim();
+      if (n) respondedNames.add(n);
+    });
+    const t = new Date().toLocaleTimeString('es-CO', { hour:'2-digit', minute:'2-digit' });
+    document.getElementById('lastSync').textContent = `↺ ${t} · ${rows.length} resp.`;
+  } catch(e) {
+    document.getElementById('lastSync').textContent = 'Sin conexión';
+    console.warn('sync:', e);
+  }
+  renderList();
+}
+
+// ── SUPABASE: save one supplier ────────────────────────
+async function pushSupplier(sup) {
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/${TRACKING}`, {
       method: 'POST',
       headers: {
         'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`,
@@ -386,151 +395,180 @@ async function saveSupplierToSupabase(sup) {
         sent_at: sup.sentAt||null, notes: sup.notes||''
       })
     });
-  } catch(e) { console.error('Error guardando en Supabase:', e); }
+  } catch(e) { console.warn('push:', e); }
 }
 
-async function syncFromSupabase() {
-  document.getElementById('lastSync').textContent = 'Sincronizando…';
-  try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?select=nit,name,contact`, {
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const rows = await res.json();
-    respondedNits = new Set();
-    respondedNames = new Set();
-    rows.forEach(r => {
-      if (r.nit) respondedNits.add(String(r.nit).trim().replace(/\s/g,''));
-      const n = (r.name || r.contact || '').toLowerCase().trim();
-      if (n) respondedNames.add(n);
-    });
-    const now = new Date().toLocaleTimeString('es-CO', { hour:'2-digit', minute:'2-digit' });
-    document.getElementById('lastSync').textContent = `Sincronizado ${now} · ${rows.length} respuesta${rows.length!==1?'s':''}`;
-  } catch(e) {
-    document.getElementById('lastSync').textContent = 'Error al sincronizar';
-    console.error(e);
-  }
-  renderList();
-}
-
-function isResponded(sup) {
-  if (!sup) return false;
-  const nit = String(sup.nit || '').trim().replace(/\s/g,'');
+// ── HELPERS ───────────────────────────────────────────
+function isResponded(s) {
+  const nit = String(s.nit||'').trim().replace(/\s/g,'');
   if (nit && respondedNits.has(nit)) return true;
-  const name = (sup.name || '').toLowerCase().trim();
-  if (name && respondedNames.has(name)) return true;
-  return false;
+  const name = (s.name||'').toLowerCase().trim();
+  return name && respondedNames.has(name);
 }
 
 function daysSince(ts) {
   if (!ts) return null;
-  const ms = Date.now() - new Date(ts).getTime();
-  return Math.floor(ms / (1000 * 60 * 60 * 24));
+  return Math.floor((Date.now() - new Date(ts).getTime()) / 86400000);
 }
 
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function uid() { return Math.random().toString(36).slice(2,9) + Date.now().toString(36); }
+
+// ── WA OPEN ───────────────────────────────────────────
+function buildMsg(name, isReminder) {
+  return isReminder
+    ? `Hola *${name}*! 😊 Solo para recordarles que aún tenemos pendiente la actualización de sus datos 2027.\n\n👉 ${FORM_URL}\n\n¡Gracias! 🙏`
+    : `Hola *${name}*! 👋 Somos Two Travel. Les pedimos amablemente actualizar sus datos y tarifas 2027 en este formulario (5 min):\n\n👉 ${FORM_URL}\n\n¡Muchas gracias! 🙏`;
+}
+
+function openWA(id, name, isReminder) {
+  const sup = suppliers.find(s => s.id === id);
+  if (!sup) return;
+  const msg = buildMsg(name, isReminder);
+
+  // Phone number → open WA directly with prefilled text
+  const wa = (sup.wa||'').trim();
+  const phone = wa.replace(/[\s\-\(\)]/g,'').replace(/^00/,'+');
+  const isPhone = /^\+?\d{7,15}$/.test(phone);
+
+  if (isPhone) {
+    const encoded = encodeURIComponent(msg);
+    window.open(`https://wa.me/${phone.replace('+','')}?text=${encoded}`, '_blank');
+  } else if (wa) {
+    // Group link or wa.me without text
+    navigator.clipboard.writeText(msg).catch(()=>{});
+    window.open(wa, '_blank');
+    showToast('💬 Mensaje copiado — pégalo en el grupo', 'ok');
+  } else {
+    // No WA — just copy
+    navigator.clipboard.writeText(msg).catch(()=>{});
+    showToast('📋 Mensaje copiado (no hay WA guardado)', 'ok');
+    return;
+  }
+
+  if (!isReminder) {
+    sentTimestamps[id] = new Date().toISOString();
+    if (sup) { sup.sentAt = sentTimestamps[id]; sup.status = 'sent'; }
+    saveLocal();
+    pushSupplier(sup);
+  }
+  showToast(isReminder ? '🔔 Recordatorio enviado' : '✓ Mensaje enviado', 'ok');
+  setTimeout(renderList, 300);
+}
+
+function markResponded(id) {
+  const sup = suppliers.find(s => s.id === id);
+  if (!sup) return;
+  // Add to responded sets so it shows immediately
+  respondedNames.add(sup.name.toLowerCase().trim());
+  if (sup.nit) respondedNits.add(sup.nit.trim().replace(/\s/g,''));
+  sup.status = 'responded';
+  saveLocal();
+  pushSupplier(sup);
+  renderList();
+  showToast('✓ Marcado como respondido', 'ok');
+}
+
+// ── RENDER ────────────────────────────────────────────
 function updateStats() {
   const total = suppliers.length;
   const responded = suppliers.filter(isResponded).length;
-  const pending = total - responded;
-  const pct = total ? Math.round((responded / total) * 100) : 0;
+  const pct = total ? Math.round(responded/total*100) : 0;
   document.getElementById('statTotal').textContent = total;
   document.getElementById('statResponded').textContent = responded;
-  document.getElementById('statPending').textContent = pending;
+  document.getElementById('statPending').textContent = total - responded;
   document.getElementById('statPct').textContent = pct + '%';
-  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progFill').style.width = pct + '%';
+}
+
+function updateCityFilter() {
+  const sel = document.getElementById('filterCity');
+  const cur = sel.value;
+  const cities = [...new Set(suppliers.map(s => s.city).filter(Boolean))].sort();
+  sel.innerHTML = `<option value="all">Todas las ciudades</option>` +
+    cities.map(c => `<option value="${esc(c)}"${cur===c?' selected':''}>${esc(c)}</option>`).join('');
+}
+
+function getRowStatus(s) {
+  if (isResponded(s)) return 'responded';
+  const days = daysSince(sentTimestamps[s.id]);
+  if (days !== null && days >= 2) return 'remind';
+  if (days !== null) return 'sent';
+  return 'pending';
 }
 
 function renderList() {
   updateStats();
   updateCityFilter();
-  const q = document.getElementById('searchInput').value.toLowerCase();
-  const filterStatus = document.getElementById('filterStatus').value;
-  const filterCity = document.getElementById('filterCity').value;
+  const q = (document.getElementById('searchInput').value||'').toLowerCase();
+  const fStatus = document.getElementById('filterStatus').value;
+  const fCity   = document.getElementById('filterCity').value;
 
-  let filtered = suppliers.filter(s => {
-    if (q && !s.name.toLowerCase().includes(q) && !(s.nit||'').toLowerCase().includes(q) && !(s.city||'').toLowerCase().includes(q)) return false;
-    const resp = isResponded(s);
-    if (filterStatus === 'responded' && !resp) return false;
-    if (filterStatus === 'pending' && resp) return false;
-    if (filterCity !== 'all' && (s.city||'') !== filterCity) return false;
+  const filtered = suppliers.filter(s => {
+    if (q && !s.name.toLowerCase().includes(q) && !(s.city||'').toLowerCase().includes(q) && !(s.type||'').toLowerCase().includes(q)) return false;
+    const st = getRowStatus(s);
+    if (fStatus === 'responded' && st !== 'responded') return false;
+    if (fStatus === 'sent' && st !== 'sent' && st !== 'remind') return false;
+    if (fStatus === 'pending' && st !== 'pending') return false;
+    if (fCity !== 'all' && (s.city||'') !== fCity) return false;
     return true;
   });
 
-  const list = document.getElementById('supplierList');
+  const tbody = document.getElementById('supplierList');
+  const empty = document.getElementById('emptyState');
+
   if (filtered.length === 0) {
-    list.innerHTML = `<div class="empty">
-      <div class="empty-icon">📋</div>
-      <div class="empty-title">${suppliers.length === 0 ? 'No hay proveedores aún' : 'Sin resultados'}</div>
-      <div class="empty-desc">${suppliers.length === 0 ? 'Agrega proveedores uno a uno o importa una lista completa.' : 'Prueba con otros filtros o búsqueda.'}</div>
-    </div>`;
+    tbody.innerHTML = '';
+    empty.style.display = 'flex';
+    empty.querySelector('.empty-t').textContent = suppliers.length === 0 ? 'No hay proveedores' : 'Sin resultados';
+    empty.querySelector('.empty-s').textContent = suppliers.length === 0 ? 'Agrega un proveedor para comenzar.' : 'Prueba con otros filtros.';
     return;
   }
+  empty.style.display = 'none';
 
-  list.innerHTML = filtered.map((s, i) => {
-    const resp = isResponded(s);
-    const sentTs = sentTimestamps[s.id];
-    const days = daysSince(sentTs);
-    const needsReminder = !resp && days !== null && days >= 1;
-    const sentStr = days === null ? '' : days === 0 ? 'enviado hoy' : `enviado hace ${days}d`;
-    return `
-    <div class="supplier-card${resp ? ' responded' : needsReminder ? ' pending-reminder' : ''}" id="card-${s.id}">
-      <div class="sup-info">
-        <div class="sup-name">${escHtml(s.name)}</div>
-        <div class="sup-meta">
-          ${s.nit ? `<span class="sup-nit">${escHtml(s.nit)}</span>` : ''}
-          ${s.city ? `<span class="city-chip">${escHtml(s.city)}</span>` : ''}
-          ${s.wa ? `<span class="wa-chip">📱 ${escHtml(s.wa)}</span>` : ''}
-        </div>
-        <div class="sup-meta" style="margin-top:4px">
-          <span class="status-badge ${resp ? 'status-responded' : 'status-pending'}">${resp ? '✅ Respondió' : '⏳ Pendiente'}</span>
-          ${sentTs ? `<span class="sent-badge">📤 ${sentStr}</span>` : ''}
-          ${needsReminder ? `<span class="reminder-badge">🔔 Recordar</span>` : ''}
-        </div>
-      </div>
-      <div class="sup-actions">
-        <div class="wa-buttons">
-          ${!resp ? `<button class="btn-wa btn-msg" onclick="copyMessage(${JSON.stringify(s.id)}, ${JSON.stringify(s.name)}, false)" title="Copiar mensaje inicial">📱 Copiar mensaje</button>` : ''}
-          ${!resp && sentTs ? `<button class="btn-wa btn-rem" onclick="copyMessage(${JSON.stringify(s.id)}, ${JSON.stringify(s.name)}, true)" title="Copiar recordatorio">🔔 Recordatorio</button>` : ''}
-        </div>
-        <button class="btn btn-del-sup btn-sm" onclick="deleteSupplier(${JSON.stringify(s.id)})" title="Eliminar proveedor">✕</button>
-      </div>
-    </div>`;
+  tbody.innerHTML = filtered.map(s => {
+    const st = getRowStatus(s);
+    const days = daysSince(sentTimestamps[s.id]);
+    const resp = st === 'responded';
+    const hasWA = !!(s.wa||'').trim();
+
+    // Status badge
+    let badge = '';
+    if (resp)         badge = `<span class="badge badge-done">✓ Llenó</span>`;
+    else if (st==='remind') badge = `<span class="badge badge-remind">🔔 Recordar (${days}d)</span>`;
+    else if (st==='sent')   badge = `<span class="badge badge-sent">📤 Enviado${days===0?' hoy':` ${days}d`}</span>`;
+    else                    badge = `<span class="badge badge-pending">⏳ Pendiente</span>`;
+
+    // Actions
+    let actions = '';
+    if (!resp) {
+      const waLabel = st === 'pending' ? '📱 Enviar WA' : '📱 Reenviar';
+      actions += `<button class="abt abt-wa" onclick="openWA(${JSON.stringify(s.id)},${JSON.stringify(s.name)},false)"${!hasWA?' title="Sin número WA"':''}>
+        ${waLabel}
+      </button>`;
+      if (st === 'remind' || st === 'sent') {
+        actions += `<button class="abt abt-remind" onclick="openWA(${JSON.stringify(s.id)},${JSON.stringify(s.name)},true)">🔔 Recordar</button>`;
+      }
+      actions += `<button class="abt abt-check" onclick="markResponded(${JSON.stringify(s.id)})" title="Marcar como llenó">✓</button>`;
+    }
+    actions += `<button class="abt abt-del" onclick="deleteSupplier(${JSON.stringify(s.id)})" title="Eliminar">✕</button>`;
+
+    return `<tr class="${resp?'responded':st==='remind'?'needs-remind':''}">
+      <td class="td-name">${esc(s.name)}${s.nit?`<small>${esc(s.nit)}</small>`:''}</td>
+      <td class="td-type">${esc(s.type||'—')}</td>
+      <td>${s.city?`<span class="city-tag">${esc(s.city)}</span>`:'-'}</td>
+      <td>${badge}</td>
+      <td><div class="td-actions">${actions}</div></td>
+    </tr>`;
   }).join('');
 }
 
-function updateCityFilter() {
-  const sel = document.getElementById('filterCity');
-  const current = sel.value;
-  const cities = [...new Set(suppliers.map(s => s.city).filter(Boolean))].sort();
-  sel.innerHTML = `<option value="all">Todas las ciudades</option>` +
-    cities.map(c => `<option value="${escHtml(c)}"${current===c?' selected':''}>${escHtml(c)}</option>`).join('');
-}
-
-function escHtml(s) {
-  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-function copyMessage(id, name, isReminder) {
-  const msg = isReminder
-    ? `Hola ${name}! 😊 Solo para recordarles que aún tenemos pendiente la actualización de sus datos 2027.\n\n👉 ${FORM_URL}\n\n¡Gracias por su tiempo! 🙏`
-    : `Hola ${name}! 👋 Les escribimos de Two Travel para pedirles amablemente que actualicen sus datos y tarifas para el año 2027.\n\nPor favor diligencien este formulario (solo toma 5 minutos):\n👉 ${FORM_URL}\n\n¡Muchas gracias! 🙏`;
-
-  navigator.clipboard.writeText(msg).then(() => {
-    if (!isReminder) {
-      sentTimestamps[id] = new Date().toISOString();
-      saveLocal();
-      const sup = suppliers.find(s => s.id === id);
-      if (sup) { sup.sentAt = sentTimestamps[id]; sup.status = 'sent'; saveSupplierToSupabase(sup); }
-    }
-    showToast(isReminder ? '🔔 Recordatorio copiado' : '📱 Mensaje copiado al portapapeles');
-    setTimeout(renderList, 300);
-  }).catch(() => {
-    showToast('Error al copiar — intenta de nuevo', true);
-  });
-}
-
+// ── CRUD ──────────────────────────────────────────────
 function deleteSupplier(id) {
-  if (!confirm('¿Eliminar este proveedor de la lista?')) return;
+  if (!confirm('¿Eliminar este proveedor?')) return;
   suppliers = suppliers.filter(s => s.id !== id);
   delete sentTimestamps[id];
   saveLocal();
@@ -538,66 +576,46 @@ function deleteSupplier(id) {
   showToast('Proveedor eliminado');
 }
 
-function uid() { return Math.random().toString(36).slice(2,10) + Date.now().toString(36); }
-
-function openAddModal() { document.getElementById('addModal').style.display='flex'; document.getElementById('addName').focus(); }
-function closeAddModal() { document.getElementById('addModal').style.display='none'; ['addName','addNit','addWa','addCity'].forEach(id=>document.getElementById(id).value=''); }
+function openAddModal()  { document.getElementById('addModal').style.display='flex'; document.getElementById('addName').focus(); }
+function closeAddModal() {
+  document.getElementById('addModal').style.display='none';
+  ['addName','addWa','addCity','addType'].forEach(i => document.getElementById(i).value='');
+}
 
 function saveNewSupplier() {
   const name = document.getElementById('addName').value.trim();
-  if (!name) { showToast('El nombre es obligatorio', true); return; }
-  const nit = document.getElementById('addNit').value.trim();
-  const wa = document.getElementById('addWa').value.trim();
-  const city = document.getElementById('addCity').value.trim();
-  suppliers.push({ id: uid(), name, nit, wa, city });
+  if (!name) { showToast('El nombre es obligatorio', 'err'); return; }
+  const sup = {
+    id: uid(), name,
+    wa:   document.getElementById('addWa').value.trim(),
+    city: document.getElementById('addCity').value.trim(),
+    type: document.getElementById('addType').value.trim(),
+    nit: '', status: 'pending', sentAt: null, notes: ''
+  };
+  suppliers.push(sup);
   saveLocal();
+  pushSupplier(sup);
   closeAddModal();
   renderList();
-  showToast('✓ Proveedor agregado');
+  showToast('✓ Proveedor agregado', 'ok');
 }
 
-function openImportModal() { document.getElementById('importModal').style.display='flex'; document.getElementById('importText').focus(); }
-function closeImportModal() { document.getElementById('importModal').style.display='none'; document.getElementById('importText').value=''; }
-
-function processImport() {
-  const text = document.getElementById('importText').value.trim();
-  if (!text) { showToast('Pega la lista primero', true); return; }
-  const existingNames = new Set(suppliers.map(s => s.name.toLowerCase()));
-  let added = 0, skipped = 0;
-  text.split('\n').forEach(line => {
-    line = line.trim();
-    if (!line || line.startsWith('#')) return;
-    const parts = line.split('|').map(p => p.trim());
-    const name = parts[0];
-    if (!name) return;
-    if (existingNames.has(name.toLowerCase())) { skipped++; return; }
-    suppliers.push({ id: uid(), name, nit: parts[1]||'', wa: parts[2]||'', city: parts[3]||'' });
-    existingNames.add(name.toLowerCase());
-    added++;
-  });
-  saveLocal();
-  closeImportModal();
-  renderList();
-  showToast(`✓ ${added} proveedor${added!==1?'es':''} importado${added!==1?'s':''}${skipped ? ` · ${skipped} duplicado${skipped!==1?'s':''}` : ''}`);
-}
-
-function showToast(msg, isError=false) {
+// ── TOAST ─────────────────────────────────────────────
+function showToast(msg, type='') {
   const t = document.getElementById('toast');
   t.textContent = msg;
-  t.className = 'toast' + (isError ? ' error' : '') + ' show';
-  clearTimeout(t._timer);
-  t._timer = setTimeout(() => { t.className = 'toast' + (isError ? ' error' : ''); }, 2500);
+  t.className = `toast show${type?' '+type:''}`;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => { t.className = 'toast'; }, 2800);
 }
 
-// Keyboard shortcut
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeAddModal(); closeImportModal(); }
-});
+// ── KEYBOARD ──────────────────────────────────────────
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeAddModal(); });
 
-// Init: tracking list first (source of truth), then sync responses
+// ── INIT ──────────────────────────────────────────────
 loadLocal();
 renderList();
-loadFromSupabaseTracking().then(() => { renderList(); syncFromSupabase(); });
+loadFromSupabase().then(() => { renderList(); syncFromSupabase(); });
 </script>
 </body>
 </html>
