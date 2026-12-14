@@ -198,7 +198,6 @@ button,input,select,textarea{font-family:'Jost',sans-serif}
   <button class="tab" onclick="switchTab('horario')">🗓 Horario Fijo</button>
   <button class="tab" onclick="switchTab('calendario')">📆 Calendario</button>
   <button class="tab" onclick="switchTab('clientes')">🗺 Clientes</button>
-  <button class="tab" onclick="switchTab('pagos')">💰 Pagos</button>
 </div>
 
 <!-- TOOLBAR (dynamic) -->
@@ -1872,7 +1871,7 @@ if (!candidates.length && !projects.length) {
 const _aliaIdx = staff.findIndex(s => /^(alia|aria)\b/i.test(s.name));
 if (_aliaIdx >= 0) { staff.splice(_aliaIdx, 1); save(KEY.staff, staff); }
 
-const _VALID_TABS = ["hiring","projects","attendance","cultura","staff","turnos","horario","calendario","clientes","pagos"];
+const _VALID_TABS = ["hiring","projects","attendance","cultura","staff","turnos","horario","calendario","clientes"];
 const _initTab = new URLSearchParams(location.search).get('tab') || location.hash.replace('#','');
 if (_initTab && _VALID_TABS.includes(_initTab)) {
   currentTab = _initTab;
