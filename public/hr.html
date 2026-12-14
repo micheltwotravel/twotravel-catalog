@@ -1532,12 +1532,14 @@ function saveModal() {
     const message = document.getElementById("fEMsg").value.trim();
     const fileEl  = document.getElementById("fEFile");
     if (!name) { alert("El nombre es obligatorio."); return; }
+    const existingPhoto = cultura.empMonth?.photo || '';
     const commit = (finalPhoto) => {
       if (cultura.empMonth?.name) {
         if (!cultura.empHistory) cultura.empHistory = [];
         cultura.empHistory.unshift({...cultura.empMonth});
       }
-      cultura.empMonth = { name, role, month, photo: finalPhoto, message };
+      // If no new photo provided, keep the existing one
+      cultura.empMonth = { name, role, month, photo: finalPhoto || existingPhoto, message };
       saveCultura();
       closeModal();
       render();
