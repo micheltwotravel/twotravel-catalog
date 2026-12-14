@@ -328,7 +328,7 @@ if (!staff.length) {
 // ── STATE ──────────────────────────────────────────────────
 let currentTab = "hiring";
 let attendSubTab = "standup";
-let attendViewMode = "week"; // "week" | "informe"
+let attendViewMode = (()=>{ try{ return localStorage.getItem('hr_attend_view')||'week'; }catch(_){return 'week';} })();
 let calMonthOffset = 0;
 let searchQ = "";
 let panelId = null;
@@ -339,8 +339,8 @@ let projSortDate = false;
 let _turnosSynced  = false;
 let _culturaSynced = false;
 // Informe date range (defaults to current month)
-let _informeStart = (()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1);})();
-let _informeEnd   = (()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0);})();
+let _informeStart = (()=>{ try{ const s=localStorage.getItem('hr_inf_start'); return s?new Date(s+'T12:00:00'):(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1);})(); }catch(_){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1);} })();
+let _informeEnd   = (()=>{ try{ const s=localStorage.getItem('hr_inf_end');   return s?new Date(s+'T12:00:00'):(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0);})(); }catch(_){const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0);} })();
 
 // ── STAFF CLOUD SYNC ─────────────────────────────────────
 function saveStaff() {
@@ -714,8 +714,8 @@ function renderAttendance() {
       <button class="stab ${type==='office'?'active':''}" onclick="attendSubTab='office';renderAttendance()">🏢 Oficina</button>
     </div>
     <div class="sub-tabs" style="margin-left:12px">
-      <button class="stab ${!isInforme?'active':''}" onclick="attendViewMode='week';renderAttendance()">Semana</button>
-      <button class="stab ${isInforme?'active':''}" onclick="attendViewMode='informe';renderAttendance()">📊 Informe</button>
+      <button class="stab ${!isInforme?'active':''}" onclick="attendViewMode='week';try{localStorage.setItem('hr_attend_view','week')}catch(_){};renderAttendance()">Semana</button>
+      <button class="stab ${isInforme?'active':''}" onclick="attendViewMode='informe';try{localStorage.setItem('hr_attend_view','informe')}catch(_){};renderAttendance()">📊 Informe</button>
     </div>
     ${!isInforme ? `
     <div class="week-nav" style="margin-left:12px">
@@ -726,10 +726,10 @@ function renderAttendance() {
     <div style="display:flex;align-items:center;gap:6px;margin-left:12px;font-size:12px;color:var(--ink2)">
       <label style="font-size:11px;color:var(--ink3)">Desde</label>
       <input type="date" id="inf-start" value="${startIso}" style="border:1px solid var(--border2);border-radius:4px;padding:3px 6px;font-size:11px;font-family:'Jost',sans-serif;color:var(--ink);background:var(--white)"
-        onchange="_informeStart=new Date(this.value+'T12:00:00');renderAttendance()">
+        onchange="_informeStart=new Date(this.value+'T12:00:00');try{localStorage.setItem('hr_inf_start',this.value)}catch(_){};renderAttendance()">
       <label style="font-size:11px;color:var(--ink3)">Hasta</label>
       <input type="date" id="inf-end" value="${endIso}" style="border:1px solid var(--border2);border-radius:4px;padding:3px 6px;font-size:11px;font-family:'Jost',sans-serif;color:var(--ink);background:var(--white)"
-        onchange="_informeEnd=new Date(this.value+'T12:00:00');renderAttendance()">
+        onchange="_informeEnd=new Date(this.value+'T12:00:00');try{localStorage.setItem('hr_inf_end',this.value)}catch(_){};renderAttendance()">
       <button class="tbtn" style="font-size:10px;padding:3px 8px" onclick="_setInformeMonth(0)">Este mes</button>
       <button class="tbtn" style="font-size:10px;padding:3px 8px" onclick="_setInformeMonth(-1)">Mes ant.</button>
     </div>`}
@@ -826,6 +826,7 @@ function _setInformeMonth(offset) {
   const y = now.getFullYear(), m = now.getMonth() + offset;
   _informeStart = new Date(y, m, 1);
   _informeEnd   = new Date(y, m + 1, 0);
+  try { localStorage.setItem('hr_inf_start', isoDate(_informeStart)); localStorage.setItem('hr_inf_end', isoDate(_informeEnd)); } catch(_) {}
   renderAttendance();
 }
 
