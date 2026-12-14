@@ -2278,6 +2278,7 @@ export function FinancePagosProveedores() {
     e.preventDefault();
     if(!form.concepto||!form.provNombre||!form.amount||!form.dueDate) { alert("Concepto, Proveedor, Monto y Fecha son requeridos."); return; }
     setSaving(true);
+    const isNew = !editId;
     const newId = editId || (Date.now().toString(36)+Math.random().toString(36).slice(2,5));
     const entry = { ...form, amount:parseFloat(form.amount)||0, id:newId, createdAt:editId?(rows.find(x=>x.id===editId)?.createdAt||today):today, status:editId?(rows.find(x=>x.id===editId)?.status||"pendiente"):"pendiente" };
     const updated = editId ? rows.map(r=>r.id===editId?entry:r) : [entry,...rows];
@@ -2285,6 +2286,17 @@ export function FinancePagosProveedores() {
       await saveSolicitudes(updated);
       await saveNewProvider(entry);
       setRows(updated); setShowForm(false); showToastMsg(editId?"✅ Actualizada":"✅ Solicitud creada");
+      if (isNew) {
+        const amt = parseFloat(entry.amount)||0;
+        const fmtAmt = amt.toLocaleString("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0});
+        const slackText = `💳 *Nueva solicitud de pago*\n*Concepto:* ${entry.concepto}\n*Proveedor:* ${entry.provNombre}\n*Monto:* ${fmtAmt}\n*Fecha pago:* ${entry.dueDate}\n*Cliente:* ${entry.clientName||"—"}\n*Área:* ${entry.area||"—"}\n*Lote:* ${entry.lote||"—"}\n_Enviada desde Compass → Solicitudes de Pago_`;
+        const gasUrl = import.meta.env.VITE_GAS_URL;
+        if (gasUrl) {
+          fetch(gasUrl, { method:"POST", headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({ action:"sendSlackMessage", payload:{ text:slackText, channelId:import.meta.env.VITE_SLACK_BILLING_CHANNEL_ID||import.meta.env.VITE_SLACK_ORDERS_CHANNEL_ID||"", slackToken:import.meta.env.VITE_SLACK_BOT_TOKEN||"" }})
+          }).catch(()=>{});
+        }
+      }
     } catch(ex) { alert("Error: "+ex.message); }
     setSaving(false);
   }
