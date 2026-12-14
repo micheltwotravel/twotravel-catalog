@@ -458,7 +458,7 @@ html{scroll-behavior:smooth}
     </div>
     <div class="field">
       <div class="field-name">📋 Copiar link de reunión</div>
-      <div class="field-desc">Copia el link de booking del concierge asignado (<code>/book.html?c=[slug]&kickoffId=[id]</code>) al portapapeles. Este es el link que se le envía al cliente para que agende una videollamada con su concierge.</div>
+      <div class="field-desc">Copia el link de booking <strong>personalizado para este cliente</strong> (<code>/book.html?c=[slug]&kickoffId=[id]</code>) al portapapeles. Este link incluye el ID del cliente, por lo que cuando el cliente agenda por ahí, la reunión queda automáticamente vinculada a su registro en Compass. <strong>Es distinto al link general del concierge</strong> — ese es para otras reuniones (ventas, proveedores, etc.) y no asigna la reunión a ningún cliente específico. Siempre envía este link, no el general.</div>
     </div>
     <div class="field">
       <div class="field-name">Copiar catálogo</div>
@@ -953,7 +953,8 @@ html{scroll-behavior:smooth}
     </div>
     <div class="field">
       <div class="field-name">📅 Link de reunión</div>
-      <div class="field-desc">Link del calendario de booking del concierge asignado (<code>/book.html?c=[slug]&kickoffId=[id]</code>). El cliente puede agendar una videollamada seleccionando un slot disponible. Las disponibilidades se gestionan en <a href="https://www.twotravelvip.com/book-admin.html" target="_blank" style="color:#d4a017"><code>/book-admin.html</code></a>.</div>
+      <div class="field-desc">Link de booking <strong>personalizado para este cliente</strong> — incluye el ID del cliente en la URL (<code>/book.html?c=[slug]&kickoffId=[id]</code>). Cuando el cliente abre este link y agenda, la reunión queda automáticamente asignada a su perfil en Compass.<br><br>
+      <strong>⚠️ Importante:</strong> cada concierge también tiene un link general de booking (sin kickoffId) para otras reuniones: ventas, proveedores, llamadas con personas que no son clientes activos. <strong>No son intercambiables</strong> — si envías el link general a un cliente de viaje, la reunión no queda ligada a ningún cliente. Las disponibilidades se gestionan en <a href="https://www.twotravelvip.com/book-admin.html" target="_blank" style="color:#d4a017">book-admin.html</a>.</div>
     </div>
   </div>
 
