@@ -355,6 +355,8 @@ let currentWeek = getMonday(new Date());
 let projSortDate = false;
 let _turnosSynced  = false;
 let _culturaSynced = false;
+let customTeamOrder = (()=>{ try{ const v=localStorage.getItem('hr_team_order'); return v?JSON.parse(v):null; }catch(_){return null;} })();
+let manualClientStays = (()=>{ try{ const v=localStorage.getItem('hr_manual_stays'); return v?JSON.parse(v):[]; }catch(_){return [];} })();
 // Informe date range (defaults to current month)
 let _informeStart = (()=>{ try{ const s=localStorage.getItem('hr_inf_start'); return s?new Date(s+'T12:00:00'):(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1);})(); }catch(_){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1);} })();
 let _informeEnd   = (()=>{ try{ const s=localStorage.getItem('hr_inf_end');   return s?new Date(s+'T12:00:00'):(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0);})(); }catch(_){const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0);} })();
@@ -1674,12 +1676,12 @@ function getTurno(staffId, date) {
   return turnos.find(t => t.staffId === staffId && t.date === date) || null;
 }
 
-function setTurno(staffId, staffName, date, shift) {
+function setTurno(staffId, staffName, date, shift, note) {
   const idx = turnos.findIndex(t => t.staffId === staffId && t.date === date);
   if (shift === '') {
     if (idx >= 0) turnos.splice(idx, 1);
   } else {
-    const entry = { id:`tn_${staffId}_${date}`, staffId, staffName, date, shift };
+    const entry = { id:`tn_${staffId}_${date}`, staffId, staffName, date, shift, note: note||'' };
     if (idx >= 0) turnos[idx] = entry; else turnos.push(entry);
   }
   saveTurnos();
@@ -1697,6 +1699,28 @@ function moveStaffInOrder(staffId, dir) {
   }
   staffSortOrder = allIds;
   save('hr_staff_sort', staffSortOrder);
+  renderTurnos();
+}
+
+function getEffectiveTeamOrder(teamsPresent) {
+  const base = customTeamOrder || TEAM_ORDER;
+  return [...teamsPresent].sort((a,b) => {
+    const ia = base.indexOf(a), ib = base.indexOf(b);
+    return (ia===-1?999:ia) - (ib===-1?999:ib);
+  });
+}
+
+function moveTeam(teamName, dir) {
+  const teamsPresent = [...new Set(staff.map(s=>s.team))];
+  const ordered = getEffectiveTeamOrder(teamsPresent);
+  const idx = ordered.indexOf(teamName);
+  if (dir === 'up' && idx > 0) [ordered[idx-1], ordered[idx]] = [ordered[idx], ordered[idx-1]];
+  else if (dir === 'down' && idx < ordered.length-1) [ordered[idx], ordered[idx+1]] = [ordered[idx+1], ordered[idx]];
+  // Merge with TEAM_ORDER to keep any missing teams at the end
+  const all = [...new Set([...TEAM_ORDER, ...ordered])];
+  customTeamOrder = all.map(t => ordered.includes(t) ? ordered[ordered.indexOf(t)] : t).filter(Boolean);
+  customTeamOrder = ordered.concat(TEAM_ORDER.filter(t => !ordered.includes(t)));
+  try { localStorage.setItem('hr_team_order', JSON.stringify(customTeamOrder)); } catch(_) {}
   renderTurnos();
 }
 
@@ -1761,10 +1785,8 @@ function renderTurnos() {
   </tr>`;
 
   // Rows grouped by team
-  const teamsPresent = [...new Set(staff.map(s=>s.team))].sort((a,b)=>{
-    const ia=TEAM_ORDER.indexOf(a),ib=TEAM_ORDER.indexOf(b);
-    return (ia===-1?99:ia)-(ib===-1?99:ib);
-  });
+  const teamsPresentRaw = [...new Set(staff.map(s=>s.team))];
+  const teamsPresent = getEffectiveTeamOrder(teamsPresentRaw);
   let bodyRows = '';
   // All staff IDs to know which is first/last globally for ↑↓
   const allSortedIds = getSortedTeamMembers.toString ? (() => {
@@ -1773,8 +1795,17 @@ function renderTurnos() {
 
   teamsPresent.forEach(team => {
     const members = getSortedTeamMembers(team);
+    const tIdx = teamsPresent.indexOf(team);
     bodyRows += `<tr style="background:#f1f5f9">
-      <td colspan="${days.length+2}" style="padding:5px 14px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);border-bottom:1px solid var(--border2);position:sticky;left:0;background:#f1f5f9">${TEAM_ICONS[team]||'👤'} ${team}</td>
+      <td colspan="${days.length+2}" style="padding:4px 10px 4px 6px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);border-bottom:1px solid var(--border2);position:sticky;left:0;background:#f1f5f9">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="display:flex;flex-direction:column;gap:1px">
+            <button onclick="moveTeam('${team}','up')" title="Subir área" ${tIdx===0?'disabled':''} style="font-size:9px;line-height:1;padding:1px 3px;border:1px solid var(--border2);border-radius:2px;background:var(--white);cursor:pointer;color:var(--ink3);${tIdx===0?'opacity:.25;cursor:default':''}">▲</button>
+            <button onclick="moveTeam('${team}','down')" title="Bajar área" ${tIdx===teamsPresent.length-1?'disabled':''} style="font-size:9px;line-height:1;padding:1px 3px;border:1px solid var(--border2);border-radius:2px;background:var(--white);cursor:pointer;color:var(--ink3);${tIdx===teamsPresent.length-1?'opacity:.25;cursor:default':''}">▼</button>
+          </div>
+          <span>${TEAM_ICONS[team]||'👤'} ${team}</span>
+        </div>
+      </td>
     </tr>`;
     members.forEach((s, mi) => {
       const isJulian = /juli[aá]n/i.test(s.name);
@@ -1791,6 +1822,7 @@ function renderTurnos() {
             ? `<div style="border-radius:7px;background:${def.bg};border-left:3px solid ${def.color};padding:6px 7px;margin:1px;min-height:56px;display:flex;flex-direction:column;justify-content:center;gap:2px">
                 <span style="font-size:11px;font-weight:700;color:${def.color};line-height:1.1">${def.label}</span>
                 <span style="font-size:10px;color:${def.color};opacity:.85">${def.hours}</span>
+                ${t?.note?`<span style="font-size:9px;color:${def.color};opacity:.75;line-height:1.2;margin-top:1px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${t.note}</span>`:''}
               </div>`
             : sugDef
               ? `<div style="border-radius:7px;background:${sugDef.bg}55;border:1.5px dashed ${sugDef.color}88;padding:5px 7px;margin:1px;min-height:56px;display:flex;flex-direction:column;justify-content:center;gap:2px" title="Sugerido por regla">
@@ -2038,28 +2070,38 @@ function openShiftPicker(staffId, enc, date, e) {
     picker.onclick=ev=>ev.stopPropagation();
     document.body.appendChild(picker);
   }
-  const cur=getTurno(staffId,date)?.shift||'';
+  const curTurno=getTurno(staffId,date);
+  const cur=curTurno?.shift||'';
+  const curNote=curTurno?.note||'';
   const sm=staff.find(s=>s.id===staffId);
   const sug=sm?suggestShift(sm.team,sm.name,date,_weekEvents[date]||[]):null;
   const sugDef=sug?SHIFT_TYPES[sug]:null;
   picker.innerHTML=`
     <div style="padding:8px 12px;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);border-bottom:1px solid var(--border);background:var(--sand)">${staffName} · ${fmtDateShort(date)}</div>
-    ${sugDef&&!cur?`<div onclick="pickShift('${staffId}','${enc}','${date}','${sug}')" style="padding:7px 12px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:8px;background:${sugDef.bg}66;border-bottom:1px solid var(--border)">
+    ${sugDef&&!cur?`<div onclick="pickShiftWithNote('${staffId}','${enc}','${date}','${sug}')" style="padding:7px 12px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:8px;background:${sugDef.bg}66;border-bottom:1px solid var(--border)">
       <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${sugDef.bg};border:2px solid ${sugDef.color};flex-shrink:0"></span>
       <span style="color:var(--ink2)">💡 Sugerido:</span>
       <span style="font-weight:700;color:${sugDef.color}">${sugDef.label}</span>
       <span style="color:var(--ink3);font-size:10px;margin-left:auto">${sugDef.hours}</span>
     </div>`:''}
-    <div style="max-height:320px;overflow-y:auto">
-      <div onclick="pickShift('${staffId}','${enc}','${date}','')" style="padding:7px 12px;cursor:pointer;font-size:11px;color:var(--ink3);display:flex;align-items:center;gap:8px;${!cur?'background:var(--sand2)':''}">
+    <div style="max-height:220px;overflow-y:auto">
+      <div onclick="pickShiftWithNote('${staffId}','${enc}','${date}','')" style="padding:7px 12px;cursor:pointer;font-size:11px;color:var(--ink3);display:flex;align-items:center;gap:8px;${!cur?'background:var(--sand2)':''}">
         <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#e5e7eb;border:1px solid #d1d5db;flex-shrink:0"></span>
         <span>Sin turno / Limpiar</span>
       </div>
-      ${Object.entries(SHIFT_TYPES).filter(([k,v])=>!v.teams||v.teams.includes(sm?.team||'')).map(([k,v])=>`<div onclick="pickShift('${staffId}','${enc}','${date}','${k}')" style="padding:7px 12px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:8px;${cur===k?'background:var(--sand2)':''}">
+      ${Object.entries(SHIFT_TYPES).filter(([k,v])=>!v.teams||v.teams.includes(sm?.team||'')).map(([k,v])=>`<div onclick="pickShiftWithNote('${staffId}','${enc}','${date}','${k}')" style="padding:7px 12px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:8px;${cur===k?'background:var(--sand2)':''}">
         <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${v.bg};border:2px solid ${v.color};flex-shrink:0"></span>
         <span style="font-weight:700;color:${v.color};min-width:90px">${v.label}</span>
         <span style="color:var(--ink3);font-size:10px;margin-left:auto;white-space:nowrap">${v.hours}</span>
       </div>`).join('')}
+    </div>
+    <div style="padding:8px 12px;border-top:1px solid var(--border);background:var(--sand)">
+      <div style="font-size:9px;color:var(--ink3);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">📝 Nota del turno</div>
+      <textarea id="shiftNoteInput" rows="2" placeholder="Ej: Cubre a Nataly, va a aeropuerto…" style="width:100%;font-size:11px;font-family:'Jost',sans-serif;border:1px solid var(--border2);border-radius:4px;padding:5px 7px;resize:none;color:var(--ink);background:var(--white);box-sizing:border-box">${curNote}</textarea>
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <button onclick="saveShiftNote('${staffId}','${enc}','${date}')" style="flex:1;padding:5px;font-size:11px;font-family:'Jost',sans-serif;background:var(--gold);color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:600">Guardar nota</button>
+        <button onclick="closeShiftPicker()" style="padding:5px 10px;font-size:11px;font-family:'Jost',sans-serif;background:var(--sand2);color:var(--ink3);border:1px solid var(--border2);border-radius:4px;cursor:pointer">✕</button>
+      </div>
     </div>`;
   const rect=e.target.closest('td').getBoundingClientRect(), ph=360;
   picker.style.top=Math.max(4,rect.bottom+ph>window.innerHeight?rect.top-ph:rect.bottom+2)+'px';
@@ -2071,6 +2113,41 @@ function openShiftPicker(staffId, enc, date, e) {
 function pickShift(staffId, enc, date, shift) {
   closeShiftPicker();
   setTurno(staffId, decodeURIComponent(enc), date, shift);
+}
+
+function pickShiftWithNote(staffId, enc, date, shift) {
+  // Select shift and highlight it, keep picker open for note editing
+  if (shift === '') { closeShiftPicker(); setTurno(staffId, decodeURIComponent(enc), date, ''); return; }
+  // Update selected style
+  const picker = document.getElementById('shiftPicker');
+  if (!picker) return;
+  picker.querySelectorAll('[onclick^="pickShiftWithNote"]').forEach(el => el.style.background = '');
+  const def = SHIFT_TYPES[shift];
+  if (def) {
+    // Find and highlight the clicked item
+    [...picker.querySelectorAll('[onclick^="pickShiftWithNote"]')].find(el => el.getAttribute('onclick').includes(`'${shift}'`))?.style &&
+      ([...picker.querySelectorAll('[onclick^="pickShiftWithNote"]')].find(el => el.getAttribute('onclick').includes(`'${shift}'`)).style.background = `${def.bg}88`);
+  }
+  // Save the shift immediately (note saved separately)
+  const curNote = document.getElementById('shiftNoteInput')?.value || '';
+  setTurno(staffId, decodeURIComponent(enc), date, shift, curNote);
+  renderTurnos();
+  // Re-open the picker so note field stays
+  setTimeout(() => {
+    const cell = document.querySelector(`td[onclick*="${staffId}"][onclick*="${date}"]`);
+    if (cell) {
+      const rect = cell.getBoundingClientRect();
+      const p = document.getElementById('shiftPicker');
+      if (p) { p.style.top = Math.max(4, rect.bottom + 320 > window.innerHeight ? rect.top - 320 : rect.bottom + 2) + 'px'; p.style.display = 'block'; }
+    }
+  }, 50);
+}
+
+function saveShiftNote(staffId, enc, date) {
+  const note = document.getElementById('shiftNoteInput')?.value?.trim() || '';
+  const cur = getTurno(staffId, date);
+  if (cur) { cur.note = note; saveTurnos(); renderTurnos(); }
+  closeShiftPicker();
 }
 
 function closeShiftPicker() {
@@ -2528,7 +2605,7 @@ function renderClientesTab() {
     <button class="tbtn primary" onclick="_clientesMonthOffset=0;_allKickoffs=null;renderClientesTab()">Hoy</button>
     <button class="tbtn" onclick="_clientesMonthOffset++;_allKickoffs=null;renderClientesTab()">Siguiente →</button>
     <span style="margin-left:12px;font-size:13px;font-weight:500;color:var(--ink)">${monthLabel}</span>
-    <span style="margin-left:auto;font-size:11px;color:var(--ink3)">Línea de tiempo · Llegadas y salidas</span>`;
+    <button class="tbtn" onclick="openAddManualStay()" style="margin-left:auto;background:var(--gold);color:#fff;border-color:var(--gold)">+ Cliente manual</button>`;
 
   content.innerHTML = `<div style="text-align:center;padding:40px;color:var(--ink3)"><span style="color:var(--gold)">⟳</span> Cargando clientes…</div>`;
 
@@ -2554,6 +2631,14 @@ function renderClientesTab() {
       };
       addStay(d.arrivalDate, d.departureDate, 0);
       if (d.arrivalDate2) addStay(d.arrivalDate2, d.departureDate2, 1);
+    });
+
+    // Add manual stays
+    manualClientStays.forEach(m => {
+      const a = parseDateStr(m.arrivalDate);
+      const b = m.departureDate ? parseDateStr(m.departureDate) : addDays(a,1);
+      if (a > rangeEnd || b < rangeStart) return;
+      stays.push({ name: m.name, city: m.city||'', concierge: m.concierge||'', arrivalDate: m.arrivalDate, departureDate: m.departureDate||m.arrivalDate, a, b, nights: clientNights(m.arrivalDate, m.departureDate), pax: m.pax||'', _manual: true });
     });
 
     // Sort by arrival date
@@ -2649,12 +2734,13 @@ function renderClientesTab() {
         </td>`;
       }).join('');
 
+      const manualTag = s._manual ? `<span onclick="deleteManualStay('${s.name}','${s.arrivalDate}')" title="Eliminar cliente manual" style="cursor:pointer;font-size:9px;background:#fef3c7;color:#92400e;padding:0 4px;border-radius:3px;margin-left:4px;flex-shrink:0">✎ ✕</span>` : '';
       return `<tr>
-        <td style="position:sticky;left:0;z-index:2;background:var(--white);border-bottom:1px solid var(--border2);border-right:2px solid var(--border);padding:6px 10px;min-width:${NAME_W}px;max-width:${NAME_W}px">
+        <td style="position:sticky;left:0;z-index:2;background:var(--white);border-bottom:1px solid var(--border2);border-right:2px solid var(--border);padding:6px 10px;min-width:${NAME_W}px;max-width:${NAME_W}px${s._manual?';border-left:3px solid #d97706':''}">
           <div style="display:flex;align-items:center;gap:8px">
-            <div style="width:28px;height:28px;border-radius:50%;background:${st.color};color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">${initN}</div>
-            <div style="overflow:hidden">
-              <div style="font-size:12px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.name}</div>
+            <div style="width:28px;height:28px;border-radius:50%;background:${st.color};color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;${s._manual?'border:2px dashed #d97706':''}">${initN}</div>
+            <div style="overflow:hidden;flex:1;min-width:0">
+              <div style="font-size:12px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px">${s.name}${manualTag}</div>
               <div style="font-size:10px;color:var(--ink3)">${[s.city,s.nights?s.nights+' noches':'',s.concierge].filter(Boolean).join(' · ')}</div>
             </div>
           </div>
@@ -2862,6 +2948,74 @@ function pagosSaveCredit() {
   pagosActiveMonth = month;
   pagosCloseModal();
   renderPagos();
+}
+
+// ── MANUAL CLIENT STAYS (CLIENTES tab) ──────────────────────────────────
+function openAddManualStay() {
+  let modal = document.getElementById('manualStayModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'manualStayModal';
+    modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:800;display:flex;align-items:center;justify-content:center;padding:16px';
+    modal.onclick = e => { if (e.target === modal) closeManualStayModal(); };
+    document.body.appendChild(modal);
+  }
+  const today = new Date().toISOString().slice(0,10);
+  modal.innerHTML = `
+    <div onclick="event.stopPropagation()" style="background:var(--white);border-radius:12px;padding:24px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.2);font-family:'Jost',sans-serif">
+      <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:16px">+ Cliente manual</div>
+      <div style="display:grid;gap:10px">
+        <div><label style="font-size:10px;color:var(--ink3);font-weight:600;letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:3px">Nombre del cliente *</label>
+          <input id="ms-name" placeholder="Ej: John Smith" style="width:100%;padding:7px 10px;border:1px solid var(--border2);border-radius:4px;font-size:12px;font-family:'Jost',sans-serif;color:var(--ink);box-sizing:border-box"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div><label style="font-size:10px;color:var(--ink3);font-weight:600;letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:3px">Llega</label>
+            <input id="ms-arrival" type="date" value="${today}" style="width:100%;padding:7px 10px;border:1px solid var(--border2);border-radius:4px;font-size:12px;font-family:'Jost',sans-serif;color:var(--ink);box-sizing:border-box"></div>
+          <div><label style="font-size:10px;color:var(--ink3);font-weight:600;letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:3px">Sale</label>
+            <input id="ms-departure" type="date" value="${today}" style="width:100%;padding:7px 10px;border:1px solid var(--border2);border-radius:4px;font-size:12px;font-family:'Jost',sans-serif;color:var(--ink);box-sizing:border-box"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div><label style="font-size:10px;color:var(--ink3);font-weight:600;letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:3px">Ciudad</label>
+            <select id="ms-city" style="width:100%;padding:7px 10px;border:1px solid var(--border2);border-radius:4px;font-size:12px;font-family:'Jost',sans-serif;color:var(--ink)">
+              <option value="">—</option><option value="CTG">CTG · Cartagena</option><option value="MDE">MDE · Medellín</option>
+            </select></div>
+          <div><label style="font-size:10px;color:var(--ink3);font-weight:600;letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:3px">Concierge</label>
+            <input id="ms-concierge" placeholder="Nataly, Giulia…" list="staff-list-ms" style="width:100%;padding:7px 10px;border:1px solid var(--border2);border-radius:4px;font-size:12px;font-family:'Jost',sans-serif;color:var(--ink);box-sizing:border-box">
+            <datalist id="staff-list-ms">${staff.filter(s=>s.team==='Concierge'||s.team==='Jr Concierge').map(s=>`<option value="${s.name}">`).join('')}</datalist></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button onclick="saveManualStay()" style="flex:1;padding:9px;background:var(--gold);color:#fff;border:none;border-radius:6px;font-size:12px;font-family:'Jost',sans-serif;font-weight:600;cursor:pointer">Guardar cliente</button>
+        <button onclick="closeManualStayModal()" style="padding:9px 16px;background:var(--sand);color:var(--ink3);border:1px solid var(--border2);border-radius:6px;font-size:12px;font-family:'Jost',sans-serif;cursor:pointer">Cancelar</button>
+      </div>
+    </div>`;
+  modal.style.display = 'flex';
+}
+
+function closeManualStayModal() {
+  const m = document.getElementById('manualStayModal'); if(m) m.style.display = 'none';
+}
+
+function saveManualStay() {
+  const name = document.getElementById('ms-name')?.value?.trim();
+  if (!name) { alert('El nombre es obligatorio'); return; }
+  const arrival   = document.getElementById('ms-arrival')?.value;
+  const departure = document.getElementById('ms-departure')?.value;
+  const city      = document.getElementById('ms-city')?.value;
+  const concierge = document.getElementById('ms-concierge')?.value?.trim();
+  if (!arrival) { alert('La fecha de llegada es obligatoria'); return; }
+  manualClientStays.push({ name, arrivalDate: arrival, departureDate: departure||arrival, city, concierge, addedAt: new Date().toISOString() });
+  try { localStorage.setItem('hr_manual_stays', JSON.stringify(manualClientStays)); } catch(_) {}
+  closeManualStayModal();
+  _allKickoffs = null; // force refresh
+  renderClientesTab();
+}
+
+function deleteManualStay(name, arrivalDate) {
+  if (!confirm(`¿Eliminar "${name}" (${arrivalDate})?`)) return;
+  manualClientStays = manualClientStays.filter(m => !(m.name === name && m.arrivalDate === arrivalDate));
+  try { localStorage.setItem('hr_manual_stays', JSON.stringify(manualClientStays)); } catch(_) {}
+  _allKickoffs = null;
+  renderClientesTab();
 }
 
 // ── PDF GENERATION ──────────────────────────────────────────────────────
