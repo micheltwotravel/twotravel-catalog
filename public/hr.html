@@ -1225,13 +1225,25 @@ function openModal(type, id) {
     title.textContent = "Empleado del mes";
     body.innerHTML = `
       <div class="field-row"><label>Nombre</label>
-        <input id="fEName" value="${em.name||""}" placeholder="Alia, Nataly…" list="staff-list2">
-        <datalist id="staff-list2">${staff.map(s=>`<option>${s.name}</option>`).join("")}</datalist></div>
+        <input id="fEName" value="${em.name||""}" placeholder="Alia, Nataly…" list="staff-list2"
+          oninput="(function(v){const s=staff.find(x=>x.name.toLowerCase()===v.toLowerCase());if(s&&!document.getElementById('fERole').value)document.getElementById('fERole').value=s.team||s.position||''})(this.value)">
+        <datalist id="staff-list2">${staff.map(s=>`<option value="${s.name}">${s.name} · ${s.team||''}</option>`).join("")}</datalist></div>
       <div class="field-cols">
         <div class="field-row"><label>Cargo / Equipo</label>
           <input id="fERole" value="${em.role||""}" placeholder="Concierge"></div>
         <div class="field-row"><label>Mes</label>
-          <input id="fEMonth" value="${em.month||""}" placeholder="Septiembre 2026"></div>
+          <select id="fEMonth" style="width:100%">
+            ${(()=>{
+              const meses=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+              const now=new Date(); const y=now.getFullYear(); const opts=[];
+              for(let dy=-2;dy<=4;dy++){
+                const d=new Date(y,now.getMonth()+dy,1);
+                const lbl=meses[d.getMonth()]+" "+d.getFullYear();
+                opts.push(`<option value="${lbl}" ${(em.month||"")==lbl?"selected":""}>${lbl}</option>`);
+              }
+              return opts.join("");
+            })()}
+          </select></div>
       </div>
       <div class="field-row"><label>Foto (URL o archivo)</label>
         <input id="fEPhoto" value="${em.photo&&!em.photo.startsWith('data:')?em.photo:""}" placeholder="https://… (URL de foto)">

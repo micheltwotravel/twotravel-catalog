@@ -502,11 +502,15 @@ window.addEventListener('scroll', () => {
 })();
 
 // ── Novedades del Equipo widget ─────────────────────────────────────────────
-(function loadNoticias(){
+(async function loadNoticias(){
   const body = document.getElementById('noticias-body');
   const pg_lang = (() => { try { return localStorage.getItem('tt_menu_lang') || 'es'; } catch(_) { return 'es'; } })();
+  const SB_URL = 'https://zcgisoigfzytpanoaomq.supabase.co';
+  const SB_KEY = 'sb_publishable_7k9A4WP1x7hDQdrsHY52jQ_Rpj3ASjU';
 
   let posts = [], empMonth = null;
+
+  // 1. Load from localStorage first (instant)
   try {
     const raw = localStorage.getItem('hr_cultura');
     if (raw) {
@@ -516,17 +520,49 @@ window.addEventListener('scroll', () => {
     }
   } catch(_) {}
 
-  if (!posts.length && !empMonth) {
+  // 2. Fetch from Supabase cloud (may override localStorage if newer)
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/kickoffs?id=eq.hr_cultura_v1&select=data`, {
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
+    });
+    const arr = await r.json();
+    if (arr.length && arr[0].data) {
+      const cloud = arr[0].data;
+      // Prefer cloud if it has content
+      if (cloud.empMonth?.name || cloud.posts?.length) {
+        // Restore base64 photo from localStorage if cloud stripped it
+        if (cloud.empMonth && !cloud.empMonth.photo && empMonth?.photo?.startsWith('data:')) {
+          cloud.empMonth.photo = empMonth.photo;
+        }
+        posts = (cloud.posts || []).slice().reverse().slice(0, 5);
+        empMonth = cloud.empMonth;
+        // Update localStorage with fresh cloud data
+        try {
+          const local = JSON.parse(localStorage.getItem('hr_cultura') || '{}');
+          localStorage.setItem('hr_cultura', JSON.stringify({...local, ...cloud, empMonth: cloud.empMonth}));
+        } catch(_) {}
+      }
+    }
+  } catch(_) {}
+
+  renderNoticias(posts, empMonth, body, pg_lang);
+})();
+
+function renderNoticias(posts, empMonth, body, pg_lang) {
+  if (!posts.length && !empMonth?.name) {
     body.innerHTML = `<div class="pa-empty">${pg_lang==='en'?'No team news yet 🎉':'Sin novedades del equipo 🎉'}</div>`;
     return;
   }
 
   let html = '';
   if (empMonth && empMonth.name) {
-    html += `<div class="pa-item">
-      <div class="pa-dot next" style="background:#d4a853;margin-top:5px"></div>
+    const photoHtml = empMonth.photo
+      ? `<img src="${empMonth.photo}" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid #d4a853" onerror="this.style.display='none'">`
+      : `<div style="width:38px;height:38px;border-radius:50%;background:#f3ece0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:#9a7d52;flex-shrink:0">${(empMonth.name||'?')[0].toUpperCase()}</div>`;
+    html += `<div class="pa-item" style="align-items:center;gap:10px">
+      ${photoHtml}
       <div class="pa-meta">
-        <div class="pa-date next">EMPLEADO DEL MES</div>
+        <div class="pa-date next" style="color:#d4a853">🌟 EMPLEADO DEL MES</div>
         <div class="pa-row"><span class="pa-name">${empMonth.name}</span></div>
         ${empMonth.role ? `<div class="pa-sub">${empMonth.role}${empMonth.month ? ' · ' + empMonth.month : ''}</div>` : ''}
       </div>
@@ -544,7 +580,7 @@ window.addEventListener('scroll', () => {
     </div>`;
   });
   body.innerHTML = html;
-})();
+}
 </script>
 <script>
 // Lock Clientes card for junior users — they don't have concierge panel access
