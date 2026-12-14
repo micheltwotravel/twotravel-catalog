@@ -5,6 +5,8 @@
 <title>Two Travel · HR</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Cormorant+Garamond:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{
   --sand:#f7f4ef;--sand2:#efe9e0;--sand3:#e5ddd3;
@@ -747,7 +749,7 @@ function renderAttendance() {
         onchange="_informeEnd=new Date(this.value+'T12:00:00');try{localStorage.setItem('hr_inf_end',this.value)}catch(_){};renderAttendance()">
       <button class="tbtn" style="font-size:10px;padding:3px 8px" onclick="_setInformeMonth(0)">Este mes</button>
       <button class="tbtn" style="font-size:10px;padding:3px 8px" onclick="_setInformeMonth(-1)">Mes ant.</button>
-      <button class="tbtn" style="font-size:10px;padding:3px 8px;background:var(--gold);color:#fff;border-color:var(--gold)" onclick="window.print()">📄 PDF</button>
+      <button id="pdf-btn" class="tbtn" style="font-size:10px;padding:3px 8px;background:var(--gold);color:#fff;border-color:var(--gold)" onclick="_generatePDF(this)">📄 PDF</button>
     </div>`}
     <div class="ml" style="display:flex;gap:12px;align-items:center;font-size:11px;color:var(--ink3)">
       ${type === 'standup' ? `
@@ -2858,6 +2860,186 @@ function pagosSaveCredit() {
   pagosActiveMonth = month;
   pagosCloseModal();
   renderPagos();
+}
+
+// ── PDF GENERATION ──────────────────────────────────────────────────────
+async function _generatePDF(btn) {
+  if (!window.html2canvas || !window.jspdf) { alert('Librería no cargada, recarga la página'); return; }
+  const origText = btn.innerHTML;
+  btn.innerHTML = '⏳'; btn.disabled = true;
+
+  try {
+    const type = attendSubTab;
+    const typeLabel = type === 'standup' ? 'Standups' : 'Asistencia a Oficina';
+    const excLabel  = type === 'standup' ? 'excl. sáb y dom' : 'excl. domingos';
+    const fmtDate   = d => d.toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
+    const workDays  = countWorkDays(_informeStart, _informeEnd, type);
+    const pctColor  = v => v >= 80 ? '#16a34a' : v >= 60 ? '#9a7d52' : v > 0 ? '#dc2626' : '#aaa';
+
+    // Per-person rows
+    const teams = [...new Set(staff.map(s=>s.team))].sort();
+    const rows = [];
+    teams.forEach(team => {
+      staff.filter(s=>s.team===team).forEach(s => {
+        const recs = attendance.filter(r => {
+          if (r.personId!==s.id||r.type!==type) return false;
+          const d=new Date(r.date+'T12:00:00');
+          return d>=_informeStart&&d<=_informeEnd;
+        });
+        const p = recs.filter(r=>r.status==='present'||r.status==='day_off').length;
+        const a = recs.filter(r=>r.status==='absent').length;
+        const pct = workDays ? Math.round(p/workDays*100) : 0;
+        rows.push({name:s.name,team,p,a,pct});
+      });
+    });
+
+    const totalPresents = rows.reduce((s,r)=>s+r.p,0);
+    const totalAbsents  = rows.reduce((s,r)=>s+r.a,0);
+    const globalPct     = (rows.length && workDays) ? Math.round(totalPresents/(rows.length*workDays)*100) : 0;
+    const globalCol     = pctColor(globalPct);
+
+    // ── SVG donut ──
+    const r2=44,cx2=54,cy2=54,sw=10;
+    const circ=2*Math.PI*r2, dash=(globalPct/100)*circ;
+    const donutSvg = `<svg width="108" height="108"><circle cx="${cx2}" cy="${cy2}" r="${r2}" fill="none" stroke="#e5ddd3" stroke-width="${sw}"/><circle cx="${cx2}" cy="${cy2}" r="${r2}" fill="none" stroke="${globalCol}" stroke-width="${sw}" stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(circ/4).toFixed(1)}" stroke-linecap="round" transform="rotate(-90 ${cx2} ${cy2})"/><text x="${cx2}" y="${cy2+2}" text-anchor="middle" dominant-baseline="middle" font-size="20" font-weight="700" fill="${globalCol}" font-family="Georgia,serif">${globalPct}%</text><text x="${cx2}" y="${cy2+20}" text-anchor="middle" font-size="8" fill="#999" font-family="Arial,sans-serif" letter-spacing="1">ASISTENCIA</text></svg>`;
+
+    // ── SVG bar chart ──
+    const barH=20,barGap=5,padL=150,padR=50,padTop=18;
+    const svgW=640, barW=svgW-padL-padR;
+    const svgH=rows.length*(barH+barGap)+padTop+10;
+    const gridLines=[25,50,75,100].map(v=>{
+      const x=padL+v/100*barW;
+      return `<line x1="${x}" y1="${padTop-4}" x2="${x}" y2="${svgH}" stroke="#e5e5e5" stroke-width="1"/><text x="${x}" y="${padTop-6}" text-anchor="middle" font-size="9" fill="#aaa" font-family="Arial,sans-serif">${v}%</text>`;
+    }).join('');
+    const barsSvg=rows.map((r,i)=>{
+      const y=padTop+i*(barH+barGap);
+      const bw=Math.round(r.pct/100*barW)||0;
+      const col=pctColor(r.pct);
+      const shortN=r.name.length>22?r.name.slice(0,21)+'…':r.name;
+      return `<text x="${padL-8}" y="${y+barH/2+4}" text-anchor="end" font-size="11" fill="#333" font-family="Arial,sans-serif">${shortN}</text><rect x="${padL}" y="${y}" width="${barW}" height="${barH}" rx="3" fill="#f5f5f5"/><rect x="${padL}" y="${y}" width="${bw}" height="${barH}" rx="3" fill="${col}"/><text x="${padL+barW+8}" y="${y+barH/2+4}" font-size="11" font-weight="700" fill="${col}" font-family="Arial,sans-serif">${r.pct}%</text>`;
+    }).join('');
+    const chartSvg=`<svg width="${svgW}" height="${svgH}" xmlns="http://www.w3.org/2000/svg">${gridLines}${barsSvg}</svg>`;
+
+    // ── Table rows ──
+    const tableRows = rows.map((r,i)=>{
+      const col=pctColor(r.pct);
+      const bg=i%2===0?'#fff':'#faf9f7';
+      return `<tr style="background:${bg}">
+        <td style="padding:7px 10px;font-size:12px;color:#1a1814">${r.name}</td>
+        <td style="padding:7px 10px;font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.05em">${r.team}</td>
+        <td style="padding:7px 10px;text-align:center;font-size:12px">${r.p}</td>
+        ${type==='standup'?`<td style="padding:7px 10px;text-align:center;font-size:12px;color:${r.a?'#dc2626':'#aaa'}">${r.a||'—'}</td>`:''}
+        <td style="padding:7px 10px;text-align:center;font-size:11px;color:#aaa">/${workDays}</td>
+        <td style="padding:7px 10px;text-align:center;font-size:13px;font-weight:700;color:${col}">${r.pct}%</td>
+      </tr>`;
+    }).join('');
+
+    // ── Full PDF HTML ──
+    const html = `
+    <div style="background:#fff;padding:52px 56px 56px;width:794px;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;color:#1a1814">
+
+      <!-- Header -->
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+        <div>
+          <div style="font-family:Georgia,'Times New Roman',serif;font-size:32px;font-weight:400;color:#1a1814;letter-spacing:.01em">Two Travel</div>
+          <div style="font-size:10px;color:#9a7d52;letter-spacing:.14em;text-transform:uppercase;margin-top:3px">${typeLabel}</div>
+        </div>
+        <div style="text-align:right;font-size:11px;color:#888;line-height:1.6;margin-top:6px">
+          ${fmtDate(_informeStart)}<br>
+          ${fmtDate(_informeEnd)}<br>
+          <span style="color:#9a7d52">${workDays} días hábiles</span> <span style="color:#ccc">${excLabel}</span>
+        </div>
+      </div>
+      <div style="height:2px;background:linear-gradient(90deg,#9a7d52,#e8d5b7);margin-bottom:28px;border-radius:1px"></div>
+
+      <!-- Summary row -->
+      <div style="display:flex;align-items:center;gap:28px;margin-bottom:30px">
+        ${donutSvg}
+        <div style="display:flex;gap:20px;flex:1;flex-wrap:wrap">
+          ${[
+            {v:rows.length,l:'Personas'},
+            {v:totalPresents,l:type==='office'?'En oficina':'Presencias'},
+            ...(type==='standup'?[{v:totalAbsents,l:'Ausencias',col:totalAbsents?'#dc2626':'#1a1814'}]:[]),
+            {v:globalPct+'%',l:'Global',col:globalCol}
+          ].map(c=>`<div style="background:#faf9f7;border:1px solid #ede9e0;border-radius:8px;padding:14px 20px;min-width:80px;text-align:center">
+            <div style="font-size:26px;font-weight:700;color:${c.col||'#1a1814'};line-height:1">${c.v}</div>
+            <div style="font-size:9px;color:#aaa;text-transform:uppercase;letter-spacing:.1em;margin-top:4px">${c.l}</div>
+          </div>`).join('')}
+        </div>
+      </div>
+
+      <!-- Bar chart -->
+      <div style="background:#faf9f7;border:1px solid #ede9e0;border-radius:10px;padding:20px 20px 16px;margin-bottom:26px">
+        <div style="font-size:9px;font-weight:700;color:#aaa;letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px">Asistencia por persona</div>
+        ${chartSvg}
+      </div>
+
+      <!-- Table -->
+      <div style="border:1px solid #ede9e0;border-radius:10px;overflow:hidden">
+        <table style="width:100%;border-collapse:collapse">
+          <thead>
+            <tr style="background:#f7f4ef">
+              <th style="padding:9px 10px;text-align:left;font-size:10px;color:#9a7d52;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Persona</th>
+              <th style="padding:9px 10px;text-align:left;font-size:10px;color:#9a7d52;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Equipo</th>
+              <th style="padding:9px 10px;text-align:center;font-size:10px;color:#9a7d52;font-weight:700;letter-spacing:.08em;text-transform:uppercase">${type==='office'?'En oficina':'Presencias'}</th>
+              ${type==='standup'?'<th style="padding:9px 10px;text-align:center;font-size:10px;color:#9a7d52;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Ausencias</th>':''}
+              <th style="padding:9px 10px;text-align:center;font-size:10px;color:#9a7d52;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Total</th>
+              <th style="padding:9px 10px;text-align:center;font-size:10px;color:#9a7d52;font-weight:700;letter-spacing:.08em;text-transform:uppercase">%</th>
+            </tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      </div>
+
+      <!-- Footer -->
+      <div style="margin-top:28px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ede9e0;padding-top:14px">
+        <div style="font-size:9px;color:#ccc;letter-spacing:.08em;text-transform:uppercase">Two Travel · Panel de Recursos Humanos</div>
+        <div style="font-size:9px;color:#ccc">${new Date().toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'})}</div>
+      </div>
+    </div>`;
+
+    // ── Render ──
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;left:-9999px;top:0;z-index:-1';
+    wrap.innerHTML = html;
+    document.body.appendChild(wrap);
+
+    await new Promise(r => setTimeout(r, 200));
+    const canvas = await html2canvas(wrap.firstElementChild, { scale:2, useCORS:true, logging:false, backgroundColor:'#ffffff' });
+    document.body.removeChild(wrap);
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p','mm','a4');
+    const pageW = 210, pageH = 297;
+    const imgW = canvas.width, imgH = canvas.height;
+    const ratio = pageW / imgW;
+    const renderedH = imgH * ratio;
+
+    if (renderedH <= pageH) {
+      pdf.addImage(canvas.toDataURL('image/jpeg',0.97), 'JPEG', 0, 0, pageW, renderedH);
+    } else {
+      const sliceH = Math.floor(pageH / ratio);
+      let y = 0;
+      while (y < imgH) {
+        const sliceCanvas = document.createElement('canvas');
+        sliceCanvas.width = imgW;
+        sliceCanvas.height = Math.min(sliceH, imgH - y);
+        sliceCanvas.getContext('2d').drawImage(canvas, 0, -y);
+        pdf.addImage(sliceCanvas.toDataURL('image/jpeg',0.97), 'JPEG', 0, 0, pageW, sliceCanvas.height * ratio);
+        y += sliceH;
+        if (y < imgH) pdf.addPage();
+      }
+    }
+
+    const mo = (_informeStart.getMonth()+1).toString().padStart(2,'0');
+    pdf.save(`TwoTravel_${type==='standup'?'Standups':'Oficina'}_${_informeStart.getFullYear()}-${mo}.pdf`);
+
+  } catch(e) {
+    console.error('PDF error:', e);
+    alert('Error generando PDF: ' + e.message);
+  } finally {
+    btn.innerHTML = origText; btn.disabled = false;
+  }
 }
 </script>
 </body>
