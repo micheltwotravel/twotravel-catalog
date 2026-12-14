@@ -328,6 +328,7 @@ if (!staff.length) {
 // ── STATE ──────────────────────────────────────────────────
 let currentTab = "hiring";
 let attendSubTab = "standup";
+let attendViewMode = "week"; // "week" | "informe"
 let calMonthOffset = 0;
 let searchQ = "";
 let panelId = null;
@@ -337,6 +338,9 @@ let currentWeek = getMonday(new Date());
 let projSortDate = false;
 let _turnosSynced  = false;
 let _culturaSynced = false;
+// Informe date range (defaults to current month)
+let _informeStart = (()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1);})();
+let _informeEnd   = (()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0);})();
 
 // ── STAFF CLOUD SYNC ─────────────────────────────────────
 function saveStaff() {
@@ -676,63 +680,98 @@ function deleteProj(id) {
 // ══════════════════════════════════════════════
 // ATTENDANCE
 // ══════════════════════════════════════════════
+
+// Count working days in [start,end] inclusive, excluding weekends per type:
+//   standup: exclude Sat(6) + Sun(0)
+//   office:  exclude Sun(0) only
+function countWorkDays(start, end, type) {
+  let count = 0;
+  const d = new Date(start);
+  while (d <= end) {
+    const dow = d.getDay();
+    if (type === "standup") { if (dow !== 0 && dow !== 6) count++; }
+    else                    { if (dow !== 0) count++; }
+    d.setDate(d.getDate() + 1);
+  }
+  return count;
+}
+
 function renderAttendance() {
   const tb = document.getElementById("toolbar");
   const ct = document.getElementById("content");
+  const type = attendSubTab;
 
+  // ── TOOLBAR ──
   const mondayIso = isoDate(currentWeek);
-  const days = [0,1,2,3,4].map(i => addDays(currentWeek, i));
+  const isInforme = attendViewMode === "informe";
+
+  const startIso = isoDate(_informeStart);
+  const endIso   = isoDate(_informeEnd);
 
   tb.innerHTML = `
     <div class="sub-tabs">
-      <button class="stab ${attendSubTab==='standup'?'active':''}" onclick="attendSubTab='standup';renderAttendance()">📺 Standups</button>
-      <button class="stab ${attendSubTab==='office'?'active':''}" onclick="attendSubTab='office';renderAttendance()">🏢 Oficina</button>
+      <button class="stab ${type==='standup'?'active':''}" onclick="attendSubTab='standup';renderAttendance()">📺 Standups</button>
+      <button class="stab ${type==='office'?'active':''}" onclick="attendSubTab='office';renderAttendance()">🏢 Oficina</button>
     </div>
-    <div class="week-nav" style="margin-left:20px">
+    <div class="sub-tabs" style="margin-left:12px">
+      <button class="stab ${!isInforme?'active':''}" onclick="attendViewMode='week';renderAttendance()">Semana</button>
+      <button class="stab ${isInforme?'active':''}" onclick="attendViewMode='informe';renderAttendance()">📊 Informe</button>
+    </div>
+    ${!isInforme ? `
+    <div class="week-nav" style="margin-left:12px">
       <button onclick="prevWeek()">◀</button>
       <span class="week-label">${fmtDateShort(mondayIso)} — ${fmtDateShort(isoDate(addDays(currentWeek,4)))}</span>
       <button onclick="nextWeek()">▶</button>
-    </div>
+    </div>` : `
+    <div style="display:flex;align-items:center;gap:6px;margin-left:12px;font-size:12px;color:var(--ink2)">
+      <label style="font-size:11px;color:var(--ink3)">Desde</label>
+      <input type="date" id="inf-start" value="${startIso}" style="border:1px solid var(--border2);border-radius:4px;padding:3px 6px;font-size:11px;font-family:'Jost',sans-serif;color:var(--ink);background:var(--white)"
+        onchange="_informeStart=new Date(this.value+'T12:00:00');renderAttendance()">
+      <label style="font-size:11px;color:var(--ink3)">Hasta</label>
+      <input type="date" id="inf-end" value="${endIso}" style="border:1px solid var(--border2);border-radius:4px;padding:3px 6px;font-size:11px;font-family:'Jost',sans-serif;color:var(--ink);background:var(--white)"
+        onchange="_informeEnd=new Date(this.value+'T12:00:00');renderAttendance()">
+      <button class="tbtn" style="font-size:10px;padding:3px 8px" onclick="_setInformeMonth(0)">Este mes</button>
+      <button class="tbtn" style="font-size:10px;padding:3px 8px" onclick="_setInformeMonth(-1)">Mes ant.</button>
+    </div>`}
     <div class="ml" style="display:flex;gap:12px;align-items:center;font-size:11px;color:var(--ink3)">
-      ${attendSubTab === 'standup' ? `
+      ${type === 'standup' ? `
         <span><span style="color:var(--green)">✓</span> Presente</span>
         <span><span style="color:var(--red)">✗</span> Ausente</span>
-        <span><span style="color:#0284c7">✦</span> Day Off (= presente)</span>
-      ` : `
-        <span><span style="color:var(--green)">✓</span> Asistió</span>
-        <span style="color:var(--ink3)">· = no fue (normal)</span>
-      `}
+        <span><span style="color:#0284c7">✦</span> Day Off</span>
+      ` : `<span><span style="color:var(--green)">✓</span> Asistió</span>`}
     </div>`;
 
-  const type = attendSubTab;
-  const weekStaff = staff.filter(s => true); // all staff
+  if (isInforme) { _renderInforme(ct, type); return; }
 
-  // Compute stats
+  // ── WEEK VIEW ──
+  const days = [0,1,2,3,4].map(i => addDays(currentWeek, i));
+  const workDaysInWeek = days.filter(d => {
+    const dow = d.getDay();
+    return type === "standup" ? (dow !== 0 && dow !== 6) : (dow !== 0);
+  });
+
   const weekRecords = attendance.filter(r => {
     const d = new Date(r.date + "T12:00:00");
     return r.type === type && d >= currentWeek && d <= addDays(currentWeek, 4);
   });
-  const totalPossible = weekStaff.length * 5;
+  const totalPossible = staff.length * workDaysInWeek.length;
   const presents = weekRecords.filter(r => r.status === "present" || r.status === "day_off").length;
   const absents  = weekRecords.filter(r => r.status === "absent").length;
 
   let html = `<div class="month-summary">
     <div class="month-stat"><div class="val">${staff.length}</div><div class="lbl">Personas</div></div>
-    <div class="month-stat"><div class="val">${presents}</div><div class="lbl">${type==="office"?"Días en oficina":"Presencias"}</div></div>
-    ${type==="standup" ? `<div class="month-stat"><div class="val">${absents}</div><div class="lbl">Ausencias</div></div>
-    <div class="month-stat"><div class="val">${totalPossible ? Math.round(presents/totalPossible*100) : 0}%</div><div class="lbl">Asistencia</div></div>` : ""}
+    <div class="month-stat"><div class="val">${presents}</div><div class="lbl">${type==="office"?"En oficina":"Presencias"}</div></div>
+    ${type==="standup" ? `<div class="month-stat"><div class="val">${absents}</div><div class="lbl">Ausencias</div></div>` : ""}
+    <div class="month-stat"><div class="val">${totalPossible ? Math.round(presents/totalPossible*100) : 0}%</div><div class="lbl">Asistencia</div></div>
   </div>`;
 
-  html += `<div class="attend-grid">
-    <table>
-      <thead><tr>
-        <th class="name-col">Persona · Equipo</th>
-        ${days.map(d => `<th>${new Date(d).toLocaleDateString("es-CO",{weekday:"short"}).toUpperCase()}<br><span style="font-weight:300;font-size:10px">${new Date(d).getDate()} ${new Date(d).toLocaleDateString("es-CO",{month:"short"})}</span></th>`).join("")}
-        <th>Total</th>
-      </tr></thead>
-      <tbody>`;
+  html += `<div class="attend-grid"><table>
+    <thead><tr>
+      <th class="name-col">Persona · Equipo</th>
+      ${days.map(d => `<th>${new Date(d).toLocaleDateString("es-CO",{weekday:"short"}).toUpperCase()}<br><span style="font-weight:300;font-size:10px">${new Date(d).getDate()} ${new Date(d).toLocaleDateString("es-CO",{month:"short"})}</span></th>`).join("")}
+      <th>Total</th>
+    </tr></thead><tbody>`;
 
-  // Group by team
   const teams = [...new Set(staff.map(s => s.team))].sort();
   teams.forEach(team => {
     const members = staff.filter(s => s.team === team);
@@ -743,7 +782,6 @@ function renderAttendance() {
         const rec = rowRecords.find(r => r.date === iso);
         return rec?.status === "present" || rec?.status === "day_off";
       }).length;
-
       html += `<tr>
         <td class="name-col">
           <span style="font-weight:400">${s.name}</span>
@@ -757,16 +795,15 @@ function renderAttendance() {
           const cls  = st ? `attend-cell ${st}` : "attend-cell empty";
           return `<td><span class="${cls}" onclick="cycleAttend('${s.id}','${iso}','${type}')" title="${ATTEND_LABELS[st]||'Sin registro'}">${icon}</span></td>`;
         }).join("")}
-        <td style="font-size:11px;color:var(--ink3);font-weight:400">${type==="office" ? weekPresent+"d" : weekPresent+"/5"}</td>
+        <td style="font-size:11px;color:var(--ink3);font-weight:400">${type==="office" ? weekPresent+"d" : weekPresent+"/"+workDaysInWeek.length}</td>
       </tr>`;
     });
   });
-
   html += `</tbody></table></div>`;
 
-  // Novedades / notes per day
+  // Notes
   html += `<div style="margin-top:16px;background:var(--white);border:1px solid var(--border);padding:16px 20px">
-    <div style="font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-bottom:12px">📝 Novedades de la semana</div>
+    <div style="font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-bottom:12px">📝 Novedades</div>
     <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">
     ${days.map(d => {
       const iso = isoDate(d);
@@ -775,22 +812,92 @@ function renderAttendance() {
       return `<div>
         <div style="font-size:10px;color:var(--ink3);margin-bottom:4px">${new Date(d).toLocaleDateString("es-CO",{weekday:"long",day:"numeric"})}</div>
         <textarea style="width:100%;height:72px;border:1px solid var(--border2);padding:6px 8px;font-size:11px;resize:none;font-family:'Jost',sans-serif;color:var(--ink2);background:var(--sand);outline:none"
-          placeholder="Novedades…"
-          oninput="lsSet('hr_nov_${type}_${iso}',this.value)"
-          onblur="this.style.borderColor='var(--border2)'"
-          onfocus="this.style.borderColor='var(--gold)'"
-        >${saved}</textarea>
-      </div>`;
+          placeholder="Novedades…" oninput="lsSet('hr_nov_${type}_${iso}',this.value)"
+          onblur="this.style.borderColor='var(--border2)'" onfocus="this.style.borderColor='var(--gold)'"
+        >${saved}</textarea></div>`;
     }).join("")}
-    </div>
-  </div>`;
+    </div></div>`;
 
+  ct.innerHTML = html;
+}
+
+function _setInformeMonth(offset) {
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth() + offset;
+  _informeStart = new Date(y, m, 1);
+  _informeEnd   = new Date(y, m + 1, 0);
+  renderAttendance();
+}
+
+function _renderInforme(ct, type) {
+  const rangeRecords = attendance.filter(r => {
+    if (r.type !== type) return false;
+    const d = new Date(r.date + "T12:00:00");
+    return d >= _informeStart && d <= _informeEnd;
+  });
+
+  const workDays = countWorkDays(_informeStart, _informeEnd, type);
+  const totalPossible = staff.length * workDays;
+  const presents = rangeRecords.filter(r => r.status === "present" || r.status === "day_off").length;
+  const absents  = rangeRecords.filter(r => r.status === "absent").length;
+  const pct = totalPossible ? Math.round(presents / totalPossible * 100) : 0;
+
+  const fmtRange = (d) => d.toLocaleDateString("es-CO",{day:"numeric",month:"short",year:"numeric"});
+
+  let html = `
+    <div style="margin-bottom:14px;font-size:12px;color:var(--ink3)">
+      Informe · ${fmtRange(_informeStart)} — ${fmtRange(_informeEnd)}
+      &nbsp;·&nbsp; <strong>${workDays}</strong> días hábiles por persona
+      (${type==="standup"?"excl. sáb y dom":"excl. domingos"})
+    </div>
+    <div class="month-summary">
+      <div class="month-stat"><div class="val">${staff.length}</div><div class="lbl">Personas</div></div>
+      <div class="month-stat"><div class="val">${presents}</div><div class="lbl">${type==="office"?"En oficina":"Presencias"}</div></div>
+      ${type==="standup" ? `<div class="month-stat"><div class="val">${absents}</div><div class="lbl">Ausencias</div></div>` : ""}
+      <div class="month-stat"><div class="val" style="color:${pct>=80?"var(--green)":pct>=60?"var(--gold)":"var(--red)"}">${pct}%</div><div class="lbl">Asistencia</div></div>
+    </div>`;
+
+  // Per-person table
+  html += `<div class="attend-grid"><table>
+    <thead><tr>
+      <th class="name-col">Persona · Equipo</th>
+      <th style="text-align:center">${type==="office"?"En oficina":"Presencias"}</th>
+      ${type==="standup"?'<th style="text-align:center">Ausencias</th>':""}
+      <th style="text-align:center">Días hábiles</th>
+      <th style="text-align:center">%</th>
+    </tr></thead><tbody>`;
+
+  const teams = [...new Set(staff.map(s => s.team))].sort();
+  teams.forEach(team => {
+    const members = staff.filter(s => s.team === team);
+    members.forEach((s, si) => {
+      const recs = attendance.filter(r => {
+        if (r.personId !== s.id || r.type !== type) return false;
+        const d = new Date(r.date + "T12:00:00");
+        return d >= _informeStart && d <= _informeEnd;
+      });
+      const p = recs.filter(r => r.status === "present" || r.status === "day_off").length;
+      const a = recs.filter(r => r.status === "absent").length;
+      const spct = workDays ? Math.round(p / workDays * 100) : 0;
+      const pctColor = spct >= 80 ? "var(--green)" : spct >= 60 ? "var(--gold)" : spct > 0 ? "var(--red)" : "var(--ink3)";
+      html += `<tr>
+        <td class="name-col">
+          <span style="font-weight:400">${s.name}</span>
+          ${si === 0 ? `<span style="font-size:9px;color:var(--ink3);display:block;margin-top:1px;letter-spacing:.06em;text-transform:uppercase">${team}</span>` : ""}
+        </td>
+        <td style="text-align:center;font-size:12px">${p}</td>
+        ${type==="standup"?`<td style="text-align:center;font-size:12px;color:${a?'var(--red)':'var(--ink3)'}">${a||"—"}</td>`:""}
+        <td style="text-align:center;font-size:12px;color:var(--ink3)">${workDays}</td>
+        <td style="text-align:center;font-size:13px;font-weight:600;color:${pctColor}">${spct}%</td>
+      </tr>`;
+    });
+  });
+  html += `</tbody></table></div>`;
   ct.innerHTML = html;
 }
 
 function cycleAttend(personId, date, type) {
   const idx = attendance.findIndex(r => r.personId === personId && r.date === date && r.type === type);
-  // Office: toggle present ↔ empty only (absence is normal, not tracked)
   const states = type === "office" ? ["","present"] : ATTEND_STATES;
   if (idx === -1) {
     attendance.push({ personId, date, type, status: "present" });
@@ -2107,50 +2214,45 @@ function resetHorario() {
 
 function renderHorario() {
   document.getElementById('toolbar').innerHTML = `
-    <span style="font-size:12px;color:var(--ink2)">Días de oficina · haz clic en una celda para cambiar</span>
-    <button class="tbtn" style="margin-left:auto" onclick="copyHorarioLink()" title="Copiar link">🔗 Compartir</button>
-    <button class="tbtn" style="color:var(--ink3)" onclick="resetHorario()" title="Volver al horario original">↺ Resetear</button>`;
+    <span style="font-size:12px;color:var(--ink2)">Días de oficina por equipo · clic para cambiar</span>
+    <button class="tbtn" style="margin-left:auto" onclick="copyHorarioLink()">🔗 Compartir</button>
+    <button class="tbtn" style="color:var(--ink3)" onclick="resetHorario()">↺ Resetear</button>`;
 
-  const DAY_LABELS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  const DAY_LABELS = ['L','M','X','J','V','S','D'];
+  const DAY_FULL   = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
   const rules = loadHorario();
 
-  const rows = rules.map(r => {
-    const cells = DAY_LABELS.map((d,i) => {
+  const cards = rules.map(r => {
+    const chips = DAY_LABELS.map((d,i) => {
       const on = r.days.includes(i+1);
-      return `<td style="text-align:center;padding:6px 4px;border:1px solid var(--border);cursor:pointer" onclick="toggleHorarioDay('${r.team.replace(/'/g,"\\'")}',${i})" title="Click para cambiar">
+      const esc = r.team.replace(/'/g,"\\'");
+      return `<button onclick="toggleHorarioDay('${esc}',${i})" title="${DAY_FULL[i]}"
+        style="width:36px;height:36px;border-radius:8px;border:none;cursor:pointer;font-size:12px;font-weight:600;font-family:'Jost',sans-serif;transition:all .15s;
         ${on
-          ? `<div style="width:28px;height:28px;border-radius:50%;background:var(--gold3);display:flex;align-items:center;justify-content:center;margin:0 auto;transition:.15s">
-              <span style="font-size:14px;color:var(--gold)">✓</span>
-             </div>`
-          : `<span style="font-size:18px;color:#d1d5db">·</span>`}
-      </td>`;
+          ? "background:var(--gold3);color:var(--gold);box-shadow:0 0 0 1.5px var(--gold)"
+          : "background:var(--sand);color:var(--ink3);box-shadow:none"}">${d}</button>`;
     }).join('');
-    return `<tr>
-      <td style="padding:10px 16px;border:1px solid var(--border);white-space:nowrap;min-width:160px">
-        <span style="font-size:16px">${r.icon}</span>
-        <span style="font-size:13px;font-weight:500;color:var(--ink);margin-left:6px">${r.team}</span>
-      </td>
-      ${cells}
-    </tr>`;
+    const activeDays = r.days.map(n => DAY_FULL[n-1]).join(', ') || 'Sin días';
+    return `<div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:8px;min-width:160px;flex:1">
+        <span style="font-size:20px">${r.icon}</span>
+        <div>
+          <div style="font-size:13px;font-weight:500;color:var(--ink)">${r.team}</div>
+          <div style="font-size:10px;color:var(--ink3);margin-top:1px">${activeDays}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:5px;flex-shrink:0">${chips}</div>
+    </div>`;
   }).join('');
 
   document.getElementById('content').innerHTML = `
-    <div style="margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      <span style="font-size:14px;font-weight:500;color:var(--ink)">Reglas de presencia en oficina por equipo</span>
-      <span style="font-size:11px;color:var(--ink3)">✓ = día en oficina &nbsp;· = remoto / libre · haz clic para editar</span>
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:700px">
+      <div style="display:flex;justify-content:flex-end;gap:16px;padding:0 2px;margin-bottom:4px;font-size:10px;color:var(--ink3);letter-spacing:.04em">
+        <span>L · M · X · J · V · S · D</span>
+      </div>
+      ${cards}
     </div>
-    <div style="overflow-x:auto;border:1px solid var(--border);background:var(--white);border-radius:2px">
-      <table style="width:100%;border-collapse:collapse;min-width:600px">
-        <thead style="position:sticky;top:143px;z-index:5">
-          <tr>
-            <th style="background:var(--sand);padding:9px 16px;font-size:11px;text-align:left;border:1px solid var(--border);font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)">Equipo</th>
-            ${DAY_LABELS.map(d=>`<th style="background:var(--sand);padding:9px 10px;font-size:11px;text-align:center;border:1px solid var(--border);font-weight:500;color:var(--ink3);width:72px">${d}</th>`).join('')}
-          </tr>
-        </thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </div>
-    <p style="margin-top:14px;font-size:11px;color:var(--ink3)">Los cambios se guardan automáticamente en este dispositivo. Los turnos semanales del Concierge prevalecen.</p>`;
+    <p style="margin-top:16px;font-size:11px;color:var(--ink3)">Los cambios se guardan en este dispositivo. Los turnos semanales del Concierge prevalecen.</p>`;
 }
 
 function copyHorarioLink() {
