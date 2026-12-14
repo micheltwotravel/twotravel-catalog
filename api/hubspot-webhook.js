@@ -93,7 +93,7 @@ async function fetchOwnerName(ownerId, token) {
   return [first, last].filter(Boolean).join(" ") || (data.email || "").split("@")[0];
 }
 
-async function syncReservationToCompass(dealId, props, ownerName, guestName, guestEmail) {
+async function syncReservationToCompass(dealId, props, ownerName, guestName, guestEmail, guestPhone = "") {
   const SUPABASE_ID = "finance_reservations_v1";
 
   // Pick provider from whatever field is populated
@@ -136,6 +136,8 @@ async function syncReservationToCompass(dealId, props, ownerName, guestName, gue
     precioProveedor: ourPriceRaw    ? String(ourPriceRaw)    : "",
     currency,
     dealSource,
+    guestEmail,
+    guestPhone,
     servicesStatus:  "Confirmed",
     createdAt:       new Date().toISOString(),
   };
@@ -258,7 +260,7 @@ export default async function handler(req, res) {
         if (deal.status !== "error" && deal.properties) {
           const props   = deal.properties;
           const ownerId = props.hubspot_owner_id;
-          let ownerName = "", guestName = "", guestEmail = "";
+          let ownerName = "", guestName = "", guestEmail = "", guestPhone = "";
           if (ownerId) ownerName = await fetchOwnerName(ownerId, token);
           const contactAssocs = deal.associations?.contacts?.results || [];
           if (contactAssocs.length) {
@@ -266,8 +268,9 @@ export default async function handler(req, res) {
             const cp = contact.properties || {};
             guestName  = [cp.firstname, cp.lastname].filter(Boolean).join(" ");
             guestEmail = cp.email || "";
+            guestPhone = cp.phone || cp.mobilephone || "";
           }
-          await syncReservationToCompass(dealId, props, ownerName, guestName, guestEmail);
+          await syncReservationToCompass(dealId, props, ownerName, guestName, guestEmail, guestPhone);
         }
         continue;
       }
