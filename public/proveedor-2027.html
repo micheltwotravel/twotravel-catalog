@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two Travel · Actualización de Datos 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --gold: #9A7D52; --gold-dim: #c4a97a;
+    --bg: #f5f2ee; --card: #fff; --fg: #1e1b18;
+    --muted: #64748b; --border: #e2d9cc;
+    --green: #15803d; --green-bg: #dcfce7;
+    --red: #b91c1c; --red-bg: #fee2e2;
+  }
+  body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; }
+
+  /* Header */
+  header { background: #1e1b18; padding: 20px 24px; display: flex; align-items: center; gap: 14px; }
+  .logo { font-size: 22px; font-weight: 700; color: var(--gold-dim); letter-spacing: .04em; }
+  .logo-sub { font-size: 12px; color: rgba(255,255,255,.45); margin-top: 2px; }
+
+  /* Hero */
+  .hero { background: linear-gradient(135deg, #2C1A0E 0%, #1a110a 100%); padding: 40px 24px; text-align: center; }
+  .hero-badge { display: inline-block; background: rgba(154,125,82,.2); border: 1px solid rgba(154,125,82,.4); color: var(--gold-dim); font-size: 11px; font-weight: 700; padding: 4px 14px; border-radius: 20px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 14px; }
+  .hero h1 { font-size: 26px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+  .hero p { font-size: 14px; color: rgba(255,255,255,.6); max-width: 500px; margin: 0 auto; line-height: 1.6; }
+
+  /* Steps */
+  .steps { display: flex; justify-content: center; gap: 0; margin: 28px auto 0; max-width: 480px; }
+  .step { flex: 1; text-align: center; position: relative; }
+  .step::after { content: ''; position: absolute; top: 15px; left: 50%; width: 100%; height: 1px; background: rgba(154,125,82,.3); }
+  .step:last-child::after { display: none; }
+  .step-num { width: 30px; height: 30px; border-radius: 50%; background: rgba(154,125,82,.2); border: 1px solid rgba(154,125,82,.5); color: var(--gold-dim); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 6px; position: relative; z-index: 1; }
+  .step-num.active { background: var(--gold); border-color: var(--gold); color: #fff; }
+  .step-label { font-size: 10px; color: rgba(255,255,255,.45); }
+
+  /* Main */
+  main { max-width: 600px; margin: 0 auto; padding: 28px 16px 48px; }
+
+  /* Steps panels */
+  .panel { display: none; }
+  .panel.show { display: block; }
+
+  /* Lookup card */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 28px; margin-bottom: 20px; }
+  .card h2 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .card-sub { font-size: 13px; color: var(--muted); margin-bottom: 22px; line-height: 1.5; }
+
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .field input, .field select, .field textarea { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; color: var(--fg); background: #fff; outline: none; transition: border-color .15s; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--gold); }
+  .field textarea { resize: vertical; min-height: 90px; }
+  .field input[readonly] { background: #f8f6f3; color: var(--muted); }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 480px) { .row2 { grid-template-columns: 1fr; } }
+
+  /* Note box */
+  .note { background: #fef9f0; border: 1px solid #f5e6c8; border-radius: 8px; padding: 12px 14px; font-size: 12px; color: #7c5c20; line-height: 1.6; margin-bottom: 16px; }
+  .note strong { font-weight: 700; }
+
+  /* Radio group */
+  .radio-group { display: flex; gap: 10px; flex-wrap: wrap; }
+  .radio-btn { flex: 1; min-width: 100px; }
+  .radio-btn input { display: none; }
+  .radio-btn label { display: block; text-align: center; padding: 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: .15s; color: var(--muted); }
+  .radio-btn input:checked + label { border-color: var(--gold); background: #fdf8f0; color: var(--gold); }
+
+  /* Upload area */
+  .upload-area { border: 2px dashed var(--border); border-radius: 8px; padding: 24px; text-align: center; cursor: pointer; transition: .15s; background: #faf8f5; }
+  .upload-area:hover { border-color: var(--gold); background: #fdf8f0; }
+  .upload-area input[type=file] { display: none; }
+  .upload-area .upload-icon { font-size: 28px; margin-bottom: 8px; }
+  .upload-area .upload-label { font-size: 13px; color: var(--muted); }
+  .upload-area .upload-label strong { color: var(--gold); }
+  .file-chosen { font-size: 12px; color: var(--green); font-weight: 600; margin-top: 6px; }
+
+  /* Buttons */
+  .btn { width: 100%; padding: 13px; border-radius: 9px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; transition: .15s; }
+  .btn-primary { background: var(--gold); color: #fff; }
+  .btn-primary:hover { background: #7d6340; }
+  .btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); margin-top: 10px; }
+  .btn-ghost:hover { background: var(--bg); }
+
+  /* Status messages */
+  .alert { padding: 12px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; margin-bottom: 14px; display: none; }
+  .alert.show { display: block; }
+  .alert.error { background: var(--red-bg); color: var(--red); }
+  .alert.success { background: var(--green-bg); color: var(--green); }
+
+  /* Info row */
+  .info-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .info-row:last-child { border-bottom: none; }
+  .info-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; min-width: 120px; padding-top: 2px; }
+  .info-val { font-size: 13px; color: var(--fg); flex: 1; }
+
+  /* Success screen */
+  .success-screen { text-align: center; padding: 48px 24px; }
+  .success-icon { font-size: 56px; margin-bottom: 16px; }
+  .success-screen h2 { font-size: 22px; font-weight: 700; margin-bottom: 10px; }
+  .success-screen p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  .spinner { display: none; width: 20px; height: 20px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; margin: 0 auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Two Travel</div>
+    <div class="logo-sub">Portal de Proveedores</div>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-badge">Dic 2026 → 2027</div>
+  <h1>Actualización de datos</h1>
+  <p>Ayúdanos a mantener tu información al día para seguir trabajando juntos en 2027. Solo toma unos minutos.</p>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num active" id="sn1">1</div>
+      <div class="step-label">Identificación</div>
+    </div>
+    <div class="step">
+      <div class="step-num" id="sn2">2</div>
+      <div class="step-label">Verificar datos</div>
+    </div>
+    <div class="step">
+      <div class="step-num" id="sn3">3</div>
+      <div class="step-label">Actualizar</div>
+    </div>
+    <div class="step">
+      <div class="step-num" id="sn4">✓</div>
+      <div class="step-label">Listo</div>
+    </div>
+  </div>
+</div>
+
+<main>
+
+  <!-- STEP 1: Identificación -->
+  <div class="panel show" id="step1">
+    <div class="card">
+      <h2>¿Quién eres?</h2>
+      <p class="card-sub">Ingresa tu NIT (sin dígito de verificación) o número de cédula para buscar tu información en nuestro sistema.</p>
+      <div class="alert error" id="s1err"></div>
+      <div class="field">
+        <label>NIT o Cédula (CC)</label>
+        <input id="nitInput" type="text" placeholder="Ej. 900123456 o 12345678" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label>¿Cómo te identificas?</label>
+        <div class="radio-group">
+          <div class="radio-btn"><input type="radio" name="idType" id="typeNit" value="nit" checked><label for="typeNit">NIT (empresa)</label></div>
+          <div class="radio-btn"><input type="radio" name="idType" id="typeCC" value="cc"><label for="typeCC">Cédula (CC)</label></div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="lookup()">
+        <span id="s1label">Buscar mis datos</span>
+        <div class="spinner" id="s1spin"></div>
+      </button>
+    </div>
+    <div class="note">
+      <strong>Nota:</strong> Si al buscar no aparece tu información, significa que no actualizaste tus datos con nosotros en 2026. En ese caso, deberás completar el formulario de vinculación (aprox. 3 minutos).
+    </div>
+  </div>
+
+  <!-- STEP 2: Verificar datos existentes -->
+  <div class="panel" id="step2">
+    <div class="card">
+      <h2>¿Es esta tu información?</h2>
+      <p class="card-sub">Encontramos estos datos en nuestro sistema. Verifica que todo esté correcto.</p>
+      <div id="infoDisplay"></div>
+      <div style="margin-top:20px;display:flex;flex-direction:column;gap:10px">
+        <button class="btn btn-primary" onclick="goStep(3)">Sí, está correcto — ir a actualizar tarifas</button>
+        <button class="btn btn-ghost" onclick="goStep(3,true)">Necesito actualizar mis datos</button>
+        <button class="btn btn-ghost" onclick="goStep(1)">← Volver</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: Actualizar -->
+  <div class="panel" id="step3">
+    <div class="card">
+      <h2>Actualiza tu información 2027</h2>
+      <p class="card-sub">Completa solo los campos que hayan cambiado respecto a 2026. Los campos en gris son los que ya tenemos registrados.</p>
+      <div class="alert error" id="s3err"></div>
+
+      <div id="editFields">
+        <!-- Si necesita editar datos básicos -->
+        <div id="basicFields" style="display:none">
+          <p style="font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px">Datos administrativos</p>
+          <div class="row2">
+            <div class="field"><label>Nombre comercial</label><input id="eName" type="text" placeholder="Nombre de tu empresa"></div>
+            <div class="field"><label>Nombre de contacto</label><input id="eContact" type="text" placeholder="Nombre completo"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>Teléfono / WhatsApp</label><input id="ePhone" type="tel" placeholder="+57 300 000 0000"></div>
+            <div class="field"><label>Email</label><input id="eEmail" type="email" placeholder="contacto@empresa.com"></div>
+          </div>
+          <div class="field"><label>Ciudad</label><input id="eCity" type="text" placeholder="Ciudad de operación"></div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:8px 0 20px">
+        </div>
+
+        <p style="font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px">Tarifas y menú 2027</p>
+
+        <div class="field">
+          <label>¿Actualizaste tus tarifas para 2027?</label>
+          <div class="radio-group">
+            <div class="radio-btn"><input type="radio" name="ratesChanged" id="rYes" value="yes" onclick="showRateUpload(true)"><label for="rYes">Sí, cambiaron</label></div>
+            <div class="radio-btn"><input type="radio" name="ratesChanged" id="rNo" value="no" checked onclick="showRateUpload(false)"><label for="rNo">No, siguen igual</label></div>
+          </div>
+        </div>
+
+        <div id="rateUploadArea" style="display:none">
+          <div class="field">
+            <label>Sube tu nuevo tarifario o menú</label>
+            <div class="upload-area" onclick="document.getElementById('rateFile').click()">
+              <div class="upload-icon">📄</div>
+              <div class="upload-label">Haz clic para seleccionar o arrastra tu archivo<br><strong>PDF, Excel, Word o imagen</strong> · Máx. 10 MB</div>
+              <div class="file-chosen" id="fileChosen"></div>
+              <input type="file" id="rateFile" accept=".pdf,.xlsx,.xls,.doc,.docx,.jpg,.jpeg,.png" onchange="onFileSelect(this)">
+            </div>
+          </div>
+          <div class="field">
+            <label>O comparte un link (Google Drive, Dropbox, etc.)</label>
+            <input id="rateLink" type="url" placeholder="https://drive.google.com/...">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Comentarios adicionales (opcional)</label>
+          <textarea id="comments" placeholder="Cambios de personal, nuevos servicios, disponibilidad, etc."></textarea>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="submit()" id="submitBtn">
+        <span id="s3label">Confirmar y enviar</span>
+        <div class="spinner" id="s3spin"></div>
+      </button>
+      <button class="btn btn-ghost" onclick="goStep(2)">← Volver</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: Éxito -->
+  <div class="panel" id="step4">
+    <div class="card success-screen">
+      <div class="success-icon">🎉</div>
+      <h2>¡Listo, muchas gracias!</h2>
+      <p>Recibimos tu información. Nuestro equipo la revisará y quedará actualizada en nuestra base de datos para 2027.<br><br>¡Esperamos seguir trabajando juntos! — Equipo Two Travel</p>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const SUPABASE_URL = 'https://zcgisoigfzytpanoaomq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_7k9A4WP1x7hDQdrsHY52jQ_Rpj3ASjU';
+const TABLE = 'supplier_updates_2027';
+
+let foundRecord = null;
+let needsBasicEdit = false;
+
+function goStep(n, editBasic = false) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('show'));
+  document.getElementById('step' + n).classList.add('show');
+  ['sn1','sn2','sn3','sn4'].forEach((id,i) => {
+    const el = document.getElementById(id);
+    el.classList.toggle('active', i < n);
+  });
+  if (n === 3 && editBasic) {
+    needsBasicEdit = true;
+    document.getElementById('basicFields').style.display = '';
+    if (foundRecord) {
+      document.getElementById('eName').value = foundRecord.name || '';
+      document.getElementById('eContact').value = foundRecord.contact || '';
+      document.getElementById('ePhone').value = foundRecord.phone || '';
+      document.getElementById('eEmail').value = foundRecord.email || '';
+      document.getElementById('eCity').value = foundRecord.city || '';
+    }
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+async function lookup() {
+  const nit = document.getElementById('nitInput').value.trim().replace(/\D/g,'');
+  const err = document.getElementById('s1err');
+  err.className = 'alert'; err.style.display = 'none';
+  if (!nit || nit.length < 6) {
+    err.textContent = 'Por favor ingresa un NIT o cédula válido.';
+    err.className = 'alert error show'; return;
+  }
+  document.getElementById('s1label').style.display = 'none';
+  document.getElementById('s1spin').style.display = 'block';
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?nit=eq.${nit}&limit=1`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }
+    });
+    const data = await r.json();
+    if (data && data.length > 0) {
+      foundRecord = data[0];
+      showInfo(foundRecord);
+      goStep(2);
+    } else {
+      // No record found — go straight to full form
+      foundRecord = { nit };
+      needsBasicEdit = true;
+      document.getElementById('basicFields').style.display = '';
+      goStep(3, false);
+    }
+  } catch(e) {
+    err.textContent = 'Error al conectar. Intenta de nuevo.';
+    err.className = 'alert error show';
+  } finally {
+    document.getElementById('s1label').style.display = '';
+    document.getElementById('s1spin').style.display = 'none';
+  }
+}
+
+function showInfo(r) {
+  const fields = [
+    ['Nombre / Empresa', r.name],
+    ['NIT / CC', r.nit],
+    ['Contacto', r.contact],
+    ['Teléfono / WhatsApp', r.phone],
+    ['Email', r.email],
+    ['Ciudad', r.city],
+    ['Categoría', r.category],
+  ].filter(([,v]) => v);
+  document.getElementById('infoDisplay').innerHTML = fields.map(([k,v]) =>
+    `<div class="info-row"><div class="info-label">${k}</div><div class="info-val">${v}</div></div>`
+  ).join('');
+}
+
+function showRateUpload(show) {
+  document.getElementById('rateUploadArea').style.display = show ? '' : 'none';
+}
+function onFileSelect(input) {
+  const f = input.files[0];
+  document.getElementById('fileChosen').textContent = f ? '✓ ' + f.name : '';
+}
+
+async function submit() {
+  const btn = document.getElementById('submitBtn');
+  const err = document.getElementById('s3err');
+  err.className = 'alert'; err.style.display = 'none';
+  document.getElementById('s3label').style.display = 'none';
+  document.getElementById('s3spin').style.display = 'block';
+  btn.disabled = true;
+
+  const nit = (foundRecord?.nit || document.getElementById('nitInput').value.trim().replace(/\D/g,''));
+  const ratesChanged = document.querySelector('input[name="ratesChanged"]:checked')?.value === 'yes';
+  const fileInput = document.getElementById('rateFile');
+  let fileUrl = document.getElementById('rateLink').value.trim();
+
+  // If file selected, convert to base64 note (for now just note the name — full upload would need storage)
+  let fileName = '';
+  if (fileInput.files[0]) {
+    fileName = fileInput.files[0].name;
+  }
+
+  const record = {
+    nit,
+    name:     needsBasicEdit ? document.getElementById('eName').value.trim() : foundRecord?.name || '',
+    contact:  needsBasicEdit ? document.getElementById('eContact').value.trim() : foundRecord?.contact || '',
+    phone:    needsBasicEdit ? document.getElementById('ePhone').value.trim() : foundRecord?.phone || '',
+    email:    needsBasicEdit ? document.getElementById('eEmail').value.trim() : foundRecord?.email || '',
+    city:     needsBasicEdit ? document.getElementById('eCity').value.trim() : foundRecord?.city || '',
+    rates_changed: ratesChanged,
+    rate_link: fileUrl,
+    rate_file_name: fileName,
+    comments: document.getElementById('comments').value.trim(),
+    submitted_at: new Date().toISOString(),
+    status: 'submitted',
+  };
+
+  try {
+    const method = foundRecord?.id ? 'PATCH' : 'POST';
+    const url = foundRecord?.id
+      ? `${SUPABASE_URL}/rest/v1/${TABLE}?id=eq.${foundRecord.id}`
+      : `${SUPABASE_URL}/rest/v1/${TABLE}`;
+    const res = await fetch(url, {
+      method,
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: 'Bearer ' + SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify(record)
+    });
+    if (!res.ok) throw new Error(res.status);
+    goStep(4);
+  } catch(e) {
+    err.textContent = 'Hubo un error al enviar. Por favor intenta de nuevo.';
+    err.className = 'alert error show';
+    btn.disabled = false;
+  } finally {
+    document.getElementById('s3label').style.display = '';
+    document.getElementById('s3spin').style.display = 'none';
+  }
+}
+</script>
+</body>
+</html>
