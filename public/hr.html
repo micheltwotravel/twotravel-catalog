@@ -1516,27 +1516,31 @@ function renderTurnos() {
       ${Object.entries(SHIFT_TYPES).filter(([k,v])=>!v.teams).map(([k,v])=>`<span style="display:inline-flex;align-items:center;gap:3px;font-size:9px;white-space:nowrap;background:${v.bg};border:1px solid ${v.color}44;border-radius:3px;padding:1px 5px"><span style="color:${v.color};font-weight:700">${v.label}</span></span>`).join('')}
     </div>`;
 
-  // Events row — auto-populated from itinerary (Supabase)
+  // Events row — auto-populated from itinerary (Supabase) + manual entries
   const EVT_STYLE = {
     checkin:  {icon:"⬆", color:"#059669", bg:"#d1fae5"},
     checkout: {icon:"⬇", color:"#7c3aed", bg:"#ede9fe"},
     bote:     {icon:"🛥", color:"#0891b2", bg:"#cffafe"},
+    manual:   {icon:"✎",  color:"#92400e", bg:"#fef3c7"},
   };
   const eventsRow = `<tr style="background:#fafaf9">
     <td style="padding:4px 10px;font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);border-right:1px solid var(--border);border-bottom:1px solid var(--border2);white-space:nowrap;position:sticky;left:0;z-index:4;background:#fafaf9">
       ${_eventsLoading?'<span style="color:var(--gold)">⟳</span> ':''}Clientes
     </td>
     ${days.map(d=>{
-      const evs = _weekEvents[d]||[];
+      const manual = getManualClientEvents(d);
+      const evs = [...(_weekEvents[d]||[]), ...manual];
       const MAX_SHOW = 3;
       const shown = evs.slice(0, MAX_SHOW);
       const extra = evs.length - MAX_SHOW;
-      return `<td style="border-bottom:1px solid var(--border2);border-right:1px solid var(--border);padding:2px 3px;vertical-align:top;height:40px;overflow:hidden">
+      return `<td style="border-bottom:1px solid var(--border2);border-right:1px solid var(--border);padding:2px 3px;vertical-align:top;height:40px;overflow:hidden;position:relative">
         ${shown.length?shown.map((ev,evIdx)=>{
-          const s=EVT_STYLE[ev.type]||{icon:'·',color:'#6b7280',bg:'#f3f4f6'};
+          const s=EVT_STYLE[ev.type]||EVT_STYLE.manual;
           const shortName=(ev.name||'').split(' ').slice(0,2).join(' ');
-          return `<div data-client="1" onclick="showClientInfo('${d}',${evIdx},event)" style="font-size:8px;font-weight:600;color:${s.color};background:${s.bg};border-radius:3px;padding:1px 4px;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88px;cursor:pointer;border:1px solid ${s.color}44;line-height:14px" title="${ev.name||''}">${s.icon} ${shortName}${ev.city?' · '+ev.city:''}</div>`;
-        }).join('')+(extra>0?`<div style="font-size:8px;color:var(--ink3);padding:0 4px">+${extra}</div>`:''):'<span style="color:#d1d5db;font-size:11px;line-height:40px;display:block;text-align:center">·</span>'}
+          const isManual=ev._manual;
+          return `<div data-client="1" onclick="showClientInfo('${d}',${evIdx},event)" style="font-size:8px;font-weight:600;color:${s.color};background:${s.bg};border-radius:3px;padding:1px 4px;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88px;cursor:pointer;border:1px solid ${s.color}44;line-height:14px${isManual?';border-style:dashed':''}" title="${ev.name||''}${isManual?' (manual)':''}">${s.icon} ${shortName}${ev.city?' · '+ev.city:''}</div>`;
+        }).join('')+(extra>0?`<div style="font-size:8px;color:var(--ink3);padding:0 4px">+${extra}</div>`:''):''}
+        <span onclick="openManualClientPicker('${d}',event)" title="Agregar cliente manual" style="position:absolute;bottom:2px;right:2px;font-size:9px;color:var(--ink3);cursor:pointer;opacity:.5;background:var(--sand);border-radius:50%;width:14px;height:14px;display:flex;align-items:center;justify-content:center;line-height:1">+</span>
       </td>`;
     }).join('')}
     <td style="border-bottom:1px solid var(--border2)"></td>
@@ -1643,6 +1647,76 @@ function renderTurnos() {
         <tbody>${bodyRows}</tbody>
       </table>
     </div>`;
+}
+
+const _MANUAL_CLIENTS_KEY = 'hr_manual_clients_v1';
+
+function getManualClientEvents(date) {
+  try {
+    const all = JSON.parse(localStorage.getItem(_MANUAL_CLIENTS_KEY)||'{}');
+    return (all[date]||[]).map(e=>({...e, _manual:true}));
+  } catch(e) { return []; }
+}
+
+function saveManualClientEvent(date, event) {
+  try {
+    const all = JSON.parse(localStorage.getItem(_MANUAL_CLIENTS_KEY)||'{}');
+    if (!all[date]) all[date] = [];
+    all[date].push(event);
+    localStorage.setItem(_MANUAL_CLIENTS_KEY, JSON.stringify(all));
+  } catch(e) {}
+}
+
+function deleteManualClientEvent(date, idx) {
+  try {
+    const all = JSON.parse(localStorage.getItem(_MANUAL_CLIENTS_KEY)||'{}');
+    if (!all[date]) return;
+    all[date].splice(idx, 1);
+    localStorage.setItem(_MANUAL_CLIENTS_KEY, JSON.stringify(all));
+    renderTurnos();
+  } catch(e) {}
+}
+
+function openManualClientPicker(date, evt) {
+  evt.stopPropagation();
+  document.querySelectorAll('.manual-client-pop').forEach(e=>e.remove());
+  const pop = document.createElement('div');
+  pop.className = 'manual-client-pop';
+  pop.style.cssText = 'position:fixed;background:#fff;border:1px solid #d1cdc7;border-radius:6px;box-shadow:0 4px 20px rgba(0,0,0,.14);z-index:9999;padding:14px 16px;min-width:220px;font-family:Jost,sans-serif';
+  pop.onclick = e => e.stopPropagation();
+  const [,m,dy] = date.split('-');
+  const months = ['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  pop.innerHTML = `
+    <div style="font-size:10px;font-weight:600;letter-spacing:.08em;color:#7a7570;text-transform:uppercase;margin-bottom:10px">+ Cliente manual · ${parseInt(dy)} ${months[parseInt(m)]}</div>
+    <input id="_mcp_name" placeholder="Nombre del cliente" style="width:100%;padding:5px 8px;border:1px solid #d1cdc7;border-radius:3px;font-size:12px;font-family:Jost,sans-serif;margin-bottom:7px">
+    <select id="_mcp_type" style="width:100%;padding:5px 8px;border:1px solid #d1cdc7;border-radius:3px;font-size:12px;font-family:Jost,sans-serif;margin-bottom:7px">
+      <option value="checkin">⬆ Check-in</option>
+      <option value="checkout">⬇ Check-out</option>
+      <option value="bote">🛥 Día de Bote</option>
+      <option value="manual">✎ Otro</option>
+    </select>
+    <input id="_mcp_city" placeholder="Ciudad (CTG / MDE / ...)" style="width:100%;padding:5px 8px;border:1px solid #d1cdc7;border-radius:3px;font-size:12px;font-family:Jost,sans-serif;margin-bottom:10px">
+    <div style="display:flex;gap:7px">
+      <button onclick="confirmManualClient('${date}')" style="flex:1;padding:6px;font-size:11px;background:#9a7d52;color:#fff;border:none;border-radius:3px;cursor:pointer;font-family:Jost,sans-serif">Guardar</button>
+      <button onclick="document.querySelectorAll('.manual-client-pop').forEach(e=>e.remove())" style="padding:6px 10px;font-size:11px;background:#f1f0ee;border:1px solid #d1cdc7;border-radius:3px;cursor:pointer;font-family:Jost,sans-serif">×</button>
+    </div>`;
+  const rect = evt.target.getBoundingClientRect();
+  pop.style.top = (rect.bottom + 4) + 'px';
+  pop.style.left = Math.min(rect.left, window.innerWidth - 240) + 'px';
+  document.body.appendChild(pop);
+  document.getElementById('_mcp_name').focus();
+  const close = e => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('click', close); } };
+  setTimeout(() => document.addEventListener('click', close), 10);
+}
+
+function confirmManualClient(date) {
+  const name = (document.getElementById('_mcp_name')?.value||'').trim();
+  const type = document.getElementById('_mcp_type')?.value||'manual';
+  const city = (document.getElementById('_mcp_city')?.value||'').trim().toUpperCase();
+  if (!name) { document.getElementById('_mcp_name').style.border='1.5px solid #dc2626'; return; }
+  saveManualClientEvent(date, { name, type, city, dates: date });
+  document.querySelectorAll('.manual-client-pop').forEach(e=>e.remove());
+  renderTurnos();
 }
 
 function openTeamPicker(staffId, evt) {
@@ -1791,8 +1865,12 @@ function closeShiftPicker() {
 
 function showClientInfo(date, idx, e) {
   e.stopPropagation();
-  const ev = (_weekEvents[date]||[])[idx];
+  const autoEvs = _weekEvents[date]||[];
+  const manualEvs = getManualClientEvents(date);
+  const allEvs = [...autoEvs, ...manualEvs];
+  const ev = allEvs[idx];
   if (!ev) return;
+  const manualIdx = idx - autoEvs.length; // >=0 if manual
   let popup = document.getElementById('clientInfoPopup');
   if (!popup) {
     popup = document.createElement('div');
@@ -1801,7 +1879,7 @@ function showClientInfo(date, idx, e) {
     popup.onclick = e2 => e2.stopPropagation();
     document.body.appendChild(popup);
   }
-  const EVT_STYLE = {checkin:{icon:"⬆",color:"#059669",bg:"#d1fae5",label:"Check-In"},checkout:{icon:"⬇",color:"#7c3aed",bg:"#ede9fe",label:"Check-Out"},bote:{icon:"🛥",color:"#0891b2",bg:"#cffafe",label:"Día de Bote"}};
+  const EVT_STYLE = {checkin:{icon:"⬆",color:"#059669",bg:"#d1fae5",label:"Check-In"},checkout:{icon:"⬇",color:"#7c3aed",bg:"#ede9fe",label:"Check-Out"},bote:{icon:"🛥",color:"#0891b2",bg:"#cffafe",label:"Día de Bote"},manual:{icon:"✎",color:"#92400e",bg:"#fef3c7",label:"Manual"}};
   const s = EVT_STYLE[ev.type]||{icon:'·',color:'#6b7280',bg:'#f3f4f6',label:ev.type};
   const rows = [
     ev.city ? `<div><span style="font-weight:600;color:var(--ink)">📍 Ciudad:</span> ${ev.city}</div>` : '',
@@ -1811,11 +1889,12 @@ function showClientInfo(date, idx, e) {
     ev.concierge ? `<div><span style="font-weight:600;color:var(--ink)">👤 Concierge:</span> ${ev.concierge}</div>` : '',
   ].filter(Boolean).join('');
   popup.innerHTML = `
-    <div style="padding:12px 14px;background:${s.bg};border-bottom:2px solid ${s.color}30">
-      <div style="font-size:10px;font-weight:700;color:${s.color};letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">${s.icon} ${s.label}</div>
+    <div style="padding:12px 14px;background:${s.bg};border-bottom:2px solid ${s.color}30;position:relative">
+      <div style="font-size:10px;font-weight:700;color:${s.color};letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">${s.icon} ${s.label}${ev._manual?' · <em style="font-size:9px;font-weight:400">manual</em>':''}</div>
       <div style="font-size:16px;font-weight:600;color:var(--ink)">${ev.name||'Sin nombre'}</div>
     </div>
-    ${rows ? `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:11px;color:var(--ink2)">${rows}</div>` : '<div style="padding:12px 14px;font-size:11px;color:var(--ink3)">Sin detalles adicionales.</div>'}`;
+    ${rows ? `<div style="padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:11px;color:var(--ink2)">${rows}</div>` : '<div style="padding:12px 14px;font-size:11px;color:var(--ink3)">Sin detalles adicionales.</div>'}
+    ${ev._manual ? `<div style="padding:4px 14px 10px"><button onclick="deleteManualClientEvent('${date}',${manualIdx});document.getElementById('clientInfoPopup').style.display='none'" style="font-size:10px;color:#dc2626;background:none;border:1px solid #fca5a5;padding:3px 10px;border-radius:3px;cursor:pointer;font-family:Jost,sans-serif">🗑 Eliminar</button></div>` : ''}`;
   const rect = e.target.closest('[data-client]').getBoundingClientRect();
   const ph = popup.offsetHeight || 200;
   popup.style.top = Math.max(4, rect.bottom+ph>window.innerHeight ? rect.top-ph-4 : rect.bottom+4)+'px';
