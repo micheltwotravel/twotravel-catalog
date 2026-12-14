@@ -684,60 +684,251 @@ html{scroll-behavior:smooth}
 <section class="section" id="itinerario">
   <div class="section-badge">13 · Itinerario</div>
   <h2 class="section-title">Editor de itinerario</h2>
-  <p class="section-desc">El editor de itinerario es la parte más importante de Compass. Desde aquí se construye el plan de actividades día a día del cliente y se genera el PDF que se le envía.</p>
+  <p class="section-desc">El editor de itinerario es la parte central de Compass. Se accede desde el tab <strong>Itinerario</strong> dentro del drawer de cualquier cliente. Aquí se construye el plan día a día, se asignan servicios, se editan precios, notas y estados, y se genera el PDF que el cliente recibe.</p>
 
-  <h3>Estructura del itinerario</h3>
-  <p>El itinerario está organizado por días. Cada día corresponde a una fecha del viaje (desde la llegada hasta la salida). Dentro de cada día puedes agregar servicios/actividades del catálogo.</p>
-
-  <h3>Agregar un servicio</h3>
-  <div class="steps">
-    <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Selecciona el día</div><div class="step-desc">Haz clic en el día donde quieres agregar el servicio.</div></div></div>
-    <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Busca el servicio</div><div class="step-desc">Usa el buscador del catálogo para filtrar por nombre, categoría o ciudad. Los servicios aparecen con nombre, precio y categoría.</div></div></div>
-    <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Haz clic en el servicio</div><div class="step-desc">Se agrega al carrito del día. El precio se calcula automáticamente según el Tier del cliente y el número de pax (para tours y actividades).</div></div></div>
-    <div class="step"><div class="step-num">4</div><div class="step-body"><div class="step-title">Ajusta detalles</div><div class="step-desc">Puedes editar la hora, las notas del servicio y el precio override desde el item del carrito.</div></div></div>
-  </div>
-
-  <h3>Opciones de cada servicio en el carrito</h3>
-  <div class="field-list">
-    <div class="field"><div class="field-name">Hora / Time label</div><div class="field-desc">Horario del servicio (ej. "9:00 AM"). Aparece en el PDF del itinerario.</div></div>
-    <div class="field"><div class="field-name">Notas del servicio</div><div class="field-desc">Detalles específicos para este cliente (ej. "con mesa privada en terraza"). Aparece en el itinerario del cliente.</div></div>
-    <div class="field"><div class="field-name">Precio override</div><div class="field-desc">Si el precio estándar no aplica, escribe aquí el precio especial para este cliente. Sobreescribe el precio del catálogo.</div></div>
-    <div class="field"><div class="field-name">Mover (drag)</div><div class="field-desc">Los servicios dentro del día se pueden reordenar arrastrando. Mantén presionado el ícono de drag (⠿) y mueve a la posición deseada.</div></div>
-    <div class="field"><div class="field-name">× Eliminar del carrito</div><div class="field-desc">Remueve el servicio del itinerario. No borra el servicio del catálogo.</div></div>
-  </div>
-
-  <h3>Opciones del día</h3>
-  <div class="field-list">
-    <div class="field"><div class="field-name">Título del día</div><div class="field-desc">Título personalizado para el día (ej. "Día de playa y paseo en bote"). Aparece en el PDF.</div></div>
-    <div class="field"><div class="field-name">Descripción del día</div><div class="field-desc">Texto introductorio del día. Aparece al inicio de la sección del día en el PDF.</div></div>
-    <div class="field"><div class="field-name">Foto del día</div><div class="field-desc">Imagen de portada del día en el PDF. Puedes subir una foto o elegir de las fotos preset de Two Travel (fotos de marca por ciudad con logo overlay).</div></div>
-  </div>
-
-  <h3>Botones del editor de itinerario</h3>
+  <!-- ── BARRA SUPERIOR ── -->
+  <h3>Barra superior del editor (botonera global)</h3>
+  <p>Aparece en la parte de arriba del tab Itinerario, con acciones que aplican a todo el itinerario:</p>
   <div class="field-list">
     <div class="field">
-      <div class="field-name">📄 Generar PDF</div>
-      <div class="field-desc">Genera el PDF del itinerario con el diseño oficial de Two Travel. Se abre en una nueva pestaña para revisar y descargar. El PDF incluye: portada, datos del viaje, itinerario día a día, servicios con fotos y precios.</div>
+      <div class="field-name">+ Agregar día</div>
+      <div class="field-desc">Crea un nuevo día vacío al final del itinerario. El label del día se genera automáticamente ("Día 1", "Día 2"…). Puedes renombrarlo haciendo clic en el título del día. También aparece un botón igual al fondo del listado de días.</div>
     </div>
     <div class="field">
-      <div class="field-name">✦ Ver itinerario</div>
-      <div class="field-desc">Abre la vista del itinerario como la ve el cliente (versión web interactiva). Útil para revisar antes de enviar.</div>
+      <div class="field-name">+ Sección</div>
+      <div class="field-desc">Agrega una sección libre — no cuenta como "día" del viaje. Aparece con fondo gris claro (los días aparecen en negro). Útil para agrupar actividades opcionales, notas generales, o información adicional que quieres mostrar en el itinerario sin que sea un día numerado. El símbolo § aparece antes del nombre para identificarla visualmente.</div>
     </div>
     <div class="field">
-      <div class="field-name">📤 Enviar a Travefy</div>
-      <div class="field-desc">Publica el itinerario en Travefy y cambia el estado del cliente a "En Travefy". Genera el link de Travefy automáticamente.</div>
+      <div class="field-name">🗓️ Fechas + defaults</div>
+      <div class="field-desc">Genera automáticamente los días del itinerario a partir de las fechas de llegada y salida del cliente, y agrega servicios por defecto en cada día: check-in en el primer día, check-out en el último, y desayuno en cada día intermedio. <strong>Requiere que el cliente tenga fechas de llegada y salida definidas.</strong> Si ya hay días creados, los complementa sin borrar lo existente.</div>
     </div>
     <div class="field">
-      <div class="field-name">💾 Guardar itinerario</div>
-      <div class="field-desc">Guarda el carrito y los datos del itinerario. Equivale al botón Guardar del drawer pero específico para el itinerario. También sincroniza las reservas (Handoffs) si el estado es "En preview" o superior.</div>
+      <div class="field-name">📤 Exportar reservas</div>
+      <div class="field-desc">Abre un modal con todos los items del itinerario. Puedes seleccionar cuáles enviar al Tablero de Reservas (Handoffs). Útil para crear reservas pendientes de confirmación con los operadores. Los items tipo "bloque de texto" no se pueden exportar. Al confirmar, los items seleccionados aparecen en el tablero de Handoffs como reservas de ese cliente.</div>
     </div>
   </div>
 
-  <h3>Fotos de portada preset</h3>
-  <p>Compass tiene un banco de fotos de marca (fotos de ciudades con el logo de Two Travel superpuesto). Están disponibles al seleccionar la foto de portada del día o del itinerario. Se recomiendan estas fotos para mantener consistencia visual.</p>
+  <!-- ── CABECERA DE CADA DÍA ── -->
+  <h3>Cabecera de cada día (banda negra o gris)</h3>
+  <p>Cada día o sección tiene una banda de cabecera. Tiene estos controles:</p>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">⠿ Ícono de arrastre (drag handle)</div>
+      <div class="field-desc">Aparece al extremo izquierdo de la cabecera. Haz clic y arrastra para reordenar los días entre sí. Al soltar, el orden se guarda en el carrito. El cursor cambia a "grab" al posicionarte sobre él.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Nombre del día (clic para editar)</div>
+      <div class="field-desc">El título del día — por defecto "Día 1", "Día 2"… pero puede ser cualquier texto ("Arrival Day", "Cartagena Day 1", etc.). Haz clic en él para editarlo directamente: aparece un campo de texto en la misma posición. Presiona Enter o haz clic fuera para guardar. El nombre aparece en el PDF del itinerario.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">N act. (contador)</div>
+      <div class="field-desc">Número de actividades en ese día. Solo informativo, no es clickeable.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">▲ / ▼ Colapsar / expandir</div>
+      <div class="field-desc">Oculta o muestra las actividades del día sin borrarlas. Útil cuando tienes muchos días y quieres navegar el itinerario más fácilmente. El estado colapsado/expandido es solo visual — no afecta el PDF ni el guardado.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">✕ Eliminar día</div>
+      <div class="field-desc">Borra el día completo y todas sus actividades del itinerario. <strong>No hay confirmación — el borrado es inmediato.</strong> Si lo borras por error, cierra el drawer sin guardar para recuperarlo.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Campo de descripción del día</div>
+      <div class="field-desc">Campo de texto libre debajo del nombre del día (placeholder: "Descripción del día: ARRIVALS + CHECK IN + DINNER…"). Escribe aquí el resumen del día para el PDF. Aparece justo debajo del título del día en el itinerario del cliente. No tiene límite de caracteres.</div>
+    </div>
+  </div>
+
+  <!-- ── BOTONES POR DÍA: PRESETS ── -->
+  <h3>Botones de presets por día (agregar actividades rápidas)</h3>
+  <p>Debajo de cada día, en la zona de fondo gris claro, hay botones de presets agrupados por categoría. Cada botón agrega un servicio predefinido al día con nombre, hora y categoría ya configurados:</p>
+
+  <h4>Llegada (verde azulado)</h4>
+  <div class="field-list">
+    <div class="field"><div class="field-name">✈️ Traslado llegada</div><div class="field-desc">Agrega un traslado de aeropuerto a la propiedad. Categoría: transportation. Hora: se calcula desde la hora de llegada del vuelo del cliente si está registrado.</div></div>
+    <div class="field"><div class="field-name">🏨 Check-in</div><div class="field-desc">Agrega el check-in en la propiedad. Busca automáticamente el item "Check-in" del catálogo y aplica la descripción estándar. Si no existe en el catálogo, crea un item genérico.</div></div>
+  </div>
+
+  <h4>Salida (verde azulado)</h4>
+  <div class="field-list">
+    <div class="field"><div class="field-name">🧳 Check-out</div><div class="field-desc">Agrega el check-out de la propiedad. Similar al check-in pero con el item de salida del catálogo.</div></div>
+    <div class="field"><div class="field-name">✈️ Traslado salida</div><div class="field-desc">Agrega el traslado de salida de la propiedad al aeropuerto. La hora se calcula desde la hora de salida del vuelo si está registrado.</div></div>
+  </div>
+
+  <h4>Comida (naranja/dorado)</h4>
+  <div class="field-list">
+    <div class="field"><div class="field-name">☕ Desayuno</div><div class="field-desc">Agrega el desayuno incluido (Breakfast). Hora: 9:00 AM. Busca el item "Desayuno" / "Breakfast" en el catálogo. Si ya hay uno en el día, el botón lo quita (toggle).</div></div>
+    <div class="field"><div class="field-name">🍽 Food on Board</div><div class="field-desc">Agrega servicio de comida a bordo del bote. Categoría: chef. Hora: vacía (editar manualmente).</div></div>
+    <div class="field"><div class="field-name">👨‍🍳 Chef Dinner</div><div class="field-desc">Agrega cena con chef privado. Categoría: chef. Hora: 7:00 PM por defecto.</div></div>
+  </div>
+
+  <h4>Bote (azul)</h4>
+  <div class="field-list">
+    <div class="field"><div class="field-name">🛥 Boat Day</div><div class="field-desc">Agrega un día de bote (servicio de boating del catálogo). Hora: 10:00 AM. Busca el servicio de bote privado en el catálogo de la ciudad del cliente.</div></div>
+    <div class="field"><div class="field-name">🏖 Beach Club</div><div class="field-desc">Agrega un beach club (categoría: beach-clubs). Hora: 11:00 AM.</div></div>
+    <div class="field"><div class="field-name">🌊 Water Activities</div><div class="field-desc">Agrega actividades acuáticas. Hora: 10:00 AM. Categoría: actividades.</div></div>
+  </div>
+
+  <h4>Nota (morado/verde)</h4>
+  <p>Estos botones agregan notas de recomendación — aparecen como bloques informativos en el itinerario del cliente, no como servicios con precio.</p>
+  <div class="field-list">
+    <div class="field"><div class="field-name">📍 Nota (blanco)</div><div class="field-desc">Agrega una nota vacía genérica. Debes escribir el contenido manualmente en el campo de notas del item.</div></div>
+    <div class="field"><div class="field-name">☕ Desayuno (nota)</div><div class="field-desc">Nota de recomendaciones de desayuno. Incluye texto predefinido en ES/EN con ejemplos de lugares.</div></div>
+    <div class="field"><div class="field-name">🥞 Brunch</div><div class="field-desc">Nota de recomendaciones de brunch. Texto en ES/EN con opciones del destino.</div></div>
+    <div class="field"><div class="field-name">🍽 Almuerzo</div><div class="field-desc">Nota de recomendaciones de almuerzo. Texto predefinido en ES/EN.</div></div>
+    <div class="field"><div class="field-name">🌙 Cena</div><div class="field-desc">Nota de recomendaciones de cena. Texto predefinido en ES/EN.</div></div>
+    <div class="field"><div class="field-name">🍷 Bares</div><div class="field-desc">Nota de bares recomendados.</div></div>
+    <div class="field"><div class="field-name">🌅 Rooftops</div><div class="field-desc">Nota de rooftops recomendados.</div></div>
+    <div class="field"><div class="field-name">🎵 Clubs</div><div class="field-desc">Nota de clubs y vida nocturna.</div></div>
+    <div class="field"><div class="field-name">🏄 Actividades</div><div class="field-desc">Nota de actividades recomendadas.</div></div>
+  </div>
+
+  <h4>Agregar (blanco/morado)</h4>
+  <div class="field-list">
+    <div class="field"><div class="field-name">+ Manual</div><div class="field-desc">Agrega un item en blanco sin catálogo. Debes escribir el nombre, hora y precio tú mismo. Útil para servicios que no están en el catálogo o para actividades ad-hoc.</div></div>
+    <div class="field"><div class="field-name">+ Catálogo</div><div class="field-desc">Abre el panel lateral del catálogo para buscar y seleccionar cualquier servicio disponible para las ciudades del cliente. Aparece deshabilitado mientras el catálogo está cargando.</div></div>
+    <div class="field"><div class="field-name">✍️ Nota (bloque de texto)</div><div class="field-desc">Agrega un bloque de texto libre — un editor de texto rico (negrita, cursiva, links). No tiene precio ni hora. Aparece como párrafo en el PDF. Diferente a los items de tipo "nota recomendación" porque es editable en HTML enriquecido.</div></div>
+  </div>
+
+  <!-- ── POR CADA ACTIVIDAD (FILA) ── -->
+  <h3>Por cada actividad en el itinerario</h3>
+  <p>Cada servicio en un día tiene esta estructura de fila:</p>
+
+  <h4>Campos principales (siempre visibles)</h4>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">Campo Hora (ej. "8:00 AM")</div>
+      <div class="field-desc">Texto libre para el horario del servicio. Escribe la hora en cualquier formato ("9:00 AM", "10h", "mediodía"). Aparece en el PDF antes del nombre del servicio. Si lo dejas vacío, no aparece hora en el PDF.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Campo Nombre del servicio</div>
+      <div class="field-desc">Nombre que aparece en el PDF. Viene prellenado con el nombre del catálogo (en el idioma del itinerario: ES o EN según el toggle del header). Puedes editarlo para ese cliente específico sin afectar el catálogo. Debajo del nombre aparece la categoría del servicio en letra pequeña gris.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">📄 PDF (link azul bajo el nombre)</div>
+      <div class="field-desc">Si el servicio tiene un PDF adjunto (menú, ficha técnica, etc.), aparece un link "📄 PDF" en azul bajo el nombre. Haz clic para abrirlo en nueva pestaña. También se puede editar desde el panel de detalles (✏️ Editar).</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Campo Precio</div>
+      <div class="field-desc">Precio del servicio para este cliente. Viene prellenado con el precio del catálogo según el Tier del cliente (Tier 1 o Tier 2). Puedes sobreescribirlo escribiendo un número diferente — ese nuevo valor se llama "override" y prevalece sobre el precio del catálogo para este cliente.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Botón COP / USD (mini)</div>
+      <div class="field-desc">Pequeño botón a la derecha del campo de precio que muestra la moneda activa. Haz clic para cambiar entre COP y USD. <br>• <strong>COP</strong>: gris, el precio está en pesos colombianos.<br>• <strong>USD</strong>: verde, el precio está en dólares. El sistema usa la TRM para conversiones internas.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Botón ×pers / grupo / ×veh</div>
+      <div class="field-desc">Define cómo se cobra el servicio:<br>• <strong>×pers</strong> (azul): por persona — el precio se multiplica por el número de pax.<br>• <strong>grupo</strong> (gris): precio fijo por grupo, sin importar cuántos son.<br>• <strong>×veh</strong> (verde, solo transportes): por vehículo, no se puede cambiar.<br>Haz clic en el botón para alternar entre ×pers y grupo (excepto ×veh que es fijo).</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Campo Pax (número de personas)</div>
+      <div class="field-desc">Solo aparece cuando el servicio está en modo ×pers. Escribe el número de personas para las que aplica este servicio. Por defecto usa el tamaño del grupo del cliente (campo groupSize del perfil). Cuando cambias el pax, el sistema muestra el total calculado (precio × pax) en azul.</div>
+    </div>
+  </div>
+
+  <h4>Botones de acción (extremo derecho de la fila)</h4>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">⬜ / ✅ / ⏳ / 📌 — Estado del servicio</div>
+      <div class="field-desc">Cicla entre 4 estados al hacer clic. Cada estado aparece en el itinerario del cliente con diferente tratamiento visual:<br>
+      • <strong>⬜ Borrador</strong> (neutro): estado inicial, sin etiqueta especial.<br>
+      • <strong>✅ Confirmado</strong>: el servicio está reservado y confirmado con el operador. Se muestra con check verde en el itinerario.<br>
+      • <strong>⏳ Por confirmar (TBC)</strong>: está en proceso de confirmación. Aparece con etiqueta "TBC" en el itinerario del cliente.<br>
+      • <strong>📌 Recomendación</strong>: el servicio es una sugerencia del concierge, no una reserva. Se muestra diferenciado en el itinerario.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">👻 — Ocultar al cliente (fantasma)</div>
+      <div class="field-desc">Hace el servicio invisible para el cliente: no aparece en el itinerario web ni en el PDF. Solo lo ve el concierge en Compass. Aparece con 25% de opacidad en el editor cuando está activado. Útil para servicios en negociación, opciones que aún no se muestran, o notas internas del concierge. Haz clic de nuevo para hacerlo visible.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">✏️ Editar — Panel de detalles</div>
+      <div class="field-desc">Expande un panel debajo de la fila con campos adicionales del servicio. Haz clic de nuevo para colapsar. El panel morado indica que está abierto. Dentro del panel de detalles están: Confirmado por, Pasajeros, PDF, opciones de bote (si es boating), y el campo de Nota con su barra de formato.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">⎘ — Duplicar</div>
+      <div class="field-desc">Crea una copia exacta del servicio en el mismo día, con todos sus campos (hora, precio, notas, estado). La copia aparece inmediatamente debajo del original. Útil para actividades que se repiten en varios días.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">✕ — Quitar del itinerario</div>
+      <div class="field-desc">Elimina el servicio del día. No borra el servicio del catálogo — solo lo remueve del itinerario de este cliente. <strong>No hay confirmación.</strong> Si lo quitas por error, cierra el drawer sin guardar.</div>
+    </div>
+  </div>
+
+  <h4>Fila secundaria (bajo los botones de acción)</h4>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">Dropdown "Mover a otro día"</div>
+      <div class="field-desc">Solo aparece si el itinerario tiene más de un día. Muestra todos los días disponibles. Selecciona otro día para mover el servicio allí. El cambio es inmediato — el servicio desaparece del día actual y aparece en el día destino.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Campo QB code (código QuickBooks)</div>
+      <div class="field-desc">Código del servicio en QuickBooks (ej: CS010, SE022). Viene prellenado si el servicio tiene código en el catálogo. Puedes editarlo por cliente. Se usa cuando generas el estimado de QuickBooks desde el menú ··· del cliente.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Campo $ USD (precio QuickBooks)</div>
+      <div class="field-desc">Precio en dólares para QuickBooks. Campo separado del precio COP porque QuickBooks trabaja en USD. Se llena manualmente o viene del catálogo. Aparece en verde con símbolo $.</div>
+    </div>
+  </div>
+
+  <!-- ── PANEL DE DETALLES (✏️ Editar) ── -->
+  <h3>Panel de detalles del servicio (✏️ Editar)</h3>
+  <p>Al hacer clic en <span class="btn-mock btn-ghost">✏️ Editar</span> se expande este panel con campos adicionales:</p>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">Confirmado por</div>
+      <div class="field-desc">Nombre de la persona que confirmó el servicio con el operador (ej: "Ana — tel 300-123-4567"). Solo visible internamente en Compass, no aparece en el itinerario del cliente.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Pasajeros</div>
+      <div class="field-desc">Nombres de los pasajeros o huéspedes que participan en este servicio específico (ej: "Juan, María, Sam"). Solo visible internamente.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">PDF</div>
+      <div class="field-desc">Link a un PDF del servicio (menú del restaurante, ficha del bote, contrato). Escribe o pega la URL. Si hay URL, aparece un link "↗" para abrirlo. Este link también aparece en el itinerario del cliente como "📄 PDF" bajo el nombre del servicio.</div>
+    </div>
+  </div>
+
+  <h4>Opciones especiales de Boating (solo servicios de categoría "boating")</h4>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">Modalidad: Day Pass / Bote privado</div>
+      <div class="field-desc">Dos botones de selección excluyentes. <br>• <strong>Day Pass</strong>: el cliente va a un bote o plataforma abierta, sin servicio privado.<br>• <strong>Bote privado</strong>: el bote es exclusivo para el grupo. Al seleccionar "Bote privado" aparecen los campos de Tipo de bote y Add-ons.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Tipo de bote (solo con "Bote privado")</div>
+      <div class="field-desc">Selección del tipo de embarcación: <strong>Speed boat</strong>, <strong>Yacht</strong>, o <strong>Catamarán</strong>. Puedes seleccionar solo uno. El tipo seleccionado queda en azul oscuro.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Add-ons (solo con "Bote privado")</div>
+      <div class="field-desc">Servicios adicionales para el bote privado — selección múltiple: <strong>DJ</strong>, <strong>Bartender</strong>, <strong>Comida en bote</strong>. Los activos quedan en morado. Haz clic de nuevo para desactivar uno.</div>
+    </div>
+  </div>
+
+  <h4>Campo Nota — con barra de formato</h4>
+  <p>Área de texto para notas del servicio que <strong>sí aparecen en el itinerario del cliente</strong>. Tiene una barra de formato arriba:</p>
+  <div class="field-list">
+    <div class="field"><div class="field-name">B — Negrita</div><div class="field-desc">Envuelve el texto seleccionado en <code>**texto**</code>. En el itinerario se renderiza en negrita.</div></div>
+    <div class="field"><div class="field-name">I — Cursiva</div><div class="field-desc">Envuelve el texto seleccionado en <code>_texto_</code>. Se renderiza en itálica.</div></div>
+    <div class="field"><div class="field-name">U — Subrayado</div><div class="field-desc">Envuelve en <code>__texto__</code>. Se renderiza subrayado.</div></div>
+    <div class="field"><div class="field-name">🔗 — Hipervínculo</div><div class="field-desc">Pide una URL con un popup del navegador y envuelve el texto seleccionado como link: <code>[texto](https://...)</code>. Si no hay texto seleccionado, usa "texto" como placeholder.</div></div>
+    <div class="field"><div class="field-name">• — Viñeta</div><div class="field-desc">Agrega <code>- </code> al inicio de la línea o líneas seleccionadas para crear una lista de viñetas. Si hay múltiples líneas seleccionadas, todas reciben el guion.</div></div>
+    <div class="field"><div class="field-name">□ — Cuadro destacado</div><div class="field-desc">Agrega <code>&gt; </code> al inicio de la línea para crear un bloque de cita/cuadro destacado en el itinerario. Aparece visualmente diferenciado (recuadro).</div></div>
+    <div class="field"><div class="field-name">◈ Amarillo</div><div class="field-desc">Resalta el texto en color amarillo: <code>~~texto~~</code>.</div></div>
+    <div class="field"><div class="field-name">◈ Verde</div><div class="field-desc">Resalta el texto en color verde: <code>^^texto^^</code>.</div></div>
+    <div class="field"><div class="field-name">◈ Azul</div><div class="field-desc">Resalta el texto en color azul: <code>==texto==</code>.</div></div>
+    <div class="field"><div class="field-name">◈ Rojo</div><div class="field-desc">Resalta el texto en color rojo: <code>%%texto%%</code>.</div></div>
+  </div>
+
+  <!-- ── REORDENAR ── -->
+  <h3>Reordenar actividades dentro del día</h3>
+  <p>Cada fila de actividad tiene un ícono de arrastre <strong>⠿</strong> al extremo izquierdo. Haz clic y arrastra la fila para reordenarla dentro del mismo día. El nuevo orden se guarda al presionar Guardar. También puedes usar el dropdown "Mover a otro día" para cambiar un servicio a un día diferente.</p>
 
   <h3>Sincronización con Handoffs</h3>
-  <p>Cuando guardas el itinerario de un cliente con estado "En preview", "En Travefy" o "Feedback enviado", el sistema <strong>sincroniza automáticamente los servicios del carrito con el tablero de Handoffs</strong> (reservas). Cada servicio genera una entrada de reserva con: cliente, fecha, actividad, operador (vacío), y datos de contacto.</p>
+  <p>Cuando guardas el itinerario de un cliente con estado <strong>"En preview"</strong>, <strong>"En Travefy"</strong> o <strong>"Feedback enviado"</strong>, el sistema sincroniza automáticamente los servicios del carrito con el Tablero de Handoffs. Cada servicio genera una fila de reserva con: nombre del cliente, fecha del servicio, actividad, operador (vacío hasta que lo confirmes), y datos de contacto.</p>
+
+  <div class="tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body"><strong>Guardar el itinerario:</strong> el tab Itinerario no tiene botón Guardar propio — usa el botón <span class="btn-mock">Guardar</span> principal del drawer (arriba a la derecha). Los cambios en el itinerario solo quedan en memoria hasta que presionas Guardar.</div>
+  </div>
 </section>
 
 <!-- ═══ 14. LINKS ═══ -->
