@@ -2680,7 +2680,7 @@ function renderClientesTab() {
         <div style="font-size:22px;font-weight:700;color:var(--ink)">${stays.length}</div>
         <div style="font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px">📋 Este mes</div>
         <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-          ${Object.entries(stays.reduce((acc,s)=>{acc[s.city||'—']=(acc[s.city||'—']||0)+1;return acc;},{})).map(([c,n])=>`<span style="font-size:9px;background:${CITY_COLOR[c]?.bg||'#f3f4f6'};color:${CITY_COLOR[c]?.color||'#374151'};padding:1px 6px;border-radius:10px">${c||'—'} ${n}</span>`).join('')}
+          ${Object.entries(stays.reduce((acc,s)=>{const k=s.city||'otros';acc[k]=(acc[k]||0)+1;return acc;},{})).map(([c,n])=>`<span style="font-size:9px;background:${CITY_COLOR[c]?.bg||'#f3f4f6'};color:${CITY_COLOR[c]?.color||'#374151'};padding:1px 6px;border-radius:10px">${c==='otros'?'Otros':c} ${n}</span>`).join('')}
         </div>
       </div>
     </div>`;
