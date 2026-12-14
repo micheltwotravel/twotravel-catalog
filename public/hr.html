@@ -1596,7 +1596,8 @@ function renderTurnos() {
             <div style="width:28px;height:28px;border-radius:50%;background:${tColor};color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">${initials(s.name)}</div>
             <div>
               <div style="font-size:12px;font-weight:500;color:var(--ink);line-height:1.3">${s.name}</div>
-              ${isJulian?'<span style="font-size:9px;background:#fef3c7;color:#92400e;padding:0 5px;border-radius:10px;font-weight:600">FIJO</span>':''}
+              <span onclick="openTeamPicker('${s.id}',event)" title="Cambiar área" style="font-size:9px;background:${tColor}18;color:${tColor};padding:1px 6px;border-radius:10px;font-weight:500;cursor:pointer;border:1px solid ${tColor}44;display:inline-block;margin-top:1px">${s.team}</span>
+              ${isJulian?'<span style="font-size:9px;background:#fef3c7;color:#92400e;padding:0 5px;border-radius:10px;font-weight:600;margin-left:2px">FIJO</span>':''}
             </div>
           </div>
         </td>
@@ -1642,6 +1643,35 @@ function renderTurnos() {
         <tbody>${bodyRows}</tbody>
       </table>
     </div>`;
+}
+
+function openTeamPicker(staffId, evt) {
+  evt.stopPropagation();
+  const s = staff.find(x => x.id === staffId);
+  if (!s) return;
+  const teams = [...new Set([...TEAM_ORDER, ...staff.map(x=>x.team)])].filter(Boolean);
+  // Remove any existing picker
+  document.querySelectorAll('.team-picker-pop').forEach(e=>e.remove());
+  const pop = document.createElement('div');
+  pop.className = 'team-picker-pop';
+  pop.style.cssText = 'position:fixed;background:#fff;border:1px solid #d1cdc7;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:9999;padding:4px 0;min-width:170px;font-family:Jost,sans-serif';
+  pop.innerHTML = `<div style="padding:6px 12px 4px;font-size:9px;font-weight:600;letter-spacing:.08em;color:#7a7570;text-transform:uppercase">Mover a área</div>` +
+    teams.map(t => `<div onclick="setStaffTeam('${staffId}','${t}')" style="padding:7px 14px;font-size:12px;cursor:pointer;color:${t===s.team?'#9a7d52':'#1a1814'};background:${t===s.team?'#fef9f0':'transparent'};font-weight:${t===s.team?500:400}">${t===s.team?'✓ ':''} ${t}</div>`).join('');
+  const rect = evt.target.getBoundingClientRect();
+  pop.style.top = (rect.bottom + 4) + 'px';
+  pop.style.left = rect.left + 'px';
+  document.body.appendChild(pop);
+  const close = e => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('click', close); } };
+  setTimeout(() => document.addEventListener('click', close), 10);
+}
+
+function setStaffTeam(staffId, newTeam) {
+  document.querySelectorAll('.team-picker-pop').forEach(e=>e.remove());
+  const s = staff.find(x => x.id === staffId);
+  if (!s || s.team === newTeam) return;
+  s.team = newTeam;
+  save(KEY.staff, staff);
+  renderTurnos();
 }
 
 function toggleReglas() {
