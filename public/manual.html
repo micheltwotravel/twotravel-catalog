@@ -8,172 +8,81 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#0f0f0f;
-  --surface:#1a1a1a;
-  --surface2:#222222;
-  --border:#2a2a2a;
-  --border2:#333;
-  --text:#e8e0d0;
-  --text2:#b0a898;
-  --text3:#6b6358;
-  --gold:#c9a96e;
-  --gold-dim:#9a7d52;
-  --accent:#c9a96e;
-  --sidebar:#111;
-  --tip-bg:#1c1a14;
-  --warn-bg:#1c1414;
-  --note-bg:#141c1c;
-  --code-bg:#181818;
+  --bg:#0f0f0f;--surface:#1a1a1a;--surface2:#222;--border:#2a2a2a;--border2:#333;
+  --text:#e8e0d0;--text2:#b0a898;--text3:#6b6358;
+  --gold:#c9a96e;--gold-dim:#9a7d52;
+  --tip-bg:#1c1a14;--warn-bg:#1c1414;--note-bg:#141c1c;
 }
 html,body{height:100%;font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.6}
 a{color:var(--gold);text-decoration:none}
 a:hover{text-decoration:underline}
-
-/* ── Layout ── */
 .layout{display:flex;min-height:100vh}
-.sidebar{
-  width:260px;min-width:260px;background:var(--sidebar);
-  border-right:1px solid var(--border);
-  position:sticky;top:0;height:100vh;overflow-y:auto;
-  display:flex;flex-direction:column;
-  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
-}
-.sidebar::-webkit-scrollbar{width:4px}
-.sidebar::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.sidebar{width:260px;min-width:260px;background:#111;border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;scrollbar-width:thin}
 .content{flex:1;min-width:0;padding:48px 56px;max-width:900px}
-
-/* ── Sidebar ── */
 .sb-logo{padding:28px 24px 20px;border-bottom:1px solid var(--border)}
-.sb-logo-text{font-family:'Cormorant Garamond',serif;font-size:22px;font-style:italic;color:var(--gold);letter-spacing:.01em}
+.sb-logo-text{font-family:'Cormorant Garamond',serif;font-size:22px;font-style:italic;color:var(--gold)}
 .sb-logo-sub{font-size:10px;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;margin-top:3px}
 .sb-nav{padding:16px 0;flex:1}
 .sb-section{padding:0 16px 4px;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-top:16px;margin-bottom:4px}
-.sb-link{
-  display:block;padding:7px 20px;font-size:12.5px;color:var(--text2);
-  text-decoration:none;border-left:2px solid transparent;
-  transition:color .15s,border-color .15s,background .15s;
-  line-height:1.3;
-}
+.sb-link{display:block;padding:7px 20px;font-size:12.5px;color:var(--text2);text-decoration:none;border-left:2px solid transparent;line-height:1.3}
 .sb-link:hover{color:var(--text);background:rgba(255,255,255,.03);text-decoration:none}
-.sb-link.active{color:var(--gold);border-left-color:var(--gold);background:rgba(201,169,110,.06)}
 .sb-link small{display:block;font-size:10px;color:var(--text3);margin-top:1px}
 .sb-footer{padding:16px 20px;border-top:1px solid var(--border);font-size:10.5px;color:var(--text3)}
-.sb-footer a{color:var(--gold-dim);font-size:10.5px}
-
-/* ── Content ── */
 .manual-header{margin-bottom:48px;padding-bottom:32px;border-bottom:1px solid var(--border)}
 .manual-eyebrow{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
 .manual-title{font-family:'Cormorant Garamond',serif;font-size:48px;font-style:italic;font-weight:400;color:var(--text);line-height:1.1;margin-bottom:16px}
 .manual-lead{font-size:15px;color:var(--text2);line-height:1.7;max-width:620px}
-
-/* ── Sections ── */
 .section{margin-bottom:72px;scroll-margin-top:24px}
-.section-badge{
-  display:inline-flex;align-items:center;gap:8px;
-  font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
-  color:var(--gold);background:rgba(201,169,110,.1);border:1px solid rgba(201,169,110,.2);
-  border-radius:4px;padding:4px 10px;margin-bottom:16px;
-}
+.section-badge{display:inline-flex;align-items:center;font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);background:rgba(201,169,110,.1);border:1px solid rgba(201,169,110,.2);border-radius:4px;padding:4px 10px;margin-bottom:16px}
 h2.section-title{font-size:28px;font-weight:600;color:var(--text);margin-bottom:12px;line-height:1.2}
 .section-desc{font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:28px;max-width:680px}
 h3{font-size:16px;font-weight:600;color:var(--text);margin:28px 0 10px}
 h4{font-size:13px;font-weight:600;color:var(--text2);margin:20px 0 8px;text-transform:uppercase;letter-spacing:.06em}
 p{font-size:13.5px;color:var(--text2);line-height:1.75;margin-bottom:12px}
-
-/* ── Steps ── */
 .steps{display:flex;flex-direction:column;gap:4px;margin:16px 0}
 .step{display:flex;gap:16px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
 .step-num{width:24px;height:24px;border-radius:50%;background:var(--gold);color:#0f0f0f;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
 .step-body{flex:1;min-width:0}
 .step-title{font-size:13.5px;font-weight:600;color:var(--text);margin-bottom:4px}
 .step-desc{font-size:12.5px;color:var(--text2);line-height:1.6}
-
-/* ── Callouts ── */
-.tip,.warn,.note,.important{
-  display:flex;gap:12px;padding:14px 16px;border-radius:8px;margin:16px 0;
-  font-size:12.5px;line-height:1.65;
-}
+.tip,.warn,.note,.important{display:flex;gap:12px;padding:14px 16px;border-radius:8px;margin:16px 0;font-size:12.5px;line-height:1.65}
 .tip{background:var(--tip-bg);border:1px solid rgba(201,169,110,.25);color:#c9b87a}
 .warn{background:var(--warn-bg);border:1px solid rgba(220,80,80,.2);color:#e08080}
 .note{background:var(--note-bg);border:1px solid rgba(80,160,200,.2);color:#80b4c8}
-.important{background:#1a1a0f;border:1px solid rgba(200,180,80,.2);color:#c8c060}
 .callout-icon{font-size:16px;flex-shrink:0;line-height:1.4}
 .callout-body strong{font-weight:600;display:block;margin-bottom:3px}
-
-/* ── Tables ── */
 .tbl-wrap{overflow-x:auto;margin:16px 0;border-radius:8px;border:1px solid var(--border)}
 table{width:100%;border-collapse:collapse;font-size:12.5px}
 thead th{background:var(--surface2);color:var(--text2);font-weight:600;text-align:left;padding:10px 14px;border-bottom:1px solid var(--border2);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 tbody td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:top;line-height:1.5}
 tbody tr:last-child td{border-bottom:none}
-tbody tr:hover td{background:rgba(255,255,255,.02)}
-
-/* ── Badges ── */
 .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;border:1px solid;white-space:nowrap}
-.badge-new{background:#1e2d1e;color:#4ade80;border-color:#2d4a2d}
-.badge-active{background:#1e2a1e;color:#22c55e;border-color:#1a3a1a}
-.badge-editing{background:#2d2516;color:#fbbf24;border-color:#3d3016}
-.badge-preview{background:#2d2010;color:#f97316;border-color:#3d2810}
-.badge-travify{background:#1e1a2d;color:#a78bfa;border-color:#2a2040}
-.badge-feedback{background:#0d2a2a;color:#2dd4bf;border-color:#153535}
-.badge-done{background:#1a2d1a;color:#4ade80;border-color:#1a3a1a}
-
-/* ── Screenshot ── */
-.screenshot{
-  margin:20px 0;border-radius:10px;overflow:hidden;
-  border:1px solid var(--border2);background:var(--surface);
-}
-.screenshot img{width:100%;display:block}
-.screenshot-caption{font-size:11px;color:var(--text3);text-align:center;padding:8px 12px;border-top:1px solid var(--border)}
-
-/* ── UI Mock ── */
-.ui-mock{
-  background:var(--surface);border:1px solid var(--border2);border-radius:10px;
-  padding:16px;margin:16px 0;font-size:12px;
-}
-.ui-mock-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
-.ui-mock-title{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em}
-.ui-row{display:flex;align-items:center;gap:8px;padding:8px;border-radius:6px;background:rgba(255,255,255,.03);margin-bottom:4px}
-.ui-label{font-size:11.5px;color:var(--text2);font-weight:500;flex:1}
-.ui-val{font-size:11.5px;color:var(--text3);font-family:monospace}
-.btn-mock{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:5px;font-size:11px;font-weight:500;border:1px solid;cursor:default;white-space:nowrap}
-.btn-primary{background:rgba(201,169,110,.15);color:var(--gold);border-color:rgba(201,169,110,.3)}
-.btn-ghost{background:transparent;color:var(--text2);border-color:var(--border2)}
-.btn-danger{background:rgba(220,80,80,.1);color:#e08080;border-color:rgba(220,80,80,.2)}
-
-/* ── Field list ── */
 .field-list{display:flex;flex-direction:column;gap:6px;margin:12px 0}
 .field{display:flex;gap:12px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:7px}
-.field-name{font-size:12px;font-weight:600;color:var(--text);min-width:140px;flex-shrink:0}
+.field-name{font-size:12px;font-weight:600;color:var(--text);min-width:160px;flex-shrink:0}
 .field-desc{font-size:12px;color:var(--text2);line-height:1.5}
-
-/* ── Divider ── */
 .divider{height:1px;background:var(--border);margin:48px 0;opacity:.6}
-
-/* ── TOC ── */
 .toc{background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:20px 24px;margin-bottom:40px}
 .toc-title{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:12px}
 .toc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 24px}
 .toc-item{font-size:12.5px;color:var(--text2);text-decoration:none;padding:3px 0;display:block}
-.toc-item:hover{color:var(--gold);text-decoration:none}
-
-/* ── Responsive ── */
-@media(max-width:768px){
-  .sidebar{display:none}
-  .content{padding:28px 20px}
-  .toc-grid{grid-template-columns:1fr}
-  h2.section-title{font-size:22px}
-  .manual-title{font-size:34px}
-}
-
-/* ── Scroll behavior ── */
+.toc-item:hover{color:var(--gold)}
+.ui-mock{background:var(--surface);border:1px solid var(--border2);border-radius:10px;padding:16px;margin:16px 0;font-size:12px}
+.ui-row{display:flex;align-items:center;gap:8px;padding:8px;border-radius:6px;background:rgba(255,255,255,.03);margin-bottom:4px}
+.ui-label{font-size:11.5px;color:var(--text2);font-weight:500;flex:1}
+.btn-mock{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:5px;font-size:11px;font-weight:500;border:1px solid;cursor:default;white-space:nowrap;margin:2px}
+.btn-primary{background:rgba(201,169,110,.15);color:var(--gold);border-color:rgba(201,169,110,.3)}
+.btn-ghost{background:transparent;color:var(--text2);border-color:var(--border2)}
+.btn-danger{background:rgba(220,80,80,.1);color:#e08080;border-color:rgba(220,80,80,.2)}
+.btn-green{background:rgba(22,163,74,.1);color:#4ade80;border-color:rgba(22,163,74,.2)}
+@media(max-width:768px){.sidebar{display:none}.content{padding:28px 20px}.toc-grid{grid-template-columns:1fr}}
 html{scroll-behavior:smooth}
 </style>
 </head>
 <body>
 <div class="layout">
 
-<!-- ═══ SIDEBAR ═══ -->
+<!-- SIDEBAR -->
 <aside class="sidebar">
   <div class="sb-logo">
     <div class="sb-logo-text">Compass</div>
@@ -181,1179 +90,1000 @@ html{scroll-behavior:smooth}
   </div>
   <nav class="sb-nav">
     <div class="sb-section">Introducción</div>
-    <a href="#intro" class="sb-link">Bienvenida <small>Qué es Compass y cómo acceder</small></a>
-    <a href="#acceso" class="sb-link">Acceso y roles <small>Quién puede ver qué</small></a>
-    <a href="#menu" class="sb-link">Menú principal <small>Visión general del panel</small></a>
+    <a href="#intro" class="sb-link">¿Qué es Compass? <small>Sistema operativo de Two Travel</small></a>
+    <a href="#acceso" class="sb-link">Acceso y PIN <small>Cómo entrar, roles, permisos</small></a>
+    <a href="#menu" class="sb-link">Menú principal <small>menu.html — punto de entrada</small></a>
 
-    <div class="sb-section">Concierge</div>
-    <a href="#clientes" class="sb-link">Clientes <small>Lista, búsqueda y filtros</small></a>
-    <a href="#nuevo-cliente" class="sb-link">Crear cliente <small>Paso a paso</small></a>
-    <a href="#perfil-cliente" class="sb-link">Perfil del cliente <small>Cajón lateral, campos</small></a>
-    <a href="#itinerario" class="sb-link">Itinerario <small>Editor, días, servicios</small></a>
-    <a href="#links-cliente" class="sb-link">Links al cliente <small>Catálogo, cuestionario, feedback</small></a>
-    <a href="#check-in" class="sb-link">Clientes Check-In <small>Pre-llegada y seguimiento</small></a>
+    <div class="sb-section">Panel Concierge</div>
+    <a href="#topbar" class="sb-link">Barra superior <small>Todos los botones del header</small></a>
+    <a href="#filtros" class="sb-link">Filtros y búsqueda <small>Search, estado, concierge, ciudad</small></a>
+    <a href="#tabla" class="sb-link">Tabla de clientes <small>Columnas, chips, chips de vuelos</small></a>
+    <a href="#acciones-fila" class="sb-link">Acciones por fila <small>✏️ Editar · ··· Menú</small></a>
+    <a href="#papelera" class="sb-link">Papelera <small>Restaurar y eliminar definitivo</small></a>
+    <a href="#ratings" class="sb-link">Ratings y calificaciones <small>Ver ratings, distribución</small></a>
+    <a href="#bulk" class="sb-link">Selección masiva <small>Cerrar y eliminar en lote</small></a>
 
-    <div class="sb-section">Operaciones</div>
-    <a href="#dashboard" class="sb-link">Dashboard <small>Info operativa y menús</small></a>
-    <a href="#reservas" class="sb-link">Reservas <small>Tablero de handoffs</small></a>
+    <div class="sb-section">Perfil del cliente</div>
+    <a href="#nuevo-cliente" class="sb-link">Crear cliente <small>Modal de nuevo cliente</small></a>
+    <a href="#drawer" class="sb-link">Cajón de edición <small>Tabs, campos, guardar</small></a>
+    <a href="#itinerario" class="sb-link">Editor de itinerario <small>Días, servicios, fotos, PDF</small></a>
+    <a href="#links" class="sb-link">Links al cliente <small>Catálogo, cuestionario, feedback</small></a>
+    <a href="#estados" class="sb-link">Estados del cliente <small>Flujo desde New hasta Done</small></a>
 
-    <div class="sb-section">Finanzas</div>
-    <a href="#finanzas" class="sb-link">Finanzas & Pagos <small>Cobros, Payana, Templates</small></a>
-
-    <div class="sb-section">Otros módulos</div>
-    <a href="#bodas" class="sb-link">Bodas <small>Two Lovers</small></a>
-    <a href="#marketing" class="sb-link">Marketing <small>Board de contenido</small></a>
-    <a href="#proveedores" class="sb-link">Proveedores 2027 <small>Actualización de datos</small></a>
+    <div class="sb-section">Módulos</div>
+    <a href="#checkin" class="sb-link">Check-In <small>Pre-checkin, vuelos, respuestas</small></a>
+    <a href="#reuniones" class="sb-link">Reuniones / CRM <small>CRM de llamadas y seguimiento</small></a>
+    <a href="#reservas" class="sb-link">Reservas (Handoffs) <small>Tablero de servicios</small></a>
+    <a href="#finanzas" class="sb-link">Finanzas y Pagos <small>Solicitudes, retenciones, QB</small></a>
+    <a href="#proveedores" class="sb-link">Proveedores 2027 <small>Formulario de actualización</small></a>
 
     <div class="sb-section">Ayuda</div>
-    <a href="#tickets" class="sb-link">Tickets <small>Reportar bugs y mejoras</small></a>
+    <a href="#tickets" class="sb-link">Tickets <small>Cómo reportar un bug</small></a>
     <a href="#faq" class="sb-link">Preguntas frecuentes</a>
   </nav>
-  <div class="sb-footer">
-    Versión 2026 · <a href="/menu.html">← Volver al menú</a>
-  </div>
+  <div class="sb-footer">v2026 · <a href="/menu.html">← Menú</a></div>
 </aside>
 
-<!-- ═══ CONTENT ═══ -->
+<!-- CONTENT -->
 <main class="content">
 
-  <div class="manual-header">
-    <div class="manual-eyebrow">Two Travel · Compass</div>
-    <h1 class="manual-title">Manual de Usuario</h1>
-    <p class="manual-lead">
-      Guía completa de Compass — el software interno de Two Travel. Aquí encontrarás
-      todo lo que necesitas saber para usar cada módulo: qué hace cada botón, de dónde
-      viene la información, cómo llenar los campos y qué hacer cuando algo no funciona.
-    </p>
+<div class="manual-header">
+  <div class="manual-eyebrow">Two Travel · Compass</div>
+  <h1 class="manual-title">Manual de Usuario</h1>
+  <p class="manual-lead">Guía exhaustiva de Compass. Cada botón, cada campo, cada acción documentada. Si alguien dice que no sabe cómo funciona algo, que abra esta página.</p>
+</div>
+
+<div class="toc">
+  <div class="toc-title">Contenido</div>
+  <div class="toc-grid">
+    <a href="#intro" class="toc-item">1. ¿Qué es Compass?</a>
+    <a href="#acceso" class="toc-item">2. Acceso y roles</a>
+    <a href="#menu" class="toc-item">3. Menú principal</a>
+    <a href="#topbar" class="toc-item">4. Barra superior</a>
+    <a href="#filtros" class="toc-item">5. Filtros y búsqueda</a>
+    <a href="#tabla" class="toc-item">6. Tabla de clientes</a>
+    <a href="#acciones-fila" class="toc-item">7. Acciones por fila</a>
+    <a href="#papelera" class="toc-item">8. Papelera</a>
+    <a href="#ratings" class="toc-item">9. Ratings</a>
+    <a href="#bulk" class="toc-item">10. Selección masiva</a>
+    <a href="#nuevo-cliente" class="toc-item">11. Crear cliente</a>
+    <a href="#drawer" class="toc-item">12. Perfil del cliente</a>
+    <a href="#itinerario" class="toc-item">13. Editor de itinerario</a>
+    <a href="#links" class="toc-item">14. Links al cliente</a>
+    <a href="#estados" class="toc-item">15. Estados</a>
+    <a href="#checkin" class="toc-item">16. Check-In</a>
+    <a href="#reuniones" class="toc-item">17. Reuniones</a>
+    <a href="#reservas" class="toc-item">18. Reservas</a>
+    <a href="#finanzas" class="toc-item">19. Finanzas</a>
+    <a href="#proveedores" class="toc-item">20. Proveedores 2027</a>
+    <a href="#tickets" class="toc-item">21. Tickets</a>
+    <a href="#faq" class="toc-item">22. FAQ</a>
+  </div>
+</div>
+
+<!-- ═══ 1. QUÉ ES COMPASS ═══ -->
+<section class="section" id="intro">
+  <div class="section-badge">01 · Introducción</div>
+  <h2 class="section-title">¿Qué es Compass?</h2>
+  <p class="section-desc">Compass es el sistema operativo interno de Two Travel. Desde aquí los concierges crean y gestionan itinerarios, generan links para el cliente, controlan el estado de cada viaje, coordinan reservas con proveedores y llevan el registro de pagos. Es la única fuente de verdad del equipo.</p>
+
+  <h3>¿Dónde vive?</h3>
+  <p>Compass está en <strong>twotravelvip.com</strong>. Funciona en cualquier navegador (Chrome recomendado). No requiere instalación. Desde el mismo dominio también se accede al menú, a handoffs, al calendario de booking y a las páginas del cliente.</p>
+
+  <div class="tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body"><strong>Consejo</strong> Guarda twotravelvip.com en marcadores. No hay app móvil — se abre como página web en el celular si es necesario.</div>
+  </div>
+</section>
+
+<!-- ═══ 2. ACCESO Y ROLES ═══ -->
+<section class="section" id="acceso">
+  <div class="section-badge">02 · Acceso</div>
+  <h2 class="section-title">Acceso y roles</h2>
+  <p class="section-desc">Compass usa un sistema de PIN. Cada persona tiene su propio PIN de 4 dígitos asignado por el administrador. No hay contraseña que recuperar — si pierdes tu PIN, pídele a Michel o Caro que te lo reasignen.</p>
+
+  <h3>Cómo entrar</h3>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Abre twotravelvip.com</div><div class="step-desc">Verás la pantalla de login de Compass: fondo oscuro, logo Two Travel y un campo de PIN.</div></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Escribe tu PIN de 4 dígitos</div><div class="step-desc">Los dígitos aparecen ocultos. Si te equivocas, usa Backspace o borra el campo.</div></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Presiona Enter o haz clic en Entrar</div><div class="step-desc">Si el PIN es correcto, entrarás directamente al panel de clientes. Si está mal, verás un mensaje de error en rojo.</div></div></div>
   </div>
 
-  <!-- TOC -->
-  <div class="toc">
-    <div class="toc-title">Contenido</div>
-    <div class="toc-grid">
-      <a href="#intro" class="toc-item">1. Qué es Compass</a>
-      <a href="#acceso" class="toc-item">2. Acceso y roles</a>
-      <a href="#menu" class="toc-item">3. Menú principal</a>
-      <a href="#clientes" class="toc-item">4. Clientes (lista)</a>
-      <a href="#nuevo-cliente" class="toc-item">5. Crear cliente</a>
-      <a href="#perfil-cliente" class="toc-item">6. Perfil del cliente</a>
-      <a href="#itinerario" class="toc-item">7. Editor de itinerario</a>
-      <a href="#links-cliente" class="toc-item">8. Links al cliente</a>
-      <a href="#check-in" class="toc-item">9. Check-In de clientes</a>
-      <a href="#dashboard" class="toc-item">10. Dashboard operativo</a>
-      <a href="#reservas" class="toc-item">11. Reservas / Handoffs</a>
-      <a href="#finanzas" class="toc-item">12. Finanzas & Pagos</a>
-      <a href="#bodas" class="toc-item">13. Bodas / Two Lovers</a>
-      <a href="#proveedores" class="toc-item">14. Proveedores 2027</a>
-      <a href="#tickets" class="toc-item">15. Tickets</a>
-      <a href="#faq" class="toc-item">16. Preguntas frecuentes</a>
+  <h3>Roles disponibles</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Rol</th><th>Qué puede hacer</th><th>Qué NO puede hacer</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Concierge / Ray</strong></td><td>Acceso completo: crear clientes, editar itinerarios, ver finanzas, eliminar, etc.</td><td>—</td></tr>
+        <tr><td><strong>Junior</strong></td><td>Ver clientes, ver itinerarios, actualizar algunos campos (vuelos, notas básicas). Solo pestaña Operaciones.</td><td>Crear clientes, eliminar, cambiar estado, editar itinerario completo, ver Pagos.</td></tr>
+        <tr><td><strong>Finance</strong></td><td>Acceso exclusivo al módulo de Pagos / Solicitudes de pago.</td><td>Panel de clientes, itinerarios.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body"><strong>¿No ves un botón?</strong> Probablemente tu rol no tiene permiso. No es un bug — es intencional. Si necesitas más acceso, pídelo a Michel.</div>
+  </div>
+
+  <h3>Cerrar sesión</h3>
+  <p>En la barra superior, a la derecha del todo, aparece tu nombre y un botón <span class="btn-mock btn-ghost">Salir</span>. Haz clic para cerrar sesión. La próxima vez que abras Compass te pedirá el PIN de nuevo.</p>
+</section>
+
+<!-- ═══ 3. MENÚ PRINCIPAL ═══ -->
+<section class="section" id="menu">
+  <div class="section-badge">03 · Menú</div>
+  <h2 class="section-title">Menú principal</h2>
+  <p class="section-desc">El menú principal está en <strong>twotravelvip.com/menu.html</strong>. Es el punto de entrada general del equipo. Desde aquí se accede a todas las herramientas internas organizadas por área.</p>
+
+  <h3>Secciones del menú</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Sección</th><th>Tarjetas incluidas</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Concierge &amp; Operaciones</strong></td><td>Compass (panel principal), Handoffs (reservas), Check-In clientes, Bodas, Catálogo de servicios, Formulario de proveedores 2027</td></tr>
+        <tr><td><strong>Finanzas</strong></td><td>Solicitudes de pago, Resumen financiero</td></tr>
+        <tr><td><strong>HR</strong></td><td>Gestión de RRHH, Turnos</td></tr>
+        <tr><td><strong>Marketing</strong></td><td>Board de contenido, Métricas</td></tr>
+        <tr><td><strong>Admin</strong></td><td>Configuración, accesos varios</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Cada tarjeta tiene un chip de color que indica el área, el nombre de la herramienta y una descripción corta. Haz clic en cualquier tarjeta para abrirla. Las tarjetas con candado solo son visibles para ciertos roles.</p>
+</section>
+
+<!-- ═══ 4. BARRA SUPERIOR ═══ -->
+<section class="section" id="topbar">
+  <div class="section-badge">04 · Barra superior</div>
+  <h2 class="section-title">Barra superior de Compass</h2>
+  <p class="section-desc">La barra superior (header) aparece en todas las vistas del panel de clientes. Contiene el nombre del módulo activo y una serie de botones de acción rápida.</p>
+
+  <h3>Título del panel</h3>
+  <p>A la izquierda del header aparece el nombre del panel activo:</p>
+  <ul style="margin:8px 0 16px 20px;color:var(--text2);font-size:13px;line-height:2">
+    <li><strong>Compass</strong> — vista estándar de concierge</li>
+    <li><strong>Clientes Check-In</strong> — vista de pre-llegada (acceso por <code>/?mode=clientes-checkin</code>)</li>
+    <li><strong>Clientes Bodas</strong> — vista de bodas Two Lovers</li>
+  </ul>
+
+  <h3>Botones del header (de izquierda a derecha)</h3>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">🔍 Buscar en HubSpot</div>
+      <div class="field-desc">Solo aparece en la vista Check-In. Abre un modal para buscar un cliente en HubSpot por nombre o email, y generar directamente su link de catálogo. Útil cuando el cliente no está aún en Compass.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">📅 Reuniones</div>
+      <div class="field-desc">Lleva a <code>/?mode=reuniones</code> — el CRM de llamadas y reuniones del equipo. Desde ahí puedes registrar reuniones, ver el historial por cliente y agendar próximos contactos.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">🗓 Calendarios</div>
+      <div class="field-desc">Abre <code>/book-admin.html</code> — el panel de administración de calendarios de booking. Desde aquí se gestionan las disponibilidades de los concierges para que los clientes puedan agendar reuniones.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">👤 Mi perfil</div>
+      <div class="field-desc">Lleva a <code>/book-admin.html?c=[tu-slug]</code>. Te muestra tu propio perfil de concierge: foto, bio, disponibilidad y el link de booking que se le pasa al cliente para agendar contigo.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">EN / ES</div>
+      <div class="field-desc">Cambia el idioma del catálogo que ve el cliente. <strong>ES</strong> = español, <strong>EN</strong> = inglés. Este ajuste se guarda en el navegador. Afecta los links de catálogo y cuestionario que se generan — si el cliente habla inglés, ponlo en EN antes de copiar el link.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">↺ Refrescar</div>
+      <div class="field-desc">Recarga la lista de clientes desde la base de datos. Úsalo si sabes que alguien acaba de agregar o modificar un cliente y no aparece en tu pantalla. Mientras carga, el botón dice "Actualizando…" y se deshabilita temporalmente.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">📊 Reservaciones</div>
+      <div class="field-desc">Solo visible en Check-In y Bodas (y solo para concierges, no juniors). Abre <code>/handoffs.html</code> en una nueva pestaña — el tablero de reservas y servicios del cliente durante su estadía.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">📋 Catálogo Check-In</div>
+      <div class="field-desc">Solo visible en Check-In (no juniors). Abre el editor de precios del catálogo para clientes de check-in individuales. Desde ahí se pueden ajustar los precios que verá ese cliente específico.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">+ Nuevo cliente</div>
+      <div class="field-desc">Solo visible para concierges (no juniors). Abre el modal de creación de cliente. Ver sección 11 para el detalle completo.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Menu</div>
+      <div class="field-desc">Lleva de vuelta a <code>/menu.html</code> — el menú principal de Two Travel.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">[Tu nombre] · Salir</div>
+      <div class="field-desc">Muestra tu nombre de usuario. El botón "Salir" cierra la sesión y te devuelve a la pantalla de PIN.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 5. FILTROS Y BÚSQUEDA ═══ -->
+<section class="section" id="filtros">
+  <div class="section-badge">05 · Filtros</div>
+  <h2 class="section-title">Filtros y búsqueda</h2>
+  <p class="section-desc">Debajo de la barra superior hay una barra de filtros que te permite encontrar clientes rápidamente. Los filtros se combinan entre sí.</p>
+
+  <h3>Campo de búsqueda</h3>
+  <p>El campo con el ícono de lupa (🔍) permite buscar por texto libre. Se busca en: ID del kick-off, nombre del huésped, nombre del viaje, concierge asignado y resumen del concierge. La búsqueda es en tiempo real — no hay que presionar Enter.</p>
+
+  <div class="tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">Si buscas "amit" aparecerá Amit Sharma. Si buscas "MX-" aparecerán todos los clientes México con ese prefijo en el ID.</div>
+  </div>
+
+  <h3>Filtro de estado (dropdown)</h3>
+  <p>El selector <strong>"Todos los estados"</strong> filtra por el estado del viaje. Opciones disponibles:</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Valor</th><th>Qué significa</th></tr></thead>
+      <tbody>
+        <tr><td>Todos los estados</td><td>Sin filtro — muestra todos</td></tr>
+        <tr><td><span class="badge" style="background:#1e2d1e;color:#4ade80;border-color:#2d4a2d">New</span></td><td>Cliente recién creado, aún no hay acción</td></tr>
+        <tr><td><span class="badge" style="background:#1e2a1e;color:#22c55e;border-color:#1a3a1a">Activo</span></td><td>En proceso, el concierge está trabajando el itinerario</td></tr>
+        <tr><td><span class="badge" style="background:#2a2516;color:#fbbf24;border-color:#3d3016">Cliente envió respuestas</span></td><td>El cliente completó el cuestionario de preferencias</td></tr>
+        <tr><td><span class="badge" style="background:#2a1a08;color:#fb923c;border-color:#3d2810">Editando</span></td><td>Concierge está editando el itinerario activamente</td></tr>
+        <tr><td><span class="badge" style="background:#1e1a2d;color:#a78bfa;border-color:#2a2040">En preview</span></td><td>Itinerario enviado al cliente para revisión</td></tr>
+        <tr><td><span class="badge" style="background:#1e1a2d;color:#a78bfa;border-color:#2a2040">En Travefy</span></td><td>Itinerario publicado en Travefy</td></tr>
+        <tr><td><span class="badge" style="background:#0d2a2a;color:#2dd4bf;border-color:#153535">Feedback enviado</span></td><td>Cliente envió feedback del itinerario</td></tr>
+        <tr><td><span class="badge" style="background:#1a2d1a;color:#4ade80;border-color:#1a3a1a">Done</span></td><td>Viaje completado y cerrado</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Pills de concierge</h3>
+  <p>Si hay más de un concierge en el equipo, aparecen chips/pills con sus nombres. Haz clic en uno para ver solo los clientes asignados a esa persona. El chip activo se resalta. Haz clic en <strong>Todos</strong> para quitar el filtro.</p>
+
+  <h3>Pills de ciudad</h3>
+  <p>Si hay clientes en más de dos ciudades, aparecen chips de ciudad con colores. Cada ciudad tiene su color:</p>
+  <ul style="margin:8px 0 16px 20px;color:var(--text2);font-size:13px;line-height:2">
+    <li>🔵 <strong>Cartagena (CTG)</strong> — azul</li>
+    <li>🟢 <strong>Medellín (MDE)</strong> — verde</li>
+    <li>🟠 <strong>México (CDMX)</strong> — naranja</li>
+    <li>🩵 <strong>Tulum (TUL)</strong> — teal</li>
+    <li>🟣 <strong>Bogotá (BOG)</strong> — morado</li>
+    <li>🟡 <strong>Cali (CLO)</strong> — amarillo</li>
+  </ul>
+  <p>Haz clic en una ciudad para filtrar solo esos clientes. El chip activo toma el color de la ciudad. Haz clic en <strong>Todas las ciudades</strong> para quitar el filtro.</p>
+</section>
+
+<!-- ═══ 6. TABLA DE CLIENTES ═══ -->
+<section class="section" id="tabla">
+  <div class="section-badge">06 · Tabla de clientes</div>
+  <h2 class="section-title">Tabla de clientes</h2>
+  <p class="section-desc">La tabla principal muestra todos los clientes que cumplen los filtros activos. Cada fila es un cliente. La tabla se ordena por fecha de última modificación (más reciente arriba).</p>
+
+  <h3>Columnas de la tabla</h3>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">☐ Checkbox</div>
+      <div class="field-desc">Selecciona la fila para acciones masivas (cerrar en lote o eliminar en lote). El checkbox del header selecciona/deselecciona todos los visibles.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">ID</div>
+      <div class="field-desc">Identificador único del cliente en formato monospace (ej. <code>hs_12345</code> para HubSpot, <code>MX-abc12</code> para México). Es inmutable — no se puede cambiar. Útil para buscar exacto.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Huésped</div>
+      <div class="field-desc">Nombre del cliente. Si fue creado hace menos de 48 horas, aparece el chip verde <span class="badge" style="background:#dcfce7;color:#15803d;border-color:#86efac">NUEVO</span>. Si el cliente completó el formulario de pre check-in, aparece también un chip morado <span class="badge" style="background:#F5F3FF;color:#5B21B6;border-color:#DDD6FE">📋 2/4</span> donde el número indica cuántas respuestas se recibieron vs. el tamaño del grupo. Haz clic en ese chip para ver los nombres de quiénes respondieron.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Viaje</div>
+      <div class="field-desc">Nombre interno del viaje (trip name). Puede ser diferente al nombre del huésped. Ejemplo: "Sharma Family CTG Nov 2026".</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Tier</div>
+      <div class="field-desc">Selector desplegable directo en la tabla. Cambia entre <strong>Tier 1</strong> y <strong>Tier 2</strong>. Al cambiarlo, actualiza automáticamente los precios del carrito del itinerario usando los precios tier_1 o tier_2 de cada servicio. <strong>No es necesario abrir el perfil del cliente para cambiar el tier.</strong></div>
+    </div>
+    <div class="field">
+      <div class="field-name">Contacto</div>
+      <div class="field-desc">Número de WhatsApp o email del cliente. Si está vacío, aparece un guion. Se puede editar desde el perfil del cliente (drawer).</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Creado</div>
+      <div class="field-desc">Fecha y hora de creación del cliente en Compass. Formato: día/mes hora. Se muestra en hora local de Colombia.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Concierge</div>
+      <div class="field-desc">Nombre(s) del concierge asignado. Si hay varios (viaje multi-ciudad), se muestran separados por coma. También puede mostrar sub-líneas con:
+        <br/>• <span style="color:#6d28d9;font-size:11px;font-weight:600">Jr. grupo:</span> nombre del concierge junior asignado al grupo
+        <br/>• <span style="color:#0369a1;font-size:11px;font-weight:600">Jr. bote:</span> nombre del junior asignado al bote
+        <br/>• <span style="color:#0c7c84;font-size:11px;font-weight:600">🛥 fecha:</span> día del bote
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-name">Ciudad</div>
+      <div class="field-desc">Ciudad(es) del viaje como chips de colores. Cartagena = azul, Medellín = verde, México = naranja, Tulum = teal, Bogotá = morado. Un cliente puede tener múltiples ciudades (viaje multi-destino).</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Estado</div>
+      <div class="field-desc">Badge del estado actual del viaje. Ver sección 15 para el flujo completo. Debajo del estado pueden aparecer estrellas de rating si el concierge ya calificó el viaje (ej. ★★★★★).</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Reuniones</div>
+      <div class="field-desc">Muestra el historial de reuniones/llamadas con el cliente:
+        <br/>• Si no hay reuniones: aparece en rojo "<strong>Xd sin reunión</strong>" indicando cuántos días han pasado sin contacto. Rojo = más de 10 días. Naranja = 5-10 días.
+        <br/>• Si hay reuniones: muestra "<strong>N mtgs</strong>" (cantidad), la última reunión realizada ("hace Xd" o "hoy") y la próxima agendada (📅 fecha).
+        <br/>Haz clic en este campo para ir directamente al CRM de reuniones de ese cliente.
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-name">Vuelos</div>
+      <div class="field-desc">Si los integrantes del grupo llenaron el formulario de pre check-in con sus vuelos, aparece un chip verde <span class="badge" style="background:#ECFDF5;color:#065F46;border-color:#A7F3D0">✈️ 2/4</span>. El número es "quiénes enviaron vuelos / tamaño del grupo". Haz clic en el chip para ver los vuelos de llegada y salida de cada persona.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Notas</div>
+      <div class="field-desc">Muestra las primeras 2 líneas de las notas internas del cliente. Si hay notas, el campo es clickeable — haz clic para ver el texto completo en un popup.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Acciones</div>
+      <div class="field-desc">Dos botones al final de cada fila: el botón ✏️ (editar) y el menú ··· (más acciones). Ver sección 7 para el detalle completo.</div>
     </div>
   </div>
 
-  <!-- ═══════════════════════════════════════
-       1. INTRODUCCIÓN
-  ════════════════════════════════════════ -->
-  <section class="section" id="intro">
-    <div class="section-badge">01 · Introducción</div>
-    <h2 class="section-title">¿Qué es Compass?</h2>
-    <p class="section-desc">
-      Compass es el sistema operativo interno de Two Travel. Es donde los concierges gestionan
-      clientes, itinerarios, reservas y comunicación. Toda la información que se usa para
-      planear y ejecutar un viaje vive aquí.
-    </p>
+  <h3>Hacer clic en una fila</h3>
+  <p>Al hacer clic en cualquier parte de la fila (excepto en el checkbox, el selector de Tier y los botones de Acciones), se abre el <strong>panel lateral de links</strong> del cliente, que muestra acceso rápido al catálogo, cuestionario y feedback.</p>
+</section>
 
-    <h3>¿Cómo entrar?</h3>
-    <p>Compass vive en <strong>twotravelvip.com</strong>. Cuando abres esta URL, el sistema
-    te pide un PIN de acceso. Cada persona del equipo tiene su propio PIN asignado por el administrador.</p>
+<!-- ═══ 7. ACCIONES POR FILA ═══ -->
+<section class="section" id="acciones-fila">
+  <div class="section-badge">07 · Acciones</div>
+  <h2 class="section-title">Acciones por fila</h2>
+  <p class="section-desc">Cada fila tiene dos controles en la columna Acciones: el botón de editar y el menú de más acciones.</p>
 
-    <div class="steps">
-      <div class="step">
-        <div class="step-num">1</div>
-        <div class="step-body">
-          <div class="step-title">Abre twotravelvip.com</div>
-          <div class="step-desc">Escribe la URL en tu navegador. Funciona en Chrome, Safari, Edge y Firefox. Se recomienda Chrome para mejor rendimiento.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">2</div>
-        <div class="step-body">
-          <div class="step-title">Ingresa tu PIN</div>
-          <div class="step-desc">El sistema te pide tu PIN de 4–6 dígitos. Si no lo tienes o lo olvidaste, escribe un ticket o habla con el administrador.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">3</div>
-        <div class="step-body">
-          <div class="step-title">Llega al Menú Principal</div>
-          <div class="step-desc">Una vez adentro, ves el menú principal con todas las secciones disponibles según tu rol.</div>
-        </div>
-      </div>
+  <h3>✏️ Botón Editar</h3>
+  <p>Abre el <strong>cajón lateral de edición</strong> (drawer) del cliente. Desde ahí se edita toda la información: datos del cliente, itinerario, estado, notas internas, etc. Ver sección 12 para el detalle completo del drawer.</p>
+  <p>Nota: si tu rol es <strong>Junior</strong>, este botón abre un drawer simplificado (JuniorDrawer) con acceso limitado a campos de solo lectura y algunos campos de operaciones.</p>
+
+  <h3>··· Menú de más acciones</h3>
+  <p>El botón "···" abre un dropdown con las siguientes opciones:</p>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">Ver resumen</div>
+      <div class="field-desc">Abre un modal con el resumen completo del cliente: datos del kick-off, itinerario en texto, notas internas y datos de contacto. Es una vista de solo lectura rápida.</div>
     </div>
-
-    <div class="tip">
-      <span class="callout-icon">💡</span>
-      <div class="callout-body"><strong>Tip</strong>Guarda twotravelvip.com como marcador en tu navegador. El sistema recuerda tu sesión en el mismo dispositivo/navegador.</div>
+    <div class="field">
+      <div class="field-name">⭐ Feedback</div>
+      <div class="field-desc">Primero pide al concierge que califique el viaje del 1 al 5 (rating interno). Luego genera y copia el link de feedback para el cliente. Ver sección 14 para más detalle.</div>
     </div>
-
-    <div class="warn">
-      <span class="callout-icon">⚠️</span>
-      <div class="callout-body"><strong>Importante</strong>No compartas tu PIN con nadie. Cada acción en Compass queda registrada con tu usuario. Si alguien más usa tu PIN, sus acciones aparecerán con tu nombre.</div>
+    <div class="field">
+      <div class="field-name">📅 Ir a reuniones</div>
+      <div class="field-desc">Lleva al CRM de reuniones (<code>/?mode=reuniones</code>) con ese cliente preseleccionado. Permite ver y agregar reuniones sin perder el contexto del cliente.</div>
     </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       2. ACCESO Y ROLES
-  ════════════════════════════════════════ -->
-  <section class="section" id="acceso">
-    <div class="section-badge">02 · Acceso</div>
-    <h2 class="section-title">Acceso y roles</h2>
-    <p class="section-desc">
-      Compass tiene un sistema de roles que controla qué secciones puede ver y editar
-      cada persona del equipo. Si no puedes acceder a algo, puede ser por tu rol.
-    </p>
-
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Rol</th>
-            <th>Acceso</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong style="color:var(--text)">Admin</strong></td>
-            <td>Todo el sistema: clientes, finanzas, usuarios, configuración.</td>
-          </tr>
-          <tr>
-            <td><strong style="color:var(--text)">Concierge</strong></td>
-            <td>Clientes, Itinerarios, Operaciones, Reservas, Check-In. Puede ver Pagos y HR pero no editarlos.</td>
-          </tr>
-          <tr>
-            <td><strong style="color:var(--text)">Jr. Concierge</strong></td>
-            <td>Solo Operaciones y vista de Clientes. No puede crear ni editar kickoffs.</td>
-          </tr>
-          <tr>
-            <td><strong style="color:var(--text)">Bodas</strong></td>
-            <td>Sección Bodas, Clientes, Itinerarios para clientes de bodas.</td>
-          </tr>
-          <tr>
-            <td><strong style="color:var(--text)">Finance</strong></td>
-            <td>Pagos, Finanzas, Comisiones. Vista de Operaciones. No puede editar clientes.</td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="field">
+      <div class="field-name">🧾 Estimar en QB</div>
+      <div class="field-desc">Solo aparece si el cliente tiene servicios en su carrito con código de QuickBooks. Crea automáticamente un estimado en QuickBooks Online con todos los servicios del itinerario y abre QB en una nueva pestaña. Los servicios sin código QB (restaurantes, bares, nightlife, beach clubs) se excluyen automáticamente.</div>
     </div>
-
-    <div class="note">
-      <span class="callout-icon">ℹ️</span>
-      <div class="callout-body"><strong>¿Necesitas más acceso?</strong>Si tu rol no te permite hacer algo que necesitas para tu trabajo, escribe un ticket en Compass o habla con tu líder.</div>
+    <div class="field">
+      <div class="field-name">🗓 Crear reserva</div>
+      <div class="field-desc">Abre <code>/handoffs.html</code> con el nombre del cliente prellenado y el modal de nueva reserva abierto. Úsalo para registrar servicios/operaciones de ese cliente en el tablero de reservas.</div>
     </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       3. MENÚ PRINCIPAL
-  ════════════════════════════════════════ -->
-  <section class="section" id="menu">
-    <div class="section-badge">03 · Menú</div>
-    <h2 class="section-title">Menú Principal</h2>
-    <p class="section-desc">
-      El menú principal (<code style="font-size:12px;background:var(--code-bg);padding:1px 6px;border-radius:3px">twotravelvip.com/menu.html</code>)
-      es el punto de entrada a todas las secciones de Compass. Está organizado por áreas de trabajo.
-    </p>
-
-    <h3>Estructura del menú</h3>
-
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr><th>Sección</th><th>Color</th><th>Qué contiene</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>01 — Concierge & Operaciones</strong></td>
-            <td><span style="color:#9a7d52">● Dorado</span></td>
-            <td>Clientes, Check-In, Dashboard, Reservas, Calendarios, Tickets, Proveedores</td>
-          </tr>
-          <tr>
-            <td><strong>02 — Finanzas & Pagos</strong></td>
-            <td><span style="color:#2d6a4f">● Verde</span></td>
-            <td>Cobros, Créditos, Comisiones CO y MX, Cash Flow, Movimientos, Payana, Templates</td>
-          </tr>
-          <tr>
-            <td><strong>03 — Ventas & Portafolio</strong></td>
-            <td><span style="color:#1d4ed8">● Azul</span></td>
-            <td>Agente IA, Estimados</td>
-          </tr>
-          <tr>
-            <td><strong>04 — Two Lovers & Bodas</strong></td>
-            <td><span style="color:#9d174d">● Rosa</span></td>
-            <td>Bodas, Clientes Bodas, Comisiones Bodas</td>
-          </tr>
-          <tr>
-            <td><strong>05 — Marketing & Contenido</strong></td>
-            <td><span style="color:#5b21b6">● Violeta</span></td>
-            <td>Marketing Board, Proyecto Grande</td>
-          </tr>
-          <tr>
-            <td><strong>06 — Recursos & Config</strong></td>
-            <td><span style="color:#374151">● Gris</span></td>
-            <td>Catálogo, Manual, Usuarios</td>
-          </tr>
-          <tr>
-            <td><strong>07 — Recursos Humanos</strong></td>
-            <td><span style="color:#9d174d">● Rosa</span></td>
-            <td>HR Panel, Turnos & Horarios</td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="field">
+      <div class="field-name">📋 Copiar link de reunión</div>
+      <div class="field-desc">Copia el link de booking del concierge asignado (<code>/book.html?c=[slug]&kickoffId=[id]</code>) al portapapeles. Este es el link que se le envía al cliente para que agende una videollamada con su concierge.</div>
     </div>
-
-    <h3>Widgets en la parte superior</h3>
-    <div class="field-list">
-      <div class="field">
-        <div class="field-name">📅 Próximas Actividades</div>
-        <div class="field-desc">Muestra las tareas y reservas de los próximos días asignadas a ti. Se marcan en rojo (atrasadas), naranja (hoy) o verde (futuras). El botón "Ver todo el calendario" abre el calendario completo del equipo.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">📢 Novedades del Equipo</div>
-        <div class="field-desc">Comunicados internos y actualizaciones del equipo. Publicadas desde HR Panel. El botón "Abrir HR Panel" lleva a la sección de Recursos Humanos.</div>
-      </div>
+    <div class="field">
+      <div class="field-name">Copiar catálogo</div>
+      <div class="field-desc">Copia el link del catálogo personalizado del cliente. El catálogo muestra los servicios disponibles en sus ciudades y tier. Ver sección 14.</div>
     </div>
-
-    <div class="tip">
-      <span class="callout-icon">💡</span>
-      <div class="callout-body"><strong>Volver al menú</strong>Desde cualquier pantalla de Compass, haz clic en <strong>"Menu"</strong> en la barra de navegación superior, o en el logo de Two Travel en la esquina.</div>
+    <div class="field">
+      <div class="field-name">Copiar cuestionario</div>
+      <div class="field-desc">Copia el link del cuestionario de preferencias del cliente. Cuando el cliente lo complete, el estado del cliente cambia automáticamente a "Cliente envió respuestas".</div>
     </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       4. CLIENTES
-  ════════════════════════════════════════ -->
-  <section class="section" id="clientes">
-    <div class="section-badge">04 · Concierge</div>
-    <h2 class="section-title">👥 Clientes</h2>
-    <p class="section-desc">
-      La sección de Clientes (<strong>Menú → Clientes</strong>) es donde viven todos los kickoffs activos.
-      Aquí puedes ver, buscar, filtrar y abrir el perfil completo de cada cliente.
-    </p>
-
-    <h3>Cómo buscar un cliente</h3>
-    <div class="steps">
-      <div class="step">
-        <div class="step-num">1</div>
-        <div class="step-body">
-          <div class="step-title">Barra de búsqueda</div>
-          <div class="step-desc">Escribe el nombre del cliente, el nombre del trip, o el nombre del concierge asignado. La búsqueda filtra en tiempo real mientras escribes.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">2</div>
-        <div class="step-body">
-          <div class="step-title">Filtro de estado</div>
-          <div class="step-desc">Usa el dropdown "Todos los estados" para filtrar por etapa del cliente. Opciones: Nuevo, Activo, Concierge Editando, Enviado a Preview, etc.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">3</div>
-        <div class="step-body">
-          <div class="step-title">Filtro de concierge</div>
-          <div class="step-desc">Las pastillas con nombres de concierges filtran por quién tiene asignado el cliente. Haz clic en "Todos" para quitar el filtro.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">4</div>
-        <div class="step-body">
-          <div class="step-title">Filtro de ciudad</div>
-          <div class="step-desc">Las pastillas de colores por ciudad (Cartagena, Medellín, CDMX, Tulum, etc.) filtran por destino. Cada ciudad tiene su color distintivo.</div>
-        </div>
-      </div>
+    <div class="field">
+      <div class="field-name">Eliminar <span style="color:#DC2626">(rojo)</span></div>
+      <div class="field-desc">Solo visible para concierges (no juniors). Mueve el cliente a la papelera. Aparece una ventana de confirmación antes de ejecutar. La acción NO es permanente — el cliente va a la papelera y se puede restaurar.</div>
     </div>
-
-    <h3>Columnas de la tabla</h3>
-    <div class="field-list">
-      <div class="field">
-        <div class="field-name">☐ (checkbox)</div>
-        <div class="field-desc">Selecciona uno o varios clientes para acciones en bloque: marcar cerrados o eliminar varios al tiempo.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">ID</div>
-        <div class="field-desc">Identificador único del kickoff en Compass. Los que empiezan con <code style="font-size:11px">hs_</code> vienen directamente de HubSpot.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Cliente (Guest)</div>
-        <div class="field-desc">Nombre del cliente. Si el kickoff tiene menos de 48 horas, aparece una pastilla <span class="badge badge-new">NUEVO</span> al lado. Si ya completó el pre check-in, aparece 📋 con el número de personas que respondieron.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Trip</div>
-        <div class="field-desc">Nombre interno del viaje tal como aparece en HubSpot. Puede ser diferente al nombre del cliente.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Tier</div>
-        <div class="field-desc">Tipo de cliente: <strong>Tier 1</strong> (precio estándar) o <strong>Tier 2</strong> (precio premium). Cambiar el Tier actualiza automáticamente los precios del itinerario usando los precios alternativos configurados en el catálogo.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Contacto</div>
-        <div class="field-desc">Número de WhatsApp o contacto del cliente, importado desde HubSpot.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Creado</div>
-        <div class="field-desc">Fecha y hora en que el kickoff fue creado en Compass.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Concierge</div>
-        <div class="field-desc">Concierge(s) asignados al cliente. Puede haber dos si el trip cubre varias ciudades. También muestra Jr. de grupo, Jr. de bote y fecha de bote si aplica.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Ciudad</div>
-        <div class="field-desc">Destino(s) del viaje. Cada ciudad tiene su color (azul=Cartagena, verde=Medellín, naranja=CDMX, etc.).</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Estado</div>
-        <div class="field-desc">Etapa actual del cliente en el flujo de trabajo. Ver tabla de estados abajo.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Rating</div>
-        <div class="field-desc">Calificación del cliente al concierge, de 1 a 5 estrellas. Si hay varias ciudades, muestra el rating por ciudad.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Acciones</div>
-        <div class="field-desc">Menú de tres puntos con acciones: Ver itinerario, Editar, Eliminar, Duplicar.</div>
-      </div>
-    </div>
-
-    <h3>Estados del cliente</h3>
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr><th>Estado</th><th>Qué significa</th><th>Qué sigue</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><span class="badge badge-new">Nuevo</span></td>
-            <td>El kickoff acaba de ser creado en Compass desde HubSpot o manualmente.</td>
-            <td>Concierge asignado comienza a trabajar el itinerario.</td>
-          </tr>
-          <tr>
-            <td><span class="badge badge-active">Activo</span></td>
-            <td>Cliente confirmado y en proceso activo.</td>
-            <td>Concierge edita itinerario y coordina servicios.</td>
-          </tr>
-          <tr>
-            <td><span class="badge badge-editing">Concierge Editando</span></td>
-            <td>El concierge está trabajando en el itinerario del cliente.</td>
-            <td>Enviar link del catálogo al cliente para su selección.</td>
-          </tr>
-          <tr>
-            <td><span class="badge badge-preview">Enviado a Preview</span></td>
-            <td>Se envió el catálogo o preview al cliente para que revise.</td>
-            <td>Esperar respuesta del cliente.</td>
-          </tr>
-          <tr>
-            <td><span class="badge badge-travify">Enviado a Contabilidad</span></td>
-            <td>El itinerario fue enviado al equipo de finanzas para facturación.</td>
-            <td>Coordinar pagos con el cliente.</td>
-          </tr>
-          <tr>
-            <td><span class="badge badge-feedback">Cliente llenó feedback</span></td>
-            <td>El cliente completó el formulario de feedback post-viaje.</td>
-            <td>Revisar feedback y calificar el trip.</td>
-          </tr>
-          <tr>
-            <td><span class="badge badge-done">Cerrado</span></td>
-            <td>El viaje terminó y el caso está cerrado.</td>
-            <td>—</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h3>Papelera</h3>
-    <p>Si hay clientes eliminados, aparece un botón "🗑 Papelera (N)" debajo de los filtros. Desde ahí puedes <strong>Restaurar</strong> un cliente o <strong>Eliminar definitivamente</strong> (esta acción no se puede deshacer).</p>
-
-    <h3>Ratings del equipo</h3>
-    <p>El botón "Ver ratings" muestra un resumen global de calificaciones de clientes, desglosado por concierge y por ciudad. Es útil para revisar el desempeño del equipo.</p>
-
-    <div class="warn">
-      <span class="callout-icon">⚠️</span>
-      <div class="callout-body"><strong>Acción masiva</strong>Cuando seleccionas varios clientes con los checkboxes, aparece una barra negra en la parte inferior con opciones: <strong>Marcar cerrados</strong> (cambia el estado a "Cerrado") y <strong>Eliminar</strong>. Ten cuidado con Eliminar — los clientes van a la papelera, no se borran de inmediato.</div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       5. CREAR CLIENTE
-  ════════════════════════════════════════ -->
-  <section class="section" id="nuevo-cliente">
-    <div class="section-badge">05 · Crear</div>
-    <h2 class="section-title">Crear un nuevo cliente</h2>
-    <p class="section-desc">
-      Los clientes normalmente llegan automáticamente desde HubSpot cuando se cierra un deal.
-      Pero también puedes crear uno manualmente.
-    </p>
-
-    <h3>Desde HubSpot (automático)</h3>
-    <p>Cuando un deal en HubSpot pasa a la etapa correcta, el webhook de Compass crea automáticamente el kickoff. No necesitas hacer nada — el cliente aparece en la lista con estado <span class="badge badge-new">Nuevo</span>.</p>
-
-    <h3>Crear manualmente</h3>
-    <div class="steps">
-      <div class="step">
-        <div class="step-num">1</div>
-        <div class="step-body">
-          <div class="step-title">Clic en "+ Nuevo cliente"</div>
-          <div class="step-desc">El botón está en la barra superior de la sección Clientes. Solo aparece si tienes permiso de crear kickoffs.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">2</div>
-        <div class="step-body">
-          <div class="step-title">Llena el formulario</div>
-          <div class="step-desc">Se abre un modal con campos requeridos: Nombre del cliente, Ciudad, Fecha de llegada, Concierge asignado. Los campos opcionales como Trip Name, Contacto y Tier puedes llenarlos después.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">3</div>
-        <div class="step-body">
-          <div class="step-title">Guarda</div>
-          <div class="step-desc">Al guardar, el kickoff se crea en Compass y aparece en la lista. Se genera automáticamente un ID único.</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="tip">
-      <span class="callout-icon">💡</span>
-      <div class="callout-body"><strong>¿De dónde viene la info?</strong>Los kickoffs de HubSpot traen automáticamente: nombre, contacto, ciudad, fechas, concierge asignado, tier y notas del deal. Solo necesitas completar lo que falte.</div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       6. PERFIL DEL CLIENTE
-  ════════════════════════════════════════ -->
-  <section class="section" id="perfil-cliente">
-    <div class="section-badge">06 · Perfil</div>
-    <h2 class="section-title">Perfil del cliente</h2>
-    <p class="section-desc">
-      Al hacer clic en cualquier fila de la tabla de clientes, se abre el cajón lateral derecho
-      con toda la información del kickoff y los accesos rápidos al itinerario, links y acciones.
-    </p>
-
-    <h3>Secciones del cajón lateral</h3>
-
-    <div class="field-list">
-      <div class="field">
-        <div class="field-name">📋 Info del cliente</div>
-        <div class="field-desc">Nombre, trip name, ciudad(es), fechas de llegada/salida, número de personas (pax), concierge asignado, Jr. concierge, Jr. de bote, día de bote.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">📞 Contacto</div>
-        <div class="field-desc">WhatsApp o número del cliente. Viene de HubSpot. Puedes editarlo directamente.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">🏨 Alojamiento</div>
-        <div class="field-desc">Nombre de la propiedad, foto de portada, foto del alojamiento. Las fotos se cargan como links de Google Drive.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">📝 Notas</div>
-        <div class="field-desc">Notas internas del concierge. No son visibles para el cliente. Usa este campo para restricciones alimentarias, preferencias especiales, detalles de logística.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">⭐ Estado & Rating</div>
-        <div class="field-desc">Puedes cambiar el estado del cliente directamente desde aquí. El rating (1–5 estrellas) se llena después del viaje.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">🔗 Links rápidos</div>
-        <div class="field-desc">Acceso al itinerario, catálogo del cliente, cuestionario de pre-check-in, formulario de feedback, y link de HubSpot del deal.</div>
-      </div>
-    </div>
-
-    <h3>Cómo editar la información</h3>
-    <p>Muchos campos del perfil son editables directamente: haz clic sobre el texto para activar el modo de edición. Los cambios se guardan automáticamente al hacer clic fuera del campo o presionar Enter.</p>
-
-    <div class="tip">
-      <span class="callout-icon">💡</span>
-      <div class="callout-body"><strong>Cambio de Tier</strong>Cambiar el Tier del cliente (1→2 o 2→1) en la tabla actualiza automáticamente todos los precios del itinerario usando los precios Tier 1 / Tier 2 del catálogo de servicios.</div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       7. ITINERARIO
-  ════════════════════════════════════════ -->
-  <section class="section" id="itinerario">
-    <div class="section-badge">07 · Itinerario</div>
-    <h2 class="section-title">🗓 Editor de Itinerario</h2>
-    <p class="section-desc">
-      El itinerario es el corazón de cada kickoff. Es donde construyes día por día lo que va a
-      vivir el cliente. Desde aquí también generas el PDF y exportas las reservas al tablero de handoffs.
-    </p>
-
-    <h3>Cómo abrir el itinerario</h3>
-    <p>Desde el cajón lateral del cliente, haz clic en <span class="btn-mock btn-primary">✦ Ver itinerario</span> o busca el botón de itinerario en las acciones de la fila.</p>
-
-    <h3>Estructura del itinerario</h3>
-    <div class="field-list">
-      <div class="field">
-        <div class="field-name">📅 Días</div>
-        <div class="field-desc">El itinerario se organiza por días. Cada día tiene un título (Día 1, Día 2, etc.) y una fecha automática basada en la fecha de llegada del cliente. Puedes editar el título de cada día.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">📌 Secciones</div>
-        <div class="field-desc">Dentro de cada día puedes agrupar servicios en secciones: Mañana, Tarde, Noche, Transporte, etc. Las secciones son opcionales pero ayudan a organizar visualmente.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">🛎 Servicios</div>
-        <div class="field-desc">Los ítems del itinerario. Pueden ser del catálogo de Two Travel o creados manualmente. Cada servicio tiene: nombre, descripción, precio, notas internas, hora.</div>
-      </div>
-    </div>
-
-    <h3>Agregar un servicio</h3>
-    <div class="steps">
-      <div class="step">
-        <div class="step-num">1</div>
-        <div class="step-body">
-          <div class="step-title">Haz clic en "+ Agregar servicio" en el día correspondiente</div>
-          <div class="step-desc">Aparece un buscador del catálogo de servicios de Two Travel (más de 700 servicios disponibles).</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">2</div>
-        <div class="step-body">
-          <div class="step-title">Busca o navega el catálogo</div>
-          <div class="step-desc">Puedes filtrar por ciudad y categoría (restaurantes, actividades, transporte, alojamiento, etc.). Al hacer clic en un servicio, se agrega al día con su precio predefinido.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">3</div>
-        <div class="step-body">
-          <div class="step-title">Ajusta el precio si es necesario</div>
-          <div class="step-desc">El precio del catálogo es la base. Puedes cambiarlo con el campo de "Precio override" para ese cliente específico. Este precio es el que llega al tablero de Reservas.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">4</div>
-        <div class="step-body">
-          <div class="step-title">Agrega descripción y notas</div>
-          <div class="step-desc">La descripción es visible para el cliente en el catálogo. Las notas internas son solo para el equipo.</div>
-        </div>
-      </div>
-    </div>
-
-    <h3>Reordenar ítems</h3>
-    <p>Cada ítem tiene un icono de arrastre (⠿) a la izquierda. Haz clic y arrastra para cambiar el orden dentro de un día o moverlo a otro día.</p>
-
-    <h3>Precios en el itinerario</h3>
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr><th>Campo</th><th>Qué es</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>Precio base (catálogo)</strong></td>
-            <td>El precio del servicio en el catálogo de Two Travel. Se carga automáticamente al agregar el ítem.</td>
-          </tr>
-          <tr>
-            <td><strong>Precio override (cliente)</strong></td>
-            <td>El precio real que se cobra a este cliente específico. Si lo dejas vacío, se usa el precio base. Este es el precio que va al tablero de Reservas.</td>
-          </tr>
-          <tr>
-            <td><strong>Precio Tier 1 / Tier 2</strong></td>
-            <td>Algunos servicios tienen precios diferenciados por tier. Si cambias el Tier del cliente, el itinerario se actualiza automáticamente.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h3>Exportar al tablero de Reservas</h3>
-    <p>El botón <span class="btn-mock btn-primary">↗ Exportar a Reservas</span> (o similar) en la barra del itinerario lleva todos los servicios confirmados al tablero de Handoffs (Reservas). Esto es necesario para que el equipo de operaciones pueda coordinar y confirmar cada servicio.</p>
-
-    <div class="tip">
-      <span class="callout-icon">💡</span>
-      <div class="callout-body"><strong>¿Qué exporta?</strong>Al exportar, se envían: nombre del servicio, proveedor, fecha del día en el itinerario, hora, precio cliente y notas. La fecha se calcula automáticamente (fecha llegada + número del día).</div>
-    </div>
-
-    <h3>Generar PDF del itinerario</h3>
-    <div class="steps">
-      <div class="step">
-        <div class="step-num">1</div>
-        <div class="step-body">
-          <div class="step-title">Clic en "Generar PDF" o "Ver itinerario del cliente"</div>
-          <div class="step-desc">Esto abre una vista de previsualización del itinerario tal como lo ve el cliente.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">2</div>
-        <div class="step-body">
-          <div class="step-title">Revisa que todo esté correcto</div>
-          <div class="step-desc">Verifica nombres, fechas, descripciones y que no haya servicios de prueba o sin nombre.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">3</div>
-        <div class="step-body">
-          <div class="step-title">Descarga o comparte</div>
-          <div class="step-desc">Usa el botón de descarga del PDF o copia el link para compartirlo con el cliente por WhatsApp.</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="warn">
-      <span class="callout-icon">⚠️</span>
-      <div class="callout-body"><strong>Antes de enviar el PDF al cliente</strong>Siempre revisa que las fechas, los nombres y los precios (si son visibles) estén correctos. Una vez que el cliente lo recibe, correcciones posteriores generan confusión.</div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       8. LINKS AL CLIENTE
-  ════════════════════════════════════════ -->
-  <section class="section" id="links-cliente">
-    <div class="section-badge">08 · Links</div>
-    <h2 class="section-title">Links al cliente</h2>
-    <p class="section-desc">
-      Compass genera links personalizados para cada cliente. Estos links llevan al cliente
-      a páginas específicas de Two Travel con su información pre-cargada.
-    </p>
-
-    <div class="field-list">
-      <div class="field">
-        <div class="field-name">🛒 Catálogo</div>
-        <div class="field-desc">Link al catálogo de servicios personalizado para el cliente. El cliente puede ver y seleccionar los servicios de su itinerario. Se genera con la ciudad, el tipo de cliente y el idioma configurados en el kickoff.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">📝 Cuestionario</div>
-        <div class="field-desc">Formulario de pre-check-in que el cliente llena antes de llegar. Recopila información de cada persona del grupo (nombre, restricciones, preferencias). Las respuestas se guardan en el kickoff y aparecen como 📋 en la lista de clientes.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">⭐ Feedback</div>
-        <div class="field-desc">Formulario post-viaje que el cliente llena al terminar. Califica el servicio de 1 a 5 estrellas y deja comentarios. Las respuestas alimentan el panel de ratings del equipo.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">🔗 HubSpot</div>
-        <div class="field-desc">Link directo al deal del cliente en HubSpot. Solo visible si el kickoff tiene un ID de HubSpot asociado.</div>
-      </div>
-    </div>
-
-    <h3>Cómo copiar y enviar un link</h3>
-    <div class="steps">
-      <div class="step">
-        <div class="step-num">1</div>
-        <div class="step-body">
-          <div class="step-title">Abre el cajón del cliente</div>
-          <div class="step-desc">Haz clic en la fila del cliente en la tabla.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">2</div>
-        <div class="step-body">
-          <div class="step-title">Encuentra el botón del link que necesitas</div>
-          <div class="step-desc">Los botones de Catálogo, Cuestionario y Feedback están en la sección de links del cajón lateral.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">3</div>
-        <div class="step-body">
-          <div class="step-title">Copia el link</div>
-          <div class="step-desc">Haz clic en el ícono de copiar (📋) al lado del botón. El link queda en tu portapapeles listo para pegar en WhatsApp o email.</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="tip">
-      <span class="callout-icon">💡</span>
-      <div class="callout-body"><strong>Idioma del link</strong>Los links se generan en el idioma configurado para el cliente (ES o EN). Puedes cambiar el idioma usando el toggle de idioma en el cajón del cliente antes de copiar el link.</div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       9. CHECK-IN DE CLIENTES
-  ════════════════════════════════════════ -->
-  <section class="section" id="check-in">
-    <div class="section-badge">09 · Check-In</div>
-    <h2 class="section-title">🏨 Clientes Check-In</h2>
-    <p class="section-desc">
-      La sección <strong>Clientes Check-In</strong> (Menú → Clientes Check-In) es para hacer
-      seguimiento de los huéspedes antes y durante su llegada. Es una vista especial enfocada
-      en clientes con <code style="font-size:11px;background:var(--code-bg);padding:1px 5px;border-radius:3px">panelContext = "checkin"</code>.
-    </p>
-
-    <h3>¿Qué es diferente a Clientes normal?</h3>
-    <p>Esta vista muestra solo los kickoffs marcados como "Check-In", que son clientes que ya están llegando o están en su viaje. Tiene herramientas adicionales para:</p>
-    <ul style="margin:12px 0 12px 20px;color:var(--text2);font-size:13.5px;line-height:1.9">
-      <li>Ver el formulario de pre-check-in que llenó el cliente</li>
-      <li>Registrar la llegada al alojamiento</li>
-      <li>Hacer seguimiento de servicios del día</li>
-      <li>Contactar al cliente rápidamente</li>
-    </ul>
-
-    <h3>Formulario de Pre Check-In</h3>
-    <p>El botón "Hotspot" o "Pre Check-In" en el cajón del cliente abre o copia el link del formulario que el cliente llena antes de llegar. Este formulario recopila:</p>
-    <div class="field-list">
-      <div class="field"><div class="field-name">Nombre completo</div><div class="field-desc">De cada persona del grupo.</div></div>
-      <div class="field"><div class="field-name">Restricciones alimentarias</div><div class="field-desc">Alergias, vegetariano, vegano, etc.</div></div>
-      <div class="field"><div class="field-name">Pasaporte / ID</div><div class="field-desc">Número de documento (requerido para algunos proveedores).</div></div>
-      <div class="field"><div class="field-name">Preferencias</div><div class="field-desc">Música, actividades preferidas, ocasiones especiales.</div></div>
-    </div>
-
-    <div class="tip">
-      <span class="callout-icon">💡</span>
-      <div class="callout-body"><strong>El badge 📋</strong>Cuando un cliente completa el pre check-in, aparece el ícono 📋 con el número de personas que respondieron (ej: 📋 2/4 significa 2 de 4 personas llenaron el formulario).</div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       10. DASHBOARD
-  ════════════════════════════════════════ -->
-  <section class="section" id="dashboard">
-    <div class="section-badge">10 · Dashboard</div>
-    <h2 class="section-title">📊 Dashboard Operativo</h2>
-    <p class="section-desc">
-      El Dashboard (Menú → Dashboard) es una vista operativa que muestra información clave
-      de cada cliente y permite gestionar los menús de cada propiedad.
-    </p>
-
-    <h3>¿Qué muestra el Dashboard?</h3>
-    <div class="field-list">
-      <div class="field">
-        <div class="field-name">Vista de cards</div>
-        <div class="field-desc">Muestra todos los clientes activos en formato de tarjetas, con la información más relevante de cada uno: nombre, fechas, ciudad, concierge, estado.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Información de alojamiento</div>
-        <div class="field-desc">Nombre de la propiedad, foto, fechas de check-in y check-out.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Edición de menús</div>
-        <div class="field-desc">Desde el Dashboard puedes editar los menús de desayuno, cena y bebidas de cada propiedad, que se mostrarán en el itinerario del cliente.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Acceso rápido</div>
-        <div class="field-desc">Links directos al itinerario, catálogo y herramientas del cliente desde cada card.</div>
-      </div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       11. RESERVAS / HANDOFFS
-  ════════════════════════════════════════ -->
-  <section class="section" id="reservas">
-    <div class="section-badge">11 · Reservas</div>
-    <h2 class="section-title">📋 Reservas (Handoffs)</h2>
-    <p class="section-desc">
-      El tablero de Reservas (<strong>Menú → Reservas</strong>, URL: <code style="font-size:11px;background:var(--code-bg);padding:1px 5px;border-radius:3px">/handoffs.html</code>)
-      es donde se gestionan todos los servicios confirmados de cada cliente, organizados por trip.
-    </p>
-
-    <h3>Columnas del tablero</h3>
-    <div class="field-list">
-      <div class="field"><div class="field-name">Cliente</div><div class="field-desc">Nombre del cliente. Al lado aparece el botón <span class="btn-mock btn-primary">✦ itinerario</span> que abre directo el itinerario del cliente en Compass.</div></div>
-      <div class="field"><div class="field-name">Servicio</div><div class="field-desc">Nombre del servicio o reserva (restaurante, actividad, transporte, etc.).</div></div>
-      <div class="field"><div class="field-name">Proveedor</div><div class="field-desc">Nombre del proveedor que ejecuta el servicio.</div></div>
-      <div class="field"><div class="field-name">Fecha / Hora</div><div class="field-desc">Fecha y hora del servicio, calculada automáticamente desde el itinerario (fecha de llegada + día del itinerario).</div></div>
-      <div class="field"><div class="field-name">Precio cliente</div><div class="field-desc">El precio que se cobra al cliente. Viene del "precio override" del itinerario, o del precio base si no hay override.</div></div>
-      <div class="field"><div class="field-name">Estado</div><div class="field-desc">Estado de la reserva: Pendiente, Confirmado, Cancelado.</div></div>
-      <div class="field"><div class="field-name">Notas</div><div class="field-desc">Notas internas sobre la reserva, restricciones o detalles especiales.</div></div>
-    </div>
-
-    <h3>Cómo agregar una reserva manualmente</h3>
-    <div class="steps">
-      <div class="step">
-        <div class="step-num">1</div>
-        <div class="step-body">
-          <div class="step-title">Clic en "+ Nuevo handoff" o el botón de agregar</div>
-          <div class="step-desc">Se abre un modal para llenar los datos de la reserva.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">2</div>
-        <div class="step-body">
-          <div class="step-title">Selecciona el cliente</div>
-          <div class="step-desc">Busca el cliente en el dropdown. Puedes buscar por nombre.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">3</div>
-        <div class="step-body">
-          <div class="step-title">Llena los campos</div>
-          <div class="step-desc">Servicio, proveedor, fecha, hora, precio, estado y notas.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">4</div>
-        <div class="step-body">
-          <div class="step-title">Guarda</div>
-          <div class="step-desc">La reserva aparece en el tablero inmediatamente.</div>
-        </div>
-      </div>
-    </div>
-
-    <h3>Filtrar por cliente o fecha</h3>
-    <p>Usa la barra de búsqueda para filtrar por nombre de cliente. El selector de período filtra por fechas de viaje. También puedes usar el botón <span class="btn-mock btn-primary">✦ itinerario</span> junto al nombre de un cliente para ir directo a su itinerario en Compass.</p>
-
-    <div class="tip">
-      <span class="callout-icon">💡</span>
-      <div class="callout-body"><strong>Exportar desde el itinerario</strong>La forma más rápida de poblar el tablero de Reservas es usando el botón "Exportar a Reservas" en el editor de itinerario. Esto lleva todos los servicios del itinerario al tablero automáticamente con fechas y precios correctos.</div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       12. FINANZAS
-  ════════════════════════════════════════ -->
-  <section class="section" id="finanzas">
-    <div class="section-badge">12 · Finanzas</div>
-    <h2 class="section-title">💰 Finanzas & Pagos</h2>
-    <p class="section-desc">
-      La sección de Finanzas agrupa todas las herramientas de control financiero de Two Travel.
-      Acceso restringido a roles de Finance y Admin.
-    </p>
-
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr><th>Módulo</th><th>Qué hace</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>Cobros</strong></td>
-            <td>Facturas, comprobantes de pago y solicitudes de cobro a clientes. Incluye plantillas para Colombia y México.</td>
-          </tr>
-          <tr>
-            <td><strong>Créditos y Pagos</strong></td>
-            <td>Control de cuotas mensuales de créditos (Bancolombia, Davivienda). Seguimiento de pagos automáticos.</td>
-          </tr>
-          <tr>
-            <td><strong>Comisiones CO</strong></td>
-            <td>Cobros de comisiones a proveedores en Colombia. Control de qué proveedores han pagado.</td>
-          </tr>
-          <tr>
-            <td><strong>Comisiones MX</strong></td>
-            <td>Lo mismo pero para proveedores en México.</td>
-          </tr>
-          <tr>
-            <td><strong>Cash Flow</strong></td>
-            <td>Tablero semanal y mensual de entradas y salidas. Vista de liquidez actual. <em>(Acceso restringido)</em></td>
-          </tr>
-          <tr>
-            <td><strong>Movimientos</strong></td>
-            <td>Registro de todas las transacciones Colombia y México. <em>(Acceso restringido)</em></td>
-          </tr>
-          <tr>
-            <td><strong>Reservaciones</strong></td>
-            <td>Ingresos esperados por los trips confirmados y comisiones de ventas.</td>
-          </tr>
-          <tr>
-            <td><strong>Pagos a Proveedores</strong></td>
-            <td>Solicitudes de pago, generación de lotes Payana y aprobaciones.</td>
-          </tr>
-          <tr>
-            <td><strong>Cierre Mensual</strong></td>
-            <td>Checklist de tareas para el cierre contable de cada mes. <em>(Acceso restringido)</em></td>
-          </tr>
-          <tr>
-            <td><strong>Templates</strong></td>
-            <td>Plantillas para Payana, QuickBooks y estimados de clientes. <em>(Acceso restringido)</em></td>
-          </tr>
-          <tr>
-            <td><strong>Check-In Servicios</strong></td>
-            <td>Control de qué servicios se han ejecutado y cuáles faltan por cada cliente.</td>
-          </tr>
-          <tr>
-            <td><strong>Transporte</strong></td>
-            <td>Control de traslados y logística de transporte.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="note">
-      <span class="callout-icon">ℹ️</span>
-      <div class="callout-body"><strong>Módulos con candado</strong>Algunos módulos de finanzas muestran un icono de candado y solo son accesibles por roles Finance y Admin. Si necesitas acceso, habla con tu líder.</div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       13. BODAS
-  ════════════════════════════════════════ -->
-  <section class="section" id="bodas">
-    <div class="section-badge">13 · Bodas</div>
-    <h2 class="section-title">💍 Two Lovers & Bodas</h2>
-    <p class="section-desc">
-      La sección de Bodas agrupa los clientes y herramientas de Two Lovers,
-      la línea de bodas de Two Travel.
-    </p>
-
-    <div class="field-list">
-      <div class="field">
-        <div class="field-name">💍 Bodas (Principal)</div>
-        <div class="field-desc">Gestión de bodas, fases del proceso (cotización, contrato, planificación, coordinación, ejecución) y clientes Two Lovers.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">👰 Clientes Bodas</div>
-        <div class="field-desc">Vista especial de Check-In para clientes de bodas. Similar a Clientes Check-In pero filtrada para kickoffs de bodas.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">💰 Comisiones Bodas</div>
-        <div class="field-desc">Control de comisiones de proveedores para bodas, separado de las comisiones de viajes normales.</div>
-      </div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       14. PROVEEDORES 2027
-  ════════════════════════════════════════ -->
-  <section class="section" id="proveedores">
-    <div class="section-badge">14 · Proveedores</div>
-    <h2 class="section-title">🏢 Actualización Proveedores 2027</h2>
-    <p class="section-desc">
-      El formulario de actualización de proveedores permite que cada proveedor actualice
-      sus datos, tarifas y menús para 2027. Accesible en
-      <code style="font-size:11px;background:var(--code-bg);padding:1px 5px;border-radius:3px">twotravelvip.com/proveedor-2027.html</code>.
-    </p>
-
-    <p>Este formulario es <strong>público</strong> — se envía directamente al proveedor para que lo llene sin necesidad de un PIN de Compass. El flujo tiene 4 pasos:</p>
-
-    <div class="steps">
-      <div class="step">
-        <div class="step-num">1</div>
-        <div class="step-body">
-          <div class="step-title">Identificación</div>
-          <div class="step-desc">El proveedor ingresa su NIT o cédula. El sistema busca si ya tiene datos registrados.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">2</div>
-        <div class="step-body">
-          <div class="step-title">Verificación</div>
-          <div class="step-desc">Confirma que sus datos actuales (nombre, contacto, email, ciudad, categoría) son correctos.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">3</div>
-        <div class="step-body">
-          <div class="step-title">Actualización</div>
-          <div class="step-desc">Indica si sus tarifas 2027 cambiaron y sube el archivo de tarifas o comparte un link de Google Drive / Dropbox.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">4</div>
-        <div class="step-body">
-          <div class="step-title">Confirmación</div>
-          <div class="step-desc">El sistema confirma que la información fue recibida correctamente.</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="tip">
-      <span class="callout-icon">💡</span>
-      <div class="callout-body"><strong>Para el equipo</strong>Las respuestas de los proveedores quedan guardadas en la tabla <code>supplier_updates_2027</code> de Supabase. Para hacer seguimiento de quién respondió y quién no, se usa el tracker interno (ver el Artifact del tracker en Claude).</div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       15. TICKETS
-  ════════════════════════════════════════ -->
-  <section class="section" id="tickets">
-    <div class="section-badge">15 · Tickets</div>
-    <h2 class="section-title">🎫 Tickets</h2>
-    <p class="section-desc">
-      Los tickets son la forma oficial de reportar problemas, pedir mejoras y solicitar cambios
-      en Compass. <strong>No uses WhatsApp para reportar bugs — usa tickets.</strong>
-    </p>
-
-    <h3>Cómo crear un ticket</h3>
-    <div class="steps">
-      <div class="step">
-        <div class="step-num">1</div>
-        <div class="step-body">
-          <div class="step-title">Ve a Menú → Tickets</div>
-          <div class="step-desc">O directo desde la URL: twotravelvip.com/?mode=tickets</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">2</div>
-        <div class="step-body">
-          <div class="step-title">Clic en "+ Nuevo ticket"</div>
-          <div class="step-desc">Se abre el formulario de creación.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">3</div>
-        <div class="step-body">
-          <div class="step-title">Selecciona el tipo</div>
-          <div class="step-desc">Hay tres tipos: <strong>Bug</strong> (algo no funciona), <strong>Mejora</strong> (quiero que haga algo mejor), <strong>Cambio</strong> (quiero cambiar cómo funciona algo).</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">4</div>
-        <div class="step-body">
-          <div class="step-title">Describe el problema con detalle</div>
-          <div class="step-desc">Incluye: qué esperabas que pasara, qué pasó realmente, en qué pantalla ocurrió, y si tienes screenshot, adjúntalo o descríbelo.</div>
-        </div>
-      </div>
-      <div class="step">
-        <div class="step-num">5</div>
-        <div class="step-body">
-          <div class="step-title">Envía el ticket</div>
-          <div class="step-desc">El ticket queda registrado y el equipo de desarrollo lo revisa. Puedes ver el estado de tus tickets en la misma sección.</div>
-        </div>
-      </div>
-    </div>
-
-    <h3>Tipos de ticket</h3>
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr><th>Tipo</th><th>Cuándo usarlo</th><th>Ejemplo</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong style="color:#e08080">🐛 Bug</strong></td>
-            <td>Cuando algo del sistema no funciona como debería.</td>
-            <td>"Al exportar al tablero de reservas, la fecha sale con un día de diferencia."</td>
-          </tr>
-          <tr>
-            <td><strong style="color:#fbbf24">✨ Mejora</strong></td>
-            <td>Cuando quieres que algo funcione mejor o más eficientemente.</td>
-            <td>"Sería útil poder filtrar clientes por fecha de llegada."</td>
-          </tr>
-          <tr>
-            <td><strong style="color:#80b4c8">🔄 Cambio</strong></td>
-            <td>Cuando quieres que algo funcione diferente a como funciona ahora.</td>
-            <td>"Que el status 'Enviado a contabilidad' se llame 'Enviado a Travify'."</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="important">
-      <span class="callout-icon">📌</span>
-      <div class="callout-body"><strong>Regla de oro</strong>Entre más detalle des en el ticket, más rápido se puede resolver. Un ticket que dice "no funciona" tarda el doble en resolverse que uno que explica exactamente qué pasó, en qué pantalla y con qué cliente.</div>
-    </div>
-
-    <h3>¿Qué pasa con mi ticket?</h3>
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr><th>Estado</th><th>Qué significa</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><strong>Nuevo</strong></td><td>El ticket fue recibido, aún no ha sido revisado.</td></tr>
-          <tr><td><strong>En proceso</strong></td><td>El equipo de desarrollo está trabajando en ello.</td></tr>
-          <tr><td><strong>Resuelto</strong></td><td>El problema fue solucionado y el cambio está en producción.</td></tr>
-          <tr><td><strong>No procede</strong></td><td>El "bug" era el comportamiento esperado, o el cambio no es viable.</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- ═══════════════════════════════════════
-       16. FAQ
-  ════════════════════════════════════════ -->
-  <section class="section" id="faq">
-    <div class="section-badge">16 · FAQ</div>
-    <h2 class="section-title">❓ Preguntas Frecuentes</h2>
-
-    <h3>No puedo acceder a Compass</h3>
-    <div class="field-list">
-      <div class="field">
-        <div class="field-name">PIN incorrecto</div>
-        <div class="field-desc">Verifica que estás usando el PIN correcto. No es tu contraseña de Google ni de HubSpot. Pide tu PIN al administrador si no lo tienes.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Sesión expirada</div>
-        <div class="field-desc">Si llevas mucho tiempo sin usar Compass, la sesión puede expirar. Vuelve a ingresar tu PIN.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Navegador incompatible</div>
-        <div class="field-desc">Usa Chrome o Safari. Internet Explorer no es compatible.</div>
-      </div>
-    </div>
-
-    <h3>No encuentro un cliente</h3>
-    <div class="field-list">
-      <div class="field">
-        <div class="field-name">Revisa los filtros activos</div>
-        <div class="field-desc">Si tienes un filtro de estado o ciudad activo, el cliente puede no aparecer. Haz clic en "Todos los estados" y quita los filtros de ciudad.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">El cliente puede estar en otra sección</div>
-        <div class="field-desc">Los clientes de Check-In están en "Clientes Check-In", no en "Clientes". Los de bodas están en "Clientes Bodas".</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Puede estar en la papelera</div>
-        <div class="field-desc">Si alguien lo eliminó, busca el botón "🗑 Papelera" debajo de los filtros. Desde ahí puedes restaurarlo.</div>
-      </div>
-    </div>
-
-    <h3>El itinerario no guarda los cambios</h3>
-    <div class="field-list">
-      <div class="field">
-        <div class="field-name">Verifica tu conexión</div>
-        <div class="field-desc">Compass necesita internet para guardar. Si la conexión es inestable, los cambios pueden no guardarse.</div>
-      </div>
-      <div class="field">
-        <div class="field-name">Espera el ícono de guardado</div>
-        <div class="field-desc">Después de editar, busca el ícono de guardado (✓ o similar) que confirma que los cambios fueron a la base de datos. Si ves un spinner girando por mucho tiempo, recarga la página.</div>
-      </div>
-    </div>
-
-    <h3>Cambié el Tier del cliente y los precios no cambiaron</h3>
-    <p>El cambio de Tier solo actualiza precios de servicios del catálogo que tienen precios Tier 1 / Tier 2 configurados. Los ítems con precio override manual no cambian. Refresca la página después de cambiar el Tier.</p>
-
-    <h3>Los ratings no aparecen en el tablero de concierges</h3>
-    <p>Los ratings solo aparecen después de que el cliente llena el formulario de feedback. Para verlos, usa el botón "Ver ratings" en la lista de clientes. El ticket <em>No tengo ratings</em> no es un bug — significa que los clientes aún no han llenado el feedback.</p>
-
-    <h3>¿Cómo actualizo la foto de portada de un cliente?</h3>
-    <p>Desde el cajón lateral del cliente, busca el campo de foto de portada. Pega un link de Google Drive de la imagen (asegúrate de que sea un link de archivo, no de carpeta, y que esté compartido como "Cualquiera con el link puede ver").</p>
-
-    <h3>¿Qué es Travefy y cómo se relaciona con Compass?</h3>
-    <p>Travefy es una plataforma externa de itinerarios que se usaba antes. Compass reemplaza esa función. El estado "Enviado a contabilidad" (antes "Enviado a Travify") indica que el itinerario está listo para facturación.</p>
-
-    <h3>¿Puedo usar Compass en mi celular?</h3>
-    <p>Compass está diseñado principalmente para escritorio. Puede funcionar en móvil pero algunas vistas (como el editor de itinerario) son difíciles de usar en pantalla pequeña. Se recomienda usarlo en computador o tableta.</p>
-
-    <div class="tip">
-      <span class="callout-icon">💡</span>
-      <div class="callout-body"><strong>¿No encuentras tu respuesta aquí?</strong>Crea un ticket de tipo <strong>Mejora</strong> pidiendo que se añada tu pregunta a esta guía, o habla con tu líder de equipo.</div>
-    </div>
-  </section>
-
-  <div class="divider"></div>
-
-  <!-- Footer -->
-  <div style="text-align:center;padding:32px 0;color:var(--text3);font-size:11px;line-height:1.8">
-    <div style="font-family:'Cormorant Garamond',serif;font-size:18px;font-style:italic;color:var(--gold);margin-bottom:8px">Two Travel · Compass</div>
-    Manual de Usuario · Versión Diciembre 2026<br>
-    Para reportar errores en este manual, crea un ticket en Compass.<br>
-    <a href="/menu.html" style="color:var(--gold-dim)">← Volver al menú principal</a>
   </div>
+</section>
+
+<!-- ═══ 8. PAPELERA ═══ -->
+<section class="section" id="papelera">
+  <div class="section-badge">08 · Papelera</div>
+  <h2 class="section-title">Papelera</h2>
+  <p class="section-desc">Los clientes "eliminados" no se borran de inmediato — van a la papelera. La papelera aparece debajo de la barra de filtros solo cuando hay clientes eliminados.</p>
+
+  <h3>Cómo ver la papelera</h3>
+  <p>Haz clic en el texto <strong>🗑 Papelera (N)</strong> para expandirla. Muestra todos los clientes que fueron movidos a papelera, con su nombre, nombre del viaje y fecha de eliminación.</p>
+
+  <h3>Botones en la papelera</h3>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">Restaurar</div>
+      <div class="field-desc">Devuelve el cliente a la lista principal. El cliente vuelve a aparecer en la tabla y se puede editar normalmente.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Eliminar <span style="color:#DC2626">(rojo)</span></div>
+      <div class="field-desc">Elimina el cliente de forma permanente e irreversible. Aparece un diálogo de confirmación con el texto: "¿Eliminar definitivamente a [nombre]? Esta acción no se puede deshacer." Solo procede si confirmas.</div>
+    </div>
+  </div>
+
+  <div class="warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body"><strong>¡Cuidado con Eliminar definitivo!</strong> No hay papelera de papelera. Una vez confirmado, el cliente y todo su itinerario se pierden para siempre.</div>
+  </div>
+</section>
+
+<!-- ═══ 9. RATINGS ═══ -->
+<section class="section" id="ratings">
+  <div class="section-badge">09 · Ratings</div>
+  <h2 class="section-title">Ratings y calificaciones</h2>
+  <p class="section-desc">Compass lleva registro de las calificaciones que los concierges asignan a cada viaje. Este dato se usa para medir el desempeño del equipo.</p>
+
+  <h3>Ver ratings</h3>
+  <p>Haz clic en el texto naranja <strong>"Ver ratings"</strong> (debajo de la barra de filtros) para expandir el panel de estadísticas. Se oculta con "Ocultar ratings".</p>
+
+  <h3>Panel de ratings — qué muestra</h3>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">Promedio global</div>
+      <div class="field-desc">El promedio de todos los viajes calificados, en escala de 1 a 5. Se muestra en grande en color ámbar.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Trips calificados</div>
+      <div class="field-desc">Número total de viajes con al menos una calificación registrada.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Distribución de estrellas</div>
+      <div class="field-desc">Barras horizontales que muestran cuántos viajes recibieron 1, 2, 3, 4 y 5 estrellas. Con el número al final de cada barra.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Tabla por concierge</div>
+      <div class="field-desc">Muestra cada concierge con: número de trips calificados, promedio de estrellas y una mini barra de distribución. Ordenado de mayor a menor promedio. Para viajes multi-ciudad, el rating se asigna al concierge que atendió esa ciudad específica.</div>
+    </div>
+  </div>
+
+  <h3>Cómo se califica un viaje</h3>
+  <p>Desde el menú ··· de la fila, elige <strong>⭐ Feedback</strong>. Aparece un modal donde el concierge selecciona cuántas estrellas (1–5) le da al viaje <em>antes</em> de generar el link de feedback para el cliente. Este es el rating interno del equipo, no visible al cliente.</p>
+  <p>Los viajes con múltiples ciudades pueden tener ratings por ciudad (cityRatings), y el sistema calcula el promedio automáticamente.</p>
+</section>
+
+<!-- ═══ 10. SELECCIÓN MASIVA ═══ -->
+<section class="section" id="bulk">
+  <div class="section-badge">10 · Bulk actions</div>
+  <h2 class="section-title">Selección masiva</h2>
+  <p class="section-desc">Puedes seleccionar varios clientes a la vez y ejecutar acciones en lote.</p>
+
+  <h3>Cómo seleccionar</h3>
+  <p>Marca el checkbox a la izquierda de cada fila que quieras seleccionar. También puedes usar el <strong>checkbox del header</strong> para seleccionar o deseleccionar todos los clientes visibles (con los filtros actuales).</p>
+
+  <h3>Barra de acciones masivas</h3>
+  <p>Cuando hay al menos un cliente seleccionado, aparece una barra negra encima de la tabla con:</p>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">Contador</div>
+      <div class="field-desc">"N cliente(s) seleccionado(s)" — te confirma cuántos tienes marcados.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Marcar cerrados</div>
+      <div class="field-desc">Cambia el estado de todos los seleccionados a "Done" (cerrado). Útil al final de temporada para cerrar múltiples clientes de golpe. Espera a que termine — el botón dice "…" mientras procesa.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Eliminar <span style="color:#DC2626">(rojo)</span></div>
+      <div class="field-desc">Mueve todos los seleccionados a la papelera. Aparece una confirmación antes de proceder. Los clientes se pueden restaurar desde la papelera.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Cancelar</div>
+      <div class="field-desc">Desmarca todos los seleccionados y cierra la barra de acciones masivas.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 11. CREAR CLIENTE ═══ -->
+<section class="section" id="nuevo-cliente">
+  <div class="section-badge">11 · Nuevo cliente</div>
+  <h2 class="section-title">Crear un nuevo cliente</h2>
+  <p class="section-desc">El botón <span class="btn-mock btn-primary">+ Nuevo cliente</span> (barra superior, solo concierges) abre el modal de creación.</p>
+
+  <h3>Campos del modal de creación</h3>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">Nombre del huésped *</div>
+      <div class="field-desc">Nombre completo del cliente. Aparecerá en la tabla y en todos los links generados. Requerido.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Nombre del viaje</div>
+      <div class="field-desc">Nombre interno del trip. Ejemplo: "Smith Family CTG Dic 2026". Ayuda a identificar el viaje cuando hay varios por el mismo cliente.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Ciudad(es)</div>
+      <div class="field-desc">Ciudad(es) del viaje separadas por coma. Acepta códigos (CTG, MDE, CDMX) o nombres completos (Cartagena, Medellín). Determina qué servicios aparecen en el catálogo.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Fecha de llegada</div>
+      <div class="field-desc">Fecha de llegada del cliente. Se usa como inicio del itinerario día 1.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Fecha de salida</div>
+      <div class="field-desc">Fecha de salida. Junto con la llegada define la duración del viaje y cuántos días tiene el itinerario.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Concierge asignado</div>
+      <div class="field-desc">Concierge responsable del cliente. Se selecciona de la lista del equipo. Puede ser más de uno para viajes multi-ciudad.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Tamaño del grupo (pax)</div>
+      <div class="field-desc">Número de personas en el grupo. Afecta el cálculo de precios en servicios donde el precio es por persona (tours, actividades).</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Contacto (WhatsApp / email)</div>
+      <div class="field-desc">Número de teléfono o email del cliente. Se muestra en la columna Contacto de la tabla.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">Tier</div>
+      <div class="field-desc">Tier 1 o Tier 2. Determina qué precios se aplican a los servicios del catálogo.</div>
+    </div>
+  </div>
+
+  <h3>Al crear el cliente</h3>
+  <p>Después de guardar, aparece el modal <strong>NewClientLinksModal</strong> con los links generados automáticamente:</p>
+  <ul style="margin:8px 0 16px 20px;color:var(--text2);font-size:13px;line-height:2">
+    <li><strong>Link de catálogo</strong> — para que el cliente elija sus actividades</li>
+    <li><strong>Link de cuestionario</strong> — para que el cliente complete sus preferencias</li>
+    <li><strong>Link de reunión</strong> — para agendar videollamada con el concierge</li>
+  </ul>
+  <p>Cada link tiene un botón de copiar. El cliente nuevo aparece en la parte superior de la tabla con el chip <span class="badge" style="background:#dcfce7;color:#15803d;border-color:#86efac">NUEVO</span>.</p>
+</section>
+
+<!-- ═══ 12. DRAWER (PERFIL) ═══ -->
+<section class="section" id="drawer">
+  <div class="section-badge">12 · Perfil del cliente</div>
+  <h2 class="section-title">Cajón de edición (Drawer)</h2>
+  <p class="section-desc">Al hacer clic en ✏️ en cualquier fila se abre el cajón lateral de edición — un panel que cubre la mitad derecha de la pantalla. Aquí se edita toda la información del cliente.</p>
+
+  <h3>Estructura del drawer</h3>
+  <p>El drawer tiene pestañas (tabs) en la parte superior. Las pestañas disponibles son:</p>
+
+  <h4>Tab: Datos del cliente</h4>
+  <p>Contiene todos los campos de información básica:</p>
+  <div class="field-list">
+    <div class="field"><div class="field-name">Nombre del huésped</div><div class="field-desc">Nombre completo. Aparece en la tabla y en los links del cliente.</div></div>
+    <div class="field"><div class="field-name">Nombre del viaje</div><div class="field-desc">Identificador interno del trip.</div></div>
+    <div class="field"><div class="field-name">Ciudad(es)</div><div class="field-desc">Ciudad(es) del viaje separadas por coma. Determina qué servicios aparecen en el catálogo.</div></div>
+    <div class="field"><div class="field-name">Fecha de llegada / salida</div><div class="field-desc">Rango del viaje. Calcula automáticamente el número de noches.</div></div>
+    <div class="field"><div class="field-name">Pax / Grupo</div><div class="field-desc">Número de personas. Afecta precios de tours y actividades por persona.</div></div>
+    <div class="field"><div class="field-name">Contacto</div><div class="field-desc">WhatsApp o email del cliente principal.</div></div>
+    <div class="field"><div class="field-name">HubSpot Deal ID</div><div class="field-desc">ID del deal en HubSpot. Se llena automáticamente para clientes importados desde HubSpot.</div></div>
+    <div class="field"><div class="field-name">Concierge asignado</div><div class="field-desc">Nombre del concierge principal. Para multi-ciudad, se pueden poner varios nombres separados por coma.</div></div>
+    <div class="field"><div class="field-name">Junior Concierge (grupo)</div><div class="field-desc">Nombre del junior asignado a acompañar al grupo en destino.</div></div>
+    <div class="field"><div class="field-name">Junior Concierge (bote)</div><div class="field-desc">Nombre del junior asignado específicamente al día de bote.</div></div>
+    <div class="field"><div class="field-name">Día del bote</div><div class="field-desc">Fecha específica del servicio de bote. Se muestra como "🛥 fecha" en la columna Concierge de la tabla.</div></div>
+    <div class="field"><div class="field-name">Tier</div><div class="field-desc">Tier 1 o Tier 2. Cambia los precios de todos los servicios del carrito.</div></div>
+    <div class="field"><div class="field-name">Estado</div><div class="field-desc">Estado del viaje. Ver sección 15 para el flujo completo.</div></div>
+    <div class="field"><div class="field-name">Notas internas</div><div class="field-desc">Campo de texto libre para notas del equipo. No visible al cliente. Se muestra truncado en la columna Notas de la tabla — clic para ver todo.</div></div>
+    <div class="field"><div class="field-name">Resumen del concierge</div><div class="field-desc">Texto que el concierge escribe sobre el cliente y sus preferencias. Aparece en el resumen del kick-off.</div></div>
+    <div class="field"><div class="field-name">Restricciones dietarias</div><div class="field-desc">Alergias y preferencias alimenticias del grupo. Clickeable desde la columna Notas para ver el popup completo.</div></div>
+  </div>
+
+  <h4>Tab: Itinerario</h4>
+  <p>Ver sección 13 para el detalle completo del editor de itinerario.</p>
+
+  <h4>Tab: Links</h4>
+  <p>Muestra los links generados para este cliente: catálogo, cuestionario, feedback y link de reunión. Cada uno tiene un botón de copiar al portapapeles. Ver sección 14.</p>
+
+  <h4>Tab: Pre Check-In</h4>
+  <p>Muestra las respuestas del formulario de pre check-in enviadas por los integrantes del grupo: nombres, vuelos de llegada y salida, restricciones, peticiones especiales.</p>
+
+  <h3>Botones del drawer</h3>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">Guardar</div>
+      <div class="field-desc">Guarda todos los cambios en la base de datos. Aparece un indicador "✓ Guardado" al completar. Si hay error, aparece mensaje en rojo. <strong>Siempre guarda antes de cerrar el drawer.</strong></div>
+    </div>
+    <div class="field">
+      <div class="field-name">× (cerrar)</div>
+      <div class="field-desc">Cierra el drawer sin guardar cambios no guardados. Si hiciste cambios y no guardaste, se perderán — el sistema no pide confirmación al cerrar.</div>
+    </div>
+  </div>
+
+  <div class="warn">
+    <span class="callout-icon">⚠️</span>
+    <div class="callout-body"><strong>Siempre guarda antes de cerrar.</strong> El drawer no guarda automáticamente. Si cierras sin guardar, los cambios se pierden.</div>
+  </div>
+</section>
+
+<!-- ═══ 13. ITINERARIO ═══ -->
+<section class="section" id="itinerario">
+  <div class="section-badge">13 · Itinerario</div>
+  <h2 class="section-title">Editor de itinerario</h2>
+  <p class="section-desc">El editor de itinerario es la parte más importante de Compass. Desde aquí se construye el plan de actividades día a día del cliente y se genera el PDF que se le envía.</p>
+
+  <h3>Estructura del itinerario</h3>
+  <p>El itinerario está organizado por días. Cada día corresponde a una fecha del viaje (desde la llegada hasta la salida). Dentro de cada día puedes agregar servicios/actividades del catálogo.</p>
+
+  <h3>Agregar un servicio</h3>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Selecciona el día</div><div class="step-desc">Haz clic en el día donde quieres agregar el servicio.</div></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Busca el servicio</div><div class="step-desc">Usa el buscador del catálogo para filtrar por nombre, categoría o ciudad. Los servicios aparecen con nombre, precio y categoría.</div></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Haz clic en el servicio</div><div class="step-desc">Se agrega al carrito del día. El precio se calcula automáticamente según el Tier del cliente y el número de pax (para tours y actividades).</div></div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-body"><div class="step-title">Ajusta detalles</div><div class="step-desc">Puedes editar la hora, las notas del servicio y el precio override desde el item del carrito.</div></div></div>
+  </div>
+
+  <h3>Opciones de cada servicio en el carrito</h3>
+  <div class="field-list">
+    <div class="field"><div class="field-name">Hora / Time label</div><div class="field-desc">Horario del servicio (ej. "9:00 AM"). Aparece en el PDF del itinerario.</div></div>
+    <div class="field"><div class="field-name">Notas del servicio</div><div class="field-desc">Detalles específicos para este cliente (ej. "con mesa privada en terraza"). Aparece en el itinerario del cliente.</div></div>
+    <div class="field"><div class="field-name">Precio override</div><div class="field-desc">Si el precio estándar no aplica, escribe aquí el precio especial para este cliente. Sobreescribe el precio del catálogo.</div></div>
+    <div class="field"><div class="field-name">Mover (drag)</div><div class="field-desc">Los servicios dentro del día se pueden reordenar arrastrando. Mantén presionado el ícono de drag (⠿) y mueve a la posición deseada.</div></div>
+    <div class="field"><div class="field-name">× Eliminar del carrito</div><div class="field-desc">Remueve el servicio del itinerario. No borra el servicio del catálogo.</div></div>
+  </div>
+
+  <h3>Opciones del día</h3>
+  <div class="field-list">
+    <div class="field"><div class="field-name">Título del día</div><div class="field-desc">Título personalizado para el día (ej. "Día de playa y paseo en bote"). Aparece en el PDF.</div></div>
+    <div class="field"><div class="field-name">Descripción del día</div><div class="field-desc">Texto introductorio del día. Aparece al inicio de la sección del día en el PDF.</div></div>
+    <div class="field"><div class="field-name">Foto del día</div><div class="field-desc">Imagen de portada del día en el PDF. Puedes subir una foto o elegir de las fotos preset de Two Travel (fotos de marca por ciudad con logo overlay).</div></div>
+  </div>
+
+  <h3>Botones del editor de itinerario</h3>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">📄 Generar PDF</div>
+      <div class="field-desc">Genera el PDF del itinerario con el diseño oficial de Two Travel. Se abre en una nueva pestaña para revisar y descargar. El PDF incluye: portada, datos del viaje, itinerario día a día, servicios con fotos y precios.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">✦ Ver itinerario</div>
+      <div class="field-desc">Abre la vista del itinerario como la ve el cliente (versión web interactiva). Útil para revisar antes de enviar.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">📤 Enviar a Travefy</div>
+      <div class="field-desc">Publica el itinerario en Travefy y cambia el estado del cliente a "En Travefy". Genera el link de Travefy automáticamente.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">💾 Guardar itinerario</div>
+      <div class="field-desc">Guarda el carrito y los datos del itinerario. Equivale al botón Guardar del drawer pero específico para el itinerario. También sincroniza las reservas (Handoffs) si el estado es "En preview" o superior.</div>
+    </div>
+  </div>
+
+  <h3>Fotos de portada preset</h3>
+  <p>Compass tiene un banco de fotos de marca (fotos de ciudades con el logo de Two Travel superpuesto). Están disponibles al seleccionar la foto de portada del día o del itinerario. Se recomiendan estas fotos para mantener consistencia visual.</p>
+
+  <h3>Sincronización con Handoffs</h3>
+  <p>Cuando guardas el itinerario de un cliente con estado "En preview", "En Travefy" o "Feedback enviado", el sistema <strong>sincroniza automáticamente los servicios del carrito con el tablero de Handoffs</strong> (reservas). Cada servicio genera una entrada de reserva con: cliente, fecha, actividad, operador (vacío), y datos de contacto.</p>
+</section>
+
+<!-- ═══ 14. LINKS ═══ -->
+<section class="section" id="links">
+  <div class="section-badge">14 · Links</div>
+  <h2 class="section-title">Links al cliente</h2>
+  <p class="section-desc">Compass genera automáticamente varios links personalizados para cada cliente. Estos links se le envían al cliente por WhatsApp o email.</p>
+
+  <h3>Tipos de links</h3>
+  <div class="field-list">
+    <div class="field">
+      <div class="field-name">🛍 Link de catálogo</div>
+      <div class="field-desc">Muestra al cliente todos los servicios disponibles en sus ciudades y tier. Desde el catálogo el cliente puede explorar actividades, restaurantes, botes, etc. El link está personalizado con el ID del cliente, la ciudad, el tier y el idioma (ES/EN según el toggle del header). Se genera desde el tab "Links" del drawer o desde el menú ···.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">📝 Link de cuestionario</div>
+      <div class="field-desc">Formulario donde el cliente responde sus preferencias: tipo de actividades que le gustan, restricciones dietarias, horarios preferidos, peticiones especiales. Cuando el cliente lo envía, el estado del cliente en Compass cambia automáticamente a "Cliente envió respuestas".</div>
+    </div>
+    <div class="field">
+      <div class="field-name">⭐ Link de feedback</div>
+      <div class="field-desc">Formulario de satisfacción post-viaje. Antes de generar este link, Compass pide al concierge que califique el viaje internamente (1–5 estrellas). El link de feedback se abre automáticamente al confirmar el rating. El feedback del cliente incluye preguntas sobre la experiencia general, el servicio del concierge y los servicios individuales.</div>
+    </div>
+    <div class="field">
+      <div class="field-name">📅 Link de reunión</div>
+      <div class="field-desc">Link del calendario de booking del concierge asignado (<code>/book.html?c=[slug]&kickoffId=[id]</code>). El cliente puede agendar una videollamada seleccionando un slot disponible. Las disponibilidades se gestionan en <code>/book-admin.html</code>.</div>
+    </div>
+  </div>
+
+  <h3>Cómo copiar un link</h3>
+  <p>Todos los links tienen un botón de copiar al portapapeles (ícono 📋 o botón "Copiar"). Al hacer clic, el link se copia y aparece un mensaje de confirmación. Desde el menú ··· también hay accesos directos a "Copiar catálogo", "Copiar cuestionario" y "Copiar link de reunión".</p>
+
+  <div class="tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body"><strong>Idioma del catálogo:</strong> antes de copiar el link del catálogo, verifica que el toggle EN/ES en el header esté en el idioma correcto para ese cliente. El link se genera con el idioma activo en ese momento.</div>
+  </div>
+</section>
+
+<!-- ═══ 15. ESTADOS ═══ -->
+<section class="section" id="estados">
+  <div class="section-badge">15 · Estados</div>
+  <h2 class="section-title">Flujo de estados del cliente</h2>
+  <p class="section-desc">Cada cliente tiene un estado que refleja en qué etapa está su viaje. Los estados se cambian manualmente desde el drawer o se actualizan automáticamente por ciertas acciones.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Estado</th><th>Cuándo se usa</th><th>Cómo se llega aquí</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="badge" style="background:#1e2d1e;color:#4ade80;border-color:#2d4a2d">New</span></td>
+          <td>Cliente recién creado, sin ninguna acción</td>
+          <td>Se asigna automáticamente al crear un cliente nuevo</td>
+        </tr>
+        <tr>
+          <td><span class="badge" style="background:#1e2a1e;color:#22c55e;border-color:#1a3a1a">Activo</span></td>
+          <td>Concierge está trabajando activamente en el itinerario</td>
+          <td>Se cambia manualmente desde el drawer</td>
+        </tr>
+        <tr>
+          <td><span class="badge" style="background:#2a2516;color:#fbbf24;border-color:#3d3016">Cliente envió respuestas</span></td>
+          <td>El cliente completó el cuestionario de preferencias</td>
+          <td>Automático cuando el cliente envía el cuestionario</td>
+        </tr>
+        <tr>
+          <td><span class="badge" style="background:#2a1a08;color:#fb923c;border-color:#3d2810">Editando</span></td>
+          <td>Concierge está editando el itinerario con las preferencias del cliente</td>
+          <td>Se cambia manualmente desde el drawer</td>
+        </tr>
+        <tr>
+          <td><span class="badge" style="background:#1e1a2d;color:#a78bfa;border-color:#2a2040">En preview</span></td>
+          <td>Itinerario enviado al cliente para su revisión</td>
+          <td>Se cambia manualmente; también activa la sincronización con Handoffs</td>
+        </tr>
+        <tr>
+          <td><span class="badge" style="background:#1e1a2d;color:#a78bfa;border-color:#2a2040">En Travefy</span></td>
+          <td>Itinerario publicado en la plataforma Travefy</td>
+          <td>Automático al hacer clic en "Enviar a Travefy"</td>
+        </tr>
+        <tr>
+          <td><span class="badge" style="background:#0d2a2a;color:#2dd4bf;border-color:#153535">Feedback enviado</span></td>
+          <td>El cliente envió feedback del itinerario</td>
+          <td>Automático cuando el cliente envía su feedback</td>
+        </tr>
+        <tr>
+          <td><span class="badge" style="background:#1a2d1a;color:#4ade80;border-color:#1a3a1a">Done</span></td>
+          <td>Viaje completado y cerrado</td>
+          <td>Se cambia manualmente o por acción masiva "Marcar cerrados"</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">El estado <strong>no</strong> avanza solo (excepto "Cliente envió respuestas" y "Feedback enviado"). El concierge debe cambiarlo manualmente en el drawer para reflejar el progreso real del viaje.</div>
+  </div>
+</section>
+
+<!-- ═══ 16. CHECK-IN ═══ -->
+<section class="section" id="checkin">
+  <div class="section-badge">16 · Check-In</div>
+  <h2 class="section-title">Clientes Check-In</h2>
+  <p class="section-desc">La vista de Check-In (<code>/?mode=clientes-checkin</code> o desde el menú principal) muestra los clientes que están próximos a llegar o ya están en destino. Funciona igual que el panel principal pero con herramientas adicionales de pre-llegada.</p>
+
+  <h3>Formulario de pre check-in</h3>
+  <p>Cada cliente recibe un link con el formulario de pre check-in hotspot. El formulario pide a cada integrante del grupo:</p>
+  <ul style="margin:8px 0 16px 20px;color:var(--text2);font-size:13px;line-height:2">
+    <li>Nombre y apellido</li>
+    <li>Número de pasaporte</li>
+    <li>Vuelo de llegada (número, fecha, hora)</li>
+    <li>Vuelo de salida (número, fecha, hora)</li>
+    <li>Restricciones dietarias</li>
+    <li>Peticiones especiales</li>
+  </ul>
+
+  <h3>Chip 📋 en la columna Huésped</h3>
+  <p>El chip morado <span class="badge" style="background:#F5F3FF;color:#5B21B6;border-color:#DDD6FE">📋 2/4</span> indica que 2 de 4 personas en el grupo han completado el formulario. Haz clic en él para ver los nombres de quiénes respondieron.</p>
+
+  <h3>Chip ✈️ en la columna Vuelos</h3>
+  <p>El chip verde <span class="badge" style="background:#ECFDF5;color:#065F46;border-color:#A7F3D0">✈️ 2/4</span> aparece cuando hay integrantes que especificaron sus vuelos. Haz clic para ver un popup con los vuelos de llegada y salida de cada persona.</p>
+
+  <h3>Botón 📋 Catálogo Check-In</h3>
+  <p>Solo visible en la vista Check-In (para concierges). Abre el editor de precios del catálogo especialmente para clientes check-in individuales, donde se pueden ajustar precios específicos por servicio para ese cliente.</p>
+</section>
+
+<!-- ═══ 17. REUNIONES ═══ -->
+<section class="section" id="reuniones">
+  <div class="section-badge">17 · Reuniones</div>
+  <h2 class="section-title">Reuniones y CRM de llamadas</h2>
+  <p class="section-desc">El CRM de reuniones (<code>/?mode=reuniones</code>) permite registrar y dar seguimiento a todas las llamadas y reuniones con los clientes.</p>
+
+  <h3>Cómo acceder</h3>
+  <ul style="margin:8px 0 16px 20px;color:var(--text2);font-size:13px;line-height:2">
+    <li>Botón <strong>📅 Reuniones</strong> en el header de Compass</li>
+    <li>Clic en el campo Reuniones de cualquier fila en la tabla</li>
+    <li>Opción <strong>📅 Ir a reuniones</strong> en el menú ··· de la fila</li>
+  </ul>
+
+  <h3>Qué muestra la columna Reuniones</h3>
+  <p>En la tabla principal, la columna Reuniones muestra:</p>
+  <ul style="margin:8px 0 16px 20px;color:var(--text2);font-size:13px;line-height:2">
+    <li><span style="color:#dc2626">Xd sin reunión</span> — días desde que se creó el cliente sin ninguna reunión. Rojo = más de 10 días, naranja = 5-10 días.</li>
+    <li><span style="color:#7c3aed">N mtgs</span> — número total de reuniones registradas (clic para ir al CRM)</li>
+    <li><span style="color:#16a34a">hace Xd / hoy</span> — cuándo fue la última reunión completada</li>
+    <li><span style="color:#9a7d52">📅 fecha</span> — próxima reunión agendada</li>
+  </ul>
+</section>
+
+<!-- ═══ 18. RESERVAS (HANDOFFS) ═══ -->
+<section class="section" id="reservas">
+  <div class="section-badge">18 · Reservas</div>
+  <h2 class="section-title">Tablero de Reservas (Handoffs)</h2>
+  <p class="section-desc">El tablero de Handoffs (<code>/handoffs.html</code>) es donde el equipo de operaciones gestiona las reservas de servicios para cada cliente durante su estadía.</p>
+
+  <h3>Cómo acceder</h3>
+  <ul style="margin:8px 0 16px 20px;color:var(--text2);font-size:13px;line-height:2">
+    <li>Botón <strong>📊 Reservaciones</strong> en el header de Check-In/Bodas</li>
+    <li>Opción <strong>🗓 Crear reserva</strong> en el menú ··· de cualquier fila</li>
+    <li>Directamente en <code>/handoffs.html</code></li>
+  </ul>
+
+  <h3>Columnas del tablero de Handoffs</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Columna</th><th>Qué contiene</th></tr></thead>
+      <tbody>
+        <tr><td>Cliente</td><td>Nombre del cliente al que pertenece la reserva</td></tr>
+        <tr><td>Fecha</td><td>Fecha del servicio</td></tr>
+        <tr><td>Actividad</td><td>Nombre del servicio o actividad</td></tr>
+        <tr><td>Pax</td><td>Número de personas</td></tr>
+        <tr><td>Operador</td><td>Proveedor que ejecuta el servicio</td></tr>
+        <tr><td>¿Dónde reservar?</td><td>Canal de reserva (WhatsApp, email, teléfono, plataforma)</td></tr>
+        <tr><td>Confirmación</td><td>Número o referencia de confirmación del proveedor</td></tr>
+        <tr><td>Concierge</td><td>Concierge responsable de gestionar esta reserva</td></tr>
+        <tr><td>Live</td><td>Concierge en destino (in-person)</td></tr>
+        <tr><td>Notas</td><td>Hora, lugar y detalles adicionales del servicio</td></tr>
+        <tr><td>Estado</td><td>pending / confirmed / cancelled</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Botón ✦ itinerario</h3>
+  <p>Cada fila del tablero de Handoffs tiene un botón "✦ itinerario" que lleva de vuelta al cliente en Compass, abriendo directamente el perfil de ese cliente para ver el itinerario completo.</p>
+
+  <h3>Sincronización automática</h3>
+  <p>Cuando el concierge guarda el itinerario de un cliente con estado "En preview" o superior, el sistema crea automáticamente las reservas correspondientes en Handoffs. Si existen reservas previas del mismo cliente, se reemplazan para evitar duplicados.</p>
+
+  <h3>Exportar a Excel</h3>
+  <p>El tablero tiene un botón de exportar que genera un archivo Excel con todas las reservas. El export incluye: cliente, fecha (calculada como llegada + día del servicio), actividad, precio, concierge, confirmación y notas en formato 24 horas.</p>
+</section>
+
+<!-- ═══ 19. FINANZAS Y PAGOS ═══ -->
+<section class="section" id="finanzas">
+  <div class="section-badge">19 · Finanzas</div>
+  <h2 class="section-title">Finanzas y Solicitudes de Pago</h2>
+  <p class="section-desc">El módulo de pagos (<code>/?mode=f-proveedores</code> o desde el menú principal → Finanzas) permite al equipo crear solicitudes de pago a proveedores, ver su estado y gestionar los datos bancarios.</p>
+
+  <div class="tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">Cuando se crea una nueva solicitud, se envía automáticamente una notificación a Slack al canal de finanzas con el concepto, proveedor, monto, fecha de pago, cliente, área y lote.</div>
+  </div>
+
+  <h3>Formulario de nueva solicitud de pago</h3>
+  <p>Haz clic en <span class="btn-mock btn-primary">+ Nueva solicitud</span> para abrir el formulario. Campos requeridos marcados con *:</p>
+  <div class="field-list">
+    <div class="field"><div class="field-name">Concepto *</div><div class="field-desc">Descripción breve del pago. Ej: "Tour privado ciudad amurallada - Familia García".</div></div>
+    <div class="field"><div class="field-name">Proveedor *</div><div class="field-desc">Busca el proveedor escribiendo su nombre o NIT. Si ya existe en el sistema, sus datos bancarios se rellenan automáticamente. Si no existe, puedes agregarlo nuevo.</div></div>
+    <div class="field"><div class="field-name">Tipo ID</div><div class="field-desc">NIT, CC, CE, Pasaporte o RUT.</div></div>
+    <div class="field"><div class="field-name">Número ID del proveedor</div><div class="field-desc">NIT o cédula del proveedor. Se usa para identificarlo en el sistema.</div></div>
+    <div class="field"><div class="field-name">Banco</div><div class="field-desc">Banco del proveedor. Opciones: Bancolombia, Davivienda, Banco de Bogotá, BBVA, Nequi, Scotiabank Colpatria, Banco Popular, AV Villas, Itaú, Otro.</div></div>
+    <div class="field"><div class="field-name">Tipo de cuenta</div><div class="field-desc">Cuenta de Ahorro o Cuenta Corriente.</div></div>
+    <div class="field"><div class="field-name">Número de cuenta</div><div class="field-desc">Número de cuenta bancaria del proveedor.</div></div>
+    <div class="field"><div class="field-name">Monto *</div><div class="field-desc">Valor a pagar. Se muestra en la moneda seleccionada (COP por defecto, también USD o MXN).</div></div>
+    <div class="field"><div class="field-name">Moneda</div><div class="field-desc">COP, USD o MXN. Para COP, el monto se formatea como "$1.000.000 COP".</div></div>
+    <div class="field"><div class="field-name">Categoría QB</div><div class="field-desc">Categoría contable para QuickBooks. Ejemplos: "Cartagena:Tours", "Cartagena:F&amp;B", "Medellín:Actividades", "A/P Casa Moneda:Maintenance", etc.</div></div>
+    <div class="field"><div class="field-name">Área</div><div class="field-desc">Área interna de Two Travel: Concierge, Logistica, Marketing, HR, Sales, Finance, Property Management.</div></div>
+    <div class="field"><div class="field-name">Clase</div><div class="field-desc">Ciudad/operación: Colombia: Cartagena, Colombia: Medellín, Mexico: Mexico City.</div></div>
+    <div class="field"><div class="field-name">Prioridad</div><div class="field-desc">Alta, Media o Normal. Indica la urgencia del pago.</div></div>
+    <div class="field"><div class="field-name">Fecha de pago *</div><div class="field-desc">Cuándo debe ejecutarse el pago. Formato YYYY-MM-DD.</div></div>
+    <div class="field"><div class="field-name">Lote</div><div class="field-desc">Fecha del lote de pago. Por defecto es la fecha de hoy. Agrupa pagos que se procesan juntos.</div></div>
+    <div class="field"><div class="field-name">Cliente</div><div class="field-desc">Nombre del cliente de Two Travel al que corresponde este gasto. Opcional pero recomendado para trazabilidad.</div></div>
+    <div class="field"><div class="field-name">Frecuencia de pago</div><div class="field-desc">Única, Mensual, Quincenal, Semanal o Eventual.</div></div>
+    <div class="field"><div class="field-name">Notas</div><div class="field-desc">Información adicional, instrucciones especiales para quien ejecuta el pago.</div></div>
+    <div class="field"><div class="field-name">Link de factura</div><div class="field-desc">URL a la factura o soporte digital. Puede ser un link de Drive, Dropbox, etc.</div></div>
+    <div class="field"><div class="field-name">Soporte (adjunto)</div><div class="field-desc">Subir un archivo PDF o imagen como soporte del pago. Se sube a Supabase Storage automáticamente.</div></div>
+    <div class="field"><div class="field-name">Retención (Colombia)</div><div class="field-desc">Selecciona el tipo de retención en la fuente aplicable según la DIAN. El sistema calcula automáticamente el monto neto a pagar después de descontar la retención.</div></div>
+    <div class="field"><div class="field-name">ICA</div><div class="field-desc">Impuesto de Industria y Comercio. Opciones: Cartagena (0.856‰), Bogotá (0.966‰), Medellín (0.414‰), etc. Se descuenta del neto.</div></div>
+  </div>
+
+  <h3>Cálculo automático del neto</h3>
+  <p>Al seleccionar retención e ICA, el sistema muestra en tiempo real el <strong>monto neto a pagar</strong> (monto total − retención − ICA). Esto facilita saber exactamente cuánto transferir al proveedor.</p>
+
+  <h3>Estados de las solicitudes</h3>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Estado</th><th>Significado</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge" style="background:#fef3c7;color:#92400e;border-color:#fde68a">Pendiente</span></td><td>Solicitud creada, esperando aprobación</td></tr>
+        <tr><td><span class="badge" style="background:#dcfce7;color:#166534;border-color:#bbf7d0">Aprobada</span></td><td>Pago aprobado, pendiente de ejecutar</td></tr>
+        <tr><td><span class="badge" style="background:#dbeafe;color:#1e3a8a;border-color:#bfdbfe">Pagada</span></td><td>Pago ejecutado y confirmado</td></tr>
+        <tr><td><span class="badge" style="background:#fee2e2;color:#991b1b;border-color:#fecaca">Rechazada</span></td><td>Solicitud rechazada</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Filtros de la lista de solicitudes</h3>
+  <ul style="margin:8px 0 16px 20px;color:var(--text2);font-size:13px;line-height:2">
+    <li><strong>Buscar</strong> — texto libre: busca en concepto, proveedor, cliente, notas</li>
+    <li><strong>Estado</strong> — filtra por pendiente, aprobada, pagada, rechazada</li>
+    <li><strong>Área</strong> — filtra por área interna</li>
+    <li><strong>Clase</strong> — filtra por ciudad/operación</li>
+  </ul>
+
+  <h3>Gestión de proveedores</h3>
+  <p>El botón <span class="btn-mock btn-ghost">Gestionar proveedores</span> abre un panel para ver y agregar proveedores al directorio interno. Cuando se guarda una solicitud con un proveedor nuevo, sus datos bancarios se guardan automáticamente para usarlos en futuras solicitudes sin tener que re-ingresar.</p>
+</section>
+
+<!-- ═══ 20. PROVEEDORES 2027 ═══ -->
+<section class="section" id="proveedores">
+  <div class="section-badge">20 · Proveedores 2027</div>
+  <h2 class="section-title">Formulario de Actualización de Proveedores 2027</h2>
+  <p class="section-desc">El formulario de proveedores 2027 (<code>/proveedor-2027.html</code> o desde el menú principal → Actualización Proveedores) permite a los proveedores de Two Travel actualizar sus datos y tarifas para la temporada 2027. Es un formulario público — no requiere PIN.</p>
+
+  <h3>Paso 1: Búsqueda por NIT</h3>
+  <p>El proveedor ingresa su NIT. El sistema busca en la base de datos de proveedores de Two Travel. Si existe, carga los datos actuales para mostrarlos en el paso 2.</p>
+
+  <h3>Paso 2: Verificación de datos</h3>
+  <p>El proveedor verifica que sus datos actuales sean correctos: nombre, banco, tipo de cuenta, número de cuenta. Si hay algún dato incorrecto, puede corregirlo en el paso 3.</p>
+
+  <h3>Paso 3: Actualización de tarifas y datos</h3>
+  <p>El proveedor ingresa sus nuevas tarifas para 2027 y actualiza cualquier dato bancario que haya cambiado. También puede subir documentos (RUT, certificado bancario).</p>
+
+  <h3>Paso 4: Confirmación</h3>
+  <p>Pantalla de éxito confirmando que los datos fueron recibidos. La actualización se guarda en la tabla <code>supplier_updates_2027</code> de Supabase para que el equipo de Two Travel la revise.</p>
+
+  <div class="note">
+    <span class="callout-icon">ℹ️</span>
+    <div class="callout-body"><strong>Para el equipo:</strong> la tabla <code>supplier_updates_2027</code> debe crearse manualmente en Supabase ejecutando el script SQL en <code>supabase/migrations/20261214_supplier_updates_2027.sql</code>.</div>
+  </div>
+</section>
+
+<!-- ═══ 21. TICKETS ═══ -->
+<section class="section" id="tickets">
+  <div class="section-badge">21 · Tickets</div>
+  <h2 class="section-title">Reportar bugs y mejoras</h2>
+  <p class="section-desc">Si encuentras algo que no funciona como debe, o tienes una idea de mejora, repórtalo. No asumas que alguien más lo reportó — probablemente no lo hizo.</p>
+
+  <h3>Qué reportar</h3>
+  <ul style="margin:8px 0 16px 20px;color:var(--text2);font-size:13px;line-height:2">
+    <li>Botones que no hacen nada al hacer clic</li>
+    <li>Datos que no se guardan o se borran solos</li>
+    <li>Pantallas en blanco o errores visibles</li>
+    <li>Funcionalidades que faltan o están incompletas</li>
+    <li>Cosas que son confusas o difíciles de usar</li>
+  </ul>
+
+  <h3>Cómo reportar</h3>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">Toma un screenshot</div><div class="step-desc">Captura la pantalla mostrando el problema. Si es un error, incluye el mensaje de error completo.</div></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">Describe el problema</div><div class="step-desc">Explica: qué intentabas hacer, qué pasó, qué esperabas que pasara.</div></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">Envíalo a Michel o Caro</div><div class="step-desc">Por WhatsApp o Slack en el canal correspondiente. Incluye screenshot + descripción.</div></div></div>
+  </div>
+
+  <div class="tip">
+    <span class="callout-icon">💡</span>
+    <div class="callout-body">Entre más detalle des (qué cliente, qué acción exacta, en qué navegador), más rápido se puede reproducir y arreglar el bug.</div>
+  </div>
+</section>
+
+<!-- ═══ 22. FAQ ═══ -->
+<section class="section" id="faq">
+  <div class="section-badge">22 · FAQ</div>
+  <h2 class="section-title">Preguntas frecuentes</h2>
+
+  <h3>¿Por qué no aparece un cliente que sé que existe?</h3>
+  <p>Revisa los filtros — puede estar filtrado por concierge, ciudad o estado. También haz clic en <strong>Refrescar</strong> para traer los datos más recientes. Si sigue sin aparecer, busca por su ID exacto en el campo de búsqueda.</p>
+
+  <h3>¿Puedo editar varios campos a la vez sin guardar entre campos?</h3>
+  <p>Sí. Puedes cambiar varios campos en el drawer y guardar todo al final con un solo clic en Guardar. No es necesario guardar entre cada campo.</p>
+
+  <h3>¿Qué pasa si dos personas editan el mismo cliente al mismo tiempo?</h3>
+  <p>El sistema usa "last write wins" — quien guarde último sobreescribe los cambios del otro. Coordina con tu equipo antes de editar un cliente que otra persona pueda estar modificando.</p>
+
+  <h3>¿Por qué el Tier 2 no muestra precios diferentes?</h3>
+  <p>Los precios Tier 2 deben estar configurados en el catálogo de servicios. Si un servicio no tiene precio tier_2, usa el precio base. Contacta al administrador para actualizar los precios del catálogo.</p>
+
+  <h3>¿Cómo sé si el cliente recibió su link de catálogo?</h3>
+  <p>Compass no tiene confirmación de entrega de links. Los links se generan cuando haces clic en copiar — depende de ti enviárselos por WhatsApp o email. Cuando el cliente complete el cuestionario, el estado cambia automáticamente a "Cliente envió respuestas".</p>
+
+  <h3>¿Por qué el itinerario no se sincronizó con Handoffs?</h3>
+  <p>La sincronización automática solo ocurre cuando el estado del cliente es "En preview", "En Travefy" o "Feedback enviado" al momento de guardar. Si el estado es "Activo" o "Editando", los Handoffs no se actualizan automáticamente.</p>
+
+  <h3>¿Puedo acceder a Compass desde el celular?</h3>
+  <p>Sí. La URL funciona en el navegador del celular, pero la interfaz está optimizada para desktop. Algunas funciones (como el editor de itinerario) son más cómodas con teclado y pantalla grande.</p>
+
+  <h3>¿Qué significa "NIT" en la solicitud de pago?</h3>
+  <p>NIT = Número de Identificación Tributaria. Es el número fiscal de los proveedores colombianos. Para proveedores extranjeros se usa pasaporte o el equivalente del país.</p>
+
+  <h3>¿Cómo cambio mi PIN?</h3>
+  <p>Los PINs los gestiona el administrador (Michel). Envíale un mensaje pidiendo que te lo cambie — no hay opción de auto-servicio para cambiar PIN.</p>
+
+  <h3>El formulario de pago muestra "Concepto, Proveedor, Monto y Fecha son requeridos" — ¿qué hago?</h3>
+  <p>Verifica que hayas llenado los cuatro campos marcados como requeridos: Concepto (descripción del pago), Proveedor (nombre del proveedor), Monto (valor numérico) y Fecha de pago (en formato YYYY-MM-DD).</p>
+
+  <h3>¿Dónde veo las solicitudes de pago ya aprobadas o pagadas?</h3>
+  <p>En el módulo de Finanzas usa el filtro de <strong>Estado</strong> → "Aprobada" o "Pagada". También puedes buscar por nombre del proveedor o cliente en el campo de búsqueda.</p>
+</section>
 
 </main>
 </div>
@@ -1370,7 +1100,7 @@ const observer = new IntersectionObserver((entries) => {
       if (active) active.classList.add('active');
     }
   });
-}, { threshold: 0.3, rootMargin: '-10% 0px -60% 0px' });
+}, { rootMargin: '-20% 0px -70% 0px' });
 sections.forEach(s => observer.observe(s));
 </script>
 </body>
