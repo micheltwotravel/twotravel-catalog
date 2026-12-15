@@ -409,6 +409,37 @@ function buildMsg(name, isReminder) {
     : `Hola *${name}* 👋 ¡Esperamos que estén muy bien! Les escribe Two Travel. Estamos actualizando nuestra base de proveedores para 2027 y nos gustaría contar con sus datos actualizados.\n\n¿Nos ayudan con este formulario? Solo toma 2 minutos:\n\n👉 ${FORM_URL}\n\n¡Mil gracias por su tiempo! 🙏`;
 }
 
+function buildWALink(sup, isReminder) {
+  const wa = (sup.wa||'').trim();
+  if (!wa) return '#';
+  const phone = wa.replace(/[\s\-\(\)]/g,'').replace(/^00/,'+');
+  const isPhone = /^\+?\d{7,15}$/.test(phone);
+  if (isPhone) {
+    const msg = buildMsg(sup.name, isReminder);
+    return `https://wa.me/${phone.replace('+','')}?text=${encodeURIComponent(msg)}`;
+  }
+  return wa; // group link
+}
+
+function onWAClick(id, name, isReminder) {
+  const sup = suppliers.find(s => s.id === id);
+  if (!sup) return;
+  const wa = (sup.wa||'').trim();
+  const phone = wa.replace(/[\s\-\(\)]/g,'').replace(/^00/,'+');
+  const isPhone = /^\+?\d{7,15}$/.test(phone);
+  const msg = buildMsg(name, isReminder);
+  navigator.clipboard.writeText(msg).catch(()=>{});
+  if (!isPhone && wa) showToast('💬 Mensaje copiado — pégalo en el grupo', 'ok');
+  if (!isReminder) {
+    sentTimestamps[id] = new Date().toISOString();
+    if (sup) { sup.sentAt = sentTimestamps[id]; sup.status = 'sent'; }
+    saveLocal();
+    pushSupplier(sup);
+    showToast('✓ Mensaje enviado', 'ok');
+    setTimeout(renderList, 300);
+  }
+}
+
 function openWA(id, name, isReminder) {
   const sup = suppliers.find(s => s.id === id);
   if (!sup) return;
@@ -534,12 +565,14 @@ function renderList() {
     else                    badge = `<span class="badge badge-pending">⏳ Pendiente</span>`;
 
     // Actions
+    const waLink = buildWALink(s, false);
+    const remLink = buildWALink(s, true);
     let actions = '';
     if (!resp) {
       const waTitle = st === 'pending' ? 'Enviar WhatsApp' : 'Reenviar WhatsApp';
-      actions += `<button class="abt abt-wa" onclick="openWA(${JSON.stringify(s.id)},${JSON.stringify(s.name)},false)" title="${waTitle}${!hasWA?' (sin número)':''}">📱</button>`;
+      actions += `<a class="abt abt-wa" href="${waLink}" target="_blank" rel="noopener" onclick="onWAClick(${JSON.stringify(s.id)},${JSON.stringify(s.name)},false)" title="${waTitle}${!hasWA?' (sin número)':''}">📱</a>`;
       if (st !== 'pending') {
-        actions += `<button class="abt abt-remind" onclick="openWA(${JSON.stringify(s.id)},${JSON.stringify(s.name)},true)" title="Enviar recordatorio">🔔</button>`;
+        actions += `<a class="abt abt-remind" href="${remLink}" target="_blank" rel="noopener" onclick="onWAClick(${JSON.stringify(s.id)},${JSON.stringify(s.name)},true)" title="Enviar recordatorio">🔔</a>`;
       }
       actions += `<button class="abt abt-check" onclick="markResponded(${JSON.stringify(s.id)})" title="Marcar como llenó">✓</button>`;
     }
