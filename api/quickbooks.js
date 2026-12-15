@@ -226,18 +226,28 @@ export default async function handler(req, res) {
 
       const itemRefCache = {};
       let incomeAcctIdCache = null;
-      async function resolveItemRef(qbCode) {
+      async function resolveItemRef(qbCode, description) {
         if (itemRefCache[qbCode]) return itemRefCache[qbCode];
-        // Search by name
+        // 1. Search by exact name match (the code itself, e.g. "SE022")
         const sq = await qbFetch(
           `${QB_BASE}/${realm_id}/query?query=${encodeURIComponent(`SELECT * FROM Item WHERE Name = '${qbCode.replace(/'/g,"\\'")}'`)}&minorversion=65`,
           { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } }
         );
         const sj = await sq.json();
-        let itemId = sj?.QueryResponse?.Item?.[0]?.Id;
-        // Create if not found
+        let found = sj?.QueryResponse?.Item?.[0];
+        // 2. If not found by name, search by Sku (the code may be a SKU on a differently-named item)
+        if (!found) {
+          const sq2 = await qbFetch(
+            `${QB_BASE}/${realm_id}/query?query=${encodeURIComponent(`SELECT * FROM Item WHERE Sku = '${qbCode.replace(/'/g,"\\'")}'`)}&minorversion=65`,
+            { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } }
+          );
+          const sj2 = await sq2.json();
+          found = sj2?.QueryResponse?.Item?.[0];
+        }
+        let itemId = found?.Id;
+        const itemName = found?.Name || description || qbCode;
+        // 3. Create if still not found — use human-readable description as name, qbCode as Sku
         if (!itemId) {
-          // Query Income account once and cache
           if (!incomeAcctIdCache) {
             const aq = await qbFetch(
               `${QB_BASE}/${realm_id}/query?query=${encodeURIComponent("SELECT * FROM Account WHERE AccountType = 'Income' MAXRESULTS 1")}&minorversion=65`,
@@ -246,16 +256,19 @@ export default async function handler(req, res) {
             const aj = await aq.json();
             incomeAcctIdCache = aj?.QueryResponse?.Account?.[0]?.Id || "1";
           }
+          const itemName2 = description || qbCode;
           const cr = await qbFetch(`${QB_BASE}/${realm_id}/item?minorversion=65`, {
             method: "POST",
             headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json" },
-            body: JSON.stringify({ Name: qbCode, Type: "Service", IncomeAccountRef: { value: incomeAcctIdCache } }),
+            body: JSON.stringify({ Name: itemName2, Sku: qbCode, Type: "Service", IncomeAccountRef: { value: incomeAcctIdCache } }),
           });
           const cj = await cr.json();
           itemId = cj?.Item?.Id;
           if (!itemId) throw new Error(`Could not create QB item "${qbCode}": ${JSON.stringify(cj)}`);
+          itemRefCache[qbCode] = { value: itemId, name: itemName2 };
+          return itemRefCache[qbCode];
         }
-        itemRefCache[qbCode] = { value: itemId, name: qbCode };
+        itemRefCache[qbCode] = { value: itemId, name: itemName };
         return itemRefCache[qbCode];
       }
 
@@ -263,7 +276,7 @@ export default async function handler(req, res) {
       const Line = [];
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
-        const itemRef = await resolveItemRef(it.qbCode);
+        const itemRef = await resolveItemRef(it.qbCode, it.description);
         Line.push({
           LineNum:     i + 1,
           Amount:      parseFloat(it.unitPrice || 0) * parseFloat(it.qty || 1),
