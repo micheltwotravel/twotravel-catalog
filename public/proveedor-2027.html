@@ -262,7 +262,7 @@
 <script>
 const SUPABASE_URL = 'https://zcgisoigfzytpanoaomq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_7k9A4WP1x7hDQdrsHY52jQ_Rpj3ASjU';
-const TABLE = 'supplier_updates_2027';
+const TABLE = 'supplier_tracking_2027';
 
 let foundRecord = null;
 let needsBasicEdit = false;
@@ -299,7 +299,7 @@ async function lookup() {
   document.getElementById('s1label').style.display = 'none';
   document.getElementById('s1spin').style.display = 'block';
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?nit=eq.${nit}&limit=1`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?nit=eq.${nit}&select=id,name,nit,city,type,wa&limit=1`, {
       headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY }
     });
     const data = await r.json();
@@ -327,11 +327,8 @@ function showInfo(r) {
   const fields = [
     ['Nombre / Empresa', r.name],
     ['NIT / CC', r.nit],
-    ['Contacto', r.contact],
-    ['Teléfono / WhatsApp', r.phone],
-    ['Email', r.email],
     ['Ciudad', r.city],
-    ['Categoría', r.category],
+    ['Categoría', r.type],
   ].filter(([,v]) => v);
   document.getElementById('infoDisplay').innerHTML = fields.map(([k,v]) =>
     `<div class="info-row"><div class="info-label">${k}</div><div class="info-val">${v}</div></div>`
@@ -365,36 +362,38 @@ async function submit() {
     fileName = fileInput.files[0].name;
   }
 
-  const record = {
-    nit,
-    name:     needsBasicEdit ? document.getElementById('eName').value.trim() : foundRecord?.name || '',
-    contact:  needsBasicEdit ? document.getElementById('eContact').value.trim() : foundRecord?.contact || '',
-    phone:    needsBasicEdit ? document.getElementById('ePhone').value.trim() : foundRecord?.phone || '',
-    email:    needsBasicEdit ? document.getElementById('eEmail').value.trim() : foundRecord?.email || '',
-    city:     needsBasicEdit ? document.getElementById('eCity').value.trim() : foundRecord?.city || '',
+  const contactName = needsBasicEdit ? document.getElementById('eContact').value.trim() : '';
+  const phone       = needsBasicEdit ? document.getElementById('ePhone').value.trim() : '';
+  const email       = needsBasicEdit ? document.getElementById('eEmail').value.trim() : '';
+  const enteredName = needsBasicEdit ? document.getElementById('eName').value.trim() : foundRecord?.name || '';
+  const enteredCity = needsBasicEdit ? document.getElementById('eCity').value.trim() : foundRecord?.city || '';
+
+  const notes = JSON.stringify({
+    contact: contactName, phone, email,
     rates_changed: ratesChanged,
     rate_link: fileUrl,
     rate_file_name: fileName,
     comments: document.getElementById('comments').value.trim(),
-    submitted_at: new Date().toISOString(),
-    status: 'submitted',
-  };
+    responded_at: new Date().toISOString()
+  });
 
   try {
-    const method = foundRecord?.id ? 'PATCH' : 'POST';
-    const url = foundRecord?.id
-      ? `${SUPABASE_URL}/rest/v1/${TABLE}?id=eq.${foundRecord.id}`
-      : `${SUPABASE_URL}/rest/v1/${TABLE}`;
-    const res = await fetch(url, {
-      method,
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: 'Bearer ' + SUPABASE_KEY,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal'
-      },
-      body: JSON.stringify(record)
-    });
+    let res;
+    if (foundRecord?.id) {
+      // Update existing tracking row
+      res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?id=eq.${foundRecord.id}`, {
+        method: 'PATCH',
+        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ status: 'responded', notes })
+      });
+    } else {
+      // Insert new entry for unlisted supplier
+      res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ nit, name: enteredName, city: enteredCity, status: 'responded', notes })
+      });
+    }
     if (!res.ok) throw new Error(res.status);
     goStep(4);
   } catch(e) {

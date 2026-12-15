@@ -321,8 +321,6 @@ const LS_KEY       = 'tt_suppliers_2027';
 const LS_SENT      = 'tt_suppliers_sent_2027';
 
 let suppliers = [];
-let respondedNits = new Set();
-let respondedNames = new Set();
 let sentTimestamps = {};
 
 // ── LOCAL STORAGE ─────────────────────────────────────
@@ -356,33 +354,13 @@ async function loadFromSupabase() {
   } catch(e) { console.warn('tracking load:', e); }
 }
 
-// ── SUPABASE: sync responses from form ────────────────
+// ── SUPABASE: reload tracking to get latest status ────
 async function syncFromSupabase() {
   document.getElementById('lastSync').textContent = 'Sincronizando…';
-  try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}?select=nit,name,contact`, {
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
-    });
-    const json = await r.json();
-    if (!r.ok) {
-      // Table may not exist yet
-      const msg = json?.message || '';
-      document.getElementById('lastSync').textContent = msg.includes('Could not find') ? '⚠ Tabla respuestas sin crear' : 'Sin conexión';
-      renderList(); return;
-    }
-    respondedNits   = new Set();
-    respondedNames  = new Set();
-    json.forEach(row => {
-      if (row.nit) respondedNits.add(String(row.nit).trim().replace(/\s/g,''));
-      const n = (row.name || row.contact || '').toLowerCase().trim();
-      if (n) respondedNames.add(n);
-    });
-    const t = new Date().toLocaleTimeString('es-CO', { hour:'2-digit', minute:'2-digit' });
-    document.getElementById('lastSync').textContent = `↺ ${t} · ${json.length} resp.`;
-  } catch(e) {
-    document.getElementById('lastSync').textContent = 'Sin conexión';
-    console.warn('sync:', e);
-  }
+  await loadFromSupabase();
+  const t = new Date().toLocaleTimeString('es-CO', { hour:'2-digit', minute:'2-digit' });
+  const responded = suppliers.filter(s => s.status === 'responded').length;
+  document.getElementById('lastSync').textContent = `↺ ${t} · ${responded} resp.`;
   renderList();
 }
 
@@ -406,10 +384,7 @@ async function pushSupplier(sup) {
 
 // ── HELPERS ───────────────────────────────────────────
 function isResponded(s) {
-  const nit = String(s.nit||'').trim().replace(/\s/g,'');
-  if (nit && respondedNits.has(nit)) return true;
-  const name = (s.name||'').toLowerCase().trim();
-  return name && respondedNames.has(name);
+  return s.status === 'responded';
 }
 
 function daysSince(ts) {
@@ -468,9 +443,6 @@ function openWA(id, name, isReminder) {
 function markResponded(id) {
   const sup = suppliers.find(s => s.id === id);
   if (!sup) return;
-  // Add to responded sets so it shows immediately
-  respondedNames.add(sup.name.toLowerCase().trim());
-  if (sup.nit) respondedNits.add(sup.nit.trim().replace(/\s/g,''));
   sup.status = 'responded';
   saveLocal();
   pushSupplier(sup);
