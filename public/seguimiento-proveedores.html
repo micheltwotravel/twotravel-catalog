@@ -595,15 +595,24 @@ function renderList() {
     else if (st==='sent')   badge = `<span class="badge badge-sent">📤 Enviado${days===0?' hoy':` ${days}d`}</span>`;
     else                    badge = `<span class="badge badge-pending">⏳ Pendiente</span>`;
 
-    // Actions
-    const waLink = buildWALink(s, false);
+    // Actions — phone: <a href="wa.me/...">; group: <button> (shows modal)
+    const waLink  = buildWALink(s, false);
     const remLink = buildWALink(s, true);
+    const isPhone = waLink !== '#' && waLink !== '';
     let actions = '';
     if (!resp) {
       const waTitle = st === 'pending' ? 'Enviar WhatsApp' : 'Reenviar WhatsApp';
-      actions += `<a class="abt abt-wa" href="${waLink}" target="_blank" rel="noopener" onclick="onWAClick(${JSON.stringify(s.id)},${JSON.stringify(s.name)},false)" title="${waTitle}${!hasWA?' (sin número)':''}">📱</a>`;
+      if (isPhone) {
+        actions += `<a class="abt abt-wa" href="${waLink}" target="_blank" rel="noopener" onclick="onWAClick(${JSON.stringify(s.id)},${JSON.stringify(s.name)},false)" title="${waTitle}">📱</a>`;
+      } else {
+        actions += `<button class="abt abt-wa" onclick="onWAClick(${JSON.stringify(s.id)},${JSON.stringify(s.name)},false)" title="${waTitle}${!hasWA?' (sin número)':''}">📱</button>`;
+      }
       if (st !== 'pending') {
-        actions += `<a class="abt abt-remind" href="${remLink}" target="_blank" rel="noopener" onclick="onWAClick(${JSON.stringify(s.id)},${JSON.stringify(s.name)},true)" title="Enviar recordatorio">🔔</a>`;
+        if (isPhone) {
+          actions += `<a class="abt abt-remind" href="${remLink}" target="_blank" rel="noopener" onclick="onWAClick(${JSON.stringify(s.id)},${JSON.stringify(s.name)},true)" title="Enviar recordatorio">🔔</a>`;
+        } else {
+          actions += `<button class="abt abt-remind" onclick="onWAClick(${JSON.stringify(s.id)},${JSON.stringify(s.name)},true)" title="Enviar recordatorio">🔔</button>`;
+        }
       }
       actions += `<button class="abt abt-check" onclick="markResponded(${JSON.stringify(s.id)})" title="Marcar como llenó">✓</button>`;
     }
