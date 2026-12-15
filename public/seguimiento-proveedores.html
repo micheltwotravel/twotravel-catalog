@@ -439,6 +439,10 @@ function buildWALink(sup, isReminder) {
   return '#'; // group link — handled by modal
 }
 
+function onWAData(el) {
+  onWAClick(el.dataset.id, el.dataset.name, el.dataset.rem === 'true');
+}
+
 function onWAClick(id, name, isReminder) {
   const sup = suppliers.find(s => s.id === id);
   if (!sup) return;
@@ -595,28 +599,29 @@ function renderList() {
     else if (st==='sent')   badge = `<span class="badge badge-sent">📤 Enviado${days===0?' hoy':` ${days}d`}</span>`;
     else                    badge = `<span class="badge badge-pending">⏳ Pendiente</span>`;
 
-    // Actions — phone: <a href="wa.me/...">; group: <button> (shows modal)
-    const waLink  = buildWALink(s, false);
-    const remLink = buildWALink(s, true);
+    // Actions — use data-id/data-name to avoid quoting issues in onclick
+    const waLink = buildWALink(s, false);
     const isPhone = waLink !== '#' && waLink !== '';
+    const did = esc(s.id), dname = esc(s.name);
     let actions = '';
     if (!resp) {
       const waTitle = st === 'pending' ? 'Enviar WhatsApp' : 'Reenviar WhatsApp';
       if (isPhone) {
-        actions += `<a class="abt abt-wa" href="${waLink}" target="_blank" rel="noopener" onclick="onWAClick(${JSON.stringify(s.id)},${JSON.stringify(s.name)},false)" title="${waTitle}">📱</a>`;
+        actions += `<a class="abt abt-wa" href="${waLink}" target="_blank" rel="noopener" data-id="${did}" data-name="${dname}" data-rem="false" onclick="onWAData(this)" title="${waTitle}">📱</a>`;
       } else {
-        actions += `<button class="abt abt-wa" onclick="onWAClick(${JSON.stringify(s.id)},${JSON.stringify(s.name)},false)" title="${waTitle}${!hasWA?' (sin número)':''}">📱</button>`;
+        actions += `<button class="abt abt-wa" data-id="${did}" data-name="${dname}" data-rem="false" onclick="onWAData(this)" title="${waTitle}${!hasWA?' (sin número)':''}">📱</button>`;
       }
       if (st !== 'pending') {
+        const remLink = buildWALink(s, true);
         if (isPhone) {
-          actions += `<a class="abt abt-remind" href="${remLink}" target="_blank" rel="noopener" onclick="onWAClick(${JSON.stringify(s.id)},${JSON.stringify(s.name)},true)" title="Enviar recordatorio">🔔</a>`;
+          actions += `<a class="abt abt-remind" href="${remLink}" target="_blank" rel="noopener" data-id="${did}" data-name="${dname}" data-rem="true" onclick="onWAData(this)" title="Enviar recordatorio">🔔</a>`;
         } else {
-          actions += `<button class="abt abt-remind" onclick="onWAClick(${JSON.stringify(s.id)},${JSON.stringify(s.name)},true)" title="Enviar recordatorio">🔔</button>`;
+          actions += `<button class="abt abt-remind" data-id="${did}" data-name="${dname}" data-rem="true" onclick="onWAData(this)" title="Enviar recordatorio">🔔</button>`;
         }
       }
-      actions += `<button class="abt abt-check" onclick="markResponded(${JSON.stringify(s.id)})" title="Marcar como llenó">✓</button>`;
+      actions += `<button class="abt abt-check" data-id="${did}" onclick="markResponded(this.dataset.id)" title="Marcar como llenó">✓</button>`;
     }
-    actions += `<button class="abt abt-del" onclick="deleteSupplier(${JSON.stringify(s.id)})" title="Eliminar">✕</button>`;
+    actions += `<button class="abt abt-del" data-id="${did}" onclick="deleteSupplier(this.dataset.id)" title="Eliminar">✕</button>`;
 
     return `<tr class="${resp?'responded':st==='remind'?'needs-remind':''}">
       <td class="td-name">${esc(s.name)}${s.nit?`<small>${esc(s.nit)}</small>`:''}</td>
