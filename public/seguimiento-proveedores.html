@@ -252,6 +252,7 @@ td:last-child{padding-right:20px}
     <input type="checkbox" id="filterWA" onchange="renderList()" style="accent-color:var(--gold)"> Solo con WA
   </label>
   <div class="ml" style="display:flex;gap:6px">
+    <button class="btn btn-gold" onclick="startBulkSend()" title="Enviar mensaje a todos los pendientes con WA">📱 Enviar a todos</button>
     <button class="btn btn-ghost" onclick="openAddModal()">+ Agregar</button>
   </div>
 </div>
@@ -284,15 +285,18 @@ td:last-child{padding-right:20px}
 <div class="overlay" id="waMsgModal" style="display:none" onclick="if(event.target===this)closeWAModal()">
   <div class="modal" style="max-width:480px">
     <div class="mhdr">
-      <span class="mtitle">📱 Mensaje WhatsApp</span>
+      <span class="mtitle" id="waMsgTitle">📱 Mensaje WhatsApp</span>
       <button class="xbtn" onclick="closeWAModal()">×</button>
     </div>
     <div class="mbody">
-      <p style="font-size:11px;color:var(--muted);margin:0 0 8px">Copia el mensaje y pégalo en el grupo:</p>
+      <p id="waMsgHint" style="font-size:11px;color:var(--muted);margin:0 0 8px">Copia el mensaje y pégalo en el grupo:</p>
       <textarea id="waMsgText" readonly style="width:100%;min-height:140px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:10px;font-size:13px;color:var(--text);font-family:inherit;resize:none;line-height:1.5"></textarea>
       <div style="display:flex;gap:8px;margin-top:12px">
         <button class="btn btn-gold" style="flex:1" onclick="copyWAMsg()">📋 Copiar mensaje</button>
-        <a id="waGroupLink" class="btn btn-ghost" style="flex:1;justify-content:center" href="#" target="_blank" rel="noopener" onclick="closeWAModal()">Abrir grupo →</a>
+        <a id="waGroupLink" class="btn btn-ghost" style="flex:1;justify-content:center" href="#" target="_blank" rel="noopener" onclick="onGroupLinkClick()">Abrir grupo →</a>
+      </div>
+      <div id="waBulkNext" style="display:none;margin-top:10px">
+        <button class="btn btn-ghost" style="width:100%" onclick="bulkNext()">Siguiente proveedor →</button>
       </div>
     </div>
   </div>
@@ -467,7 +471,47 @@ function onWAClick(id, name, isReminder) {
   }
 }
 
-function closeWAModal() { document.getElementById('waMsgModal').style.display = 'none'; }
+let bulkQueue = [];
+let bulkIdx = 0;
+
+function startBulkSend() {
+  bulkQueue = suppliers.filter(s => !!(s.wa||'').trim() && getRowStatus(s) === 'pending');
+  if (!bulkQueue.length) { showToast('No hay pendientes con WA', 'warn'); return; }
+  bulkIdx = 0;
+  showBulkModal(bulkIdx);
+}
+
+function showBulkModal(idx) {
+  const s = bulkQueue[idx];
+  if (!s) { closeWAModal(); showToast(`✓ Listo — ${bulkQueue.length} mensajes`, 'ok'); return; }
+  const wa = (s.wa||'').trim();
+  document.getElementById('waMsgTitle').textContent = `📱 ${idx+1}/${bulkQueue.length} — ${s.name}`;
+  document.getElementById('waMsgHint').textContent = 'Copia el mensaje y pégalo en el grupo:';
+  document.getElementById('waMsgText').value = buildMsg(s.name, false);
+  document.getElementById('waGroupLink').href = wa;
+  document.getElementById('waBulkNext').style.display = idx < bulkQueue.length - 1 ? 'block' : 'none';
+  document.getElementById('waMsgModal').style.display = 'flex';
+  // Mark as sent
+  sentTimestamps[s.id] = new Date().toISOString();
+  s.sentAt = sentTimestamps[s.id]; s.status = 'sent';
+  saveLocal(); pushSupplier(s);
+}
+
+function bulkNext() { bulkIdx++; showBulkModal(bulkIdx); }
+
+function onGroupLinkClick() {
+  if (bulkQueue.length && bulkIdx < bulkQueue.length) {
+    setTimeout(() => { document.getElementById('waBulkNext').style.display = 'block'; }, 300);
+  } else {
+    closeWAModal();
+  }
+}
+
+function closeWAModal() {
+  document.getElementById('waMsgModal').style.display = 'none';
+  bulkQueue = []; bulkIdx = 0;
+  renderList();
+}
 function copyWAMsg() {
   const txt = document.getElementById('waMsgText');
   navigator.clipboard.writeText(txt.value).then(() => showToast('📋 Mensaje copiado', 'ok')).catch(() => {
