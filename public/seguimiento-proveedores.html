@@ -436,7 +436,7 @@ function buildWALink(sup, isReminder) {
     const msg = buildMsg(sup.name, isReminder);
     return `https://wa.me/${phone.replace('+','')}?text=${encodeURIComponent(msg)}`;
   }
-  return wa; // group link
+  return '#'; // group link — handled by modal
 }
 
 function onWAClick(id, name, isReminder) {
