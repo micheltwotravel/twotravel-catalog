@@ -213,17 +213,17 @@ td:last-child{padding-right:20px}
 
 <!-- STATS -->
 <div class="stats">
-  <div class="stat gold">
+  <div class="stat gold" onclick="setFilter('all')" style="cursor:pointer" title="Ver todos">
     <span class="stat-n" id="statTotal">0</span>
     <span class="stat-l">Total</span>
   </div>
-  <div class="stat green">
+  <div class="stat green" onclick="setFilter('responded')" style="cursor:pointer" title="Ver los que llenaron">
     <span class="stat-n" id="statResponded">0</span>
-    <span class="stat-l">Llenaron</span>
+    <span class="stat-l">Llenaron ↗</span>
   </div>
-  <div class="stat orange">
+  <div class="stat orange" onclick="setFilter('pending')" style="cursor:pointer" title="Ver pendientes">
     <span class="stat-n" id="statPending">0</span>
-    <span class="stat-l">Pendientes</span>
+    <span class="stat-l">Pendientes ↗</span>
   </div>
   <div class="prog-wrap">
     <div class="prog-row">
@@ -488,6 +488,11 @@ function getRowStatus(s) {
   return 'pending';
 }
 
+function setFilter(val) {
+  document.getElementById('filterStatus').value = val;
+  renderList();
+}
+
 function renderList() {
   updateStats();
   updateCityFilter();
@@ -537,7 +542,7 @@ function renderList() {
     if (!resp) {
       const waTitle = st === 'pending' ? 'Enviar WhatsApp' : 'Reenviar WhatsApp';
       actions += `<button class="abt abt-wa" onclick="openWA(${JSON.stringify(s.id)},${JSON.stringify(s.name)},false)" title="${waTitle}${!hasWA?' (sin número)':''}">📱</button>`;
-      if (st === 'remind' || st === 'sent') {
+      if (st !== 'pending') {
         actions += `<button class="abt abt-remind" onclick="openWA(${JSON.stringify(s.id)},${JSON.stringify(s.name)},true)" title="Enviar recordatorio">🔔</button>`;
       }
       actions += `<button class="abt abt-check" onclick="markResponded(${JSON.stringify(s.id)})" title="Marcar como llenó">✓</button>`;
