@@ -419,13 +419,19 @@ function openWA(id, name, isReminder) {
   const phone = wa.replace(/[\s\-\(\)]/g,'').replace(/^00/,'+');
   const isPhone = /^\+?\d{7,15}$/.test(phone);
 
+  const openLink = (url) => {
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  };
+
   if (isPhone) {
     const encoded = encodeURIComponent(msg);
-    window.open(`https://wa.me/${phone.replace('+','')}?text=${encoded}`, '_blank');
+    openLink(`https://wa.me/${phone.replace('+','')}?text=${encoded}`);
   } else if (wa) {
-    // Group link or wa.me without text
+    // Group link — copy message then open group
     navigator.clipboard.writeText(msg).catch(()=>{});
-    window.open(wa, '_blank');
+    openLink(wa);
     showToast('💬 Mensaje copiado — pégalo en el grupo', 'ok');
   } else {
     // No WA — just copy
