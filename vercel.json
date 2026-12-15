@@ -27,7 +27,8 @@
     "api/whatsapp.js":      { "maxDuration": 15 },
     "api/og.js":            { "maxDuration": 10 },
     "api/slack-events.js":  { "maxDuration": 10 },
-    "api/compass.js":       { "maxDuration": 30 },
-    "api/compass-admin.js": { "maxDuration": 10 }
+    "api/compass.js":          { "maxDuration": 30 },
+    "api/compass-admin.js":    { "maxDuration": 10 },
+    "api/compass-webhooks.js": { "maxDuration": 30 }
   }
 }
