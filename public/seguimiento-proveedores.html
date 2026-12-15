@@ -419,11 +419,7 @@ function openWA(id, name, isReminder) {
   const phone = wa.replace(/[\s\-\(\)]/g,'').replace(/^00/,'+');
   const isPhone = /^\+?\d{7,15}$/.test(phone);
 
-  const openLink = (url) => {
-    const a = document.createElement('a');
-    a.href = url; a.target = '_blank'; a.rel = 'noopener';
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  };
+  const openLink = (url) => { window.open(url, '_blank'); };
 
   if (isPhone) {
     const encoded = encodeURIComponent(msg);
