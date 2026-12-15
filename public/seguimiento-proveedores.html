@@ -280,6 +280,24 @@ td:last-child{padding-right:20px}
 <!-- TOAST -->
 <div class="toast" id="toast"></div>
 
+<!-- WA MESSAGE MODAL -->
+<div class="overlay" id="waMsgModal" style="display:none" onclick="if(event.target===this)closeWAModal()">
+  <div class="modal" style="max-width:480px">
+    <div class="mhdr">
+      <span class="mtitle">📱 Mensaje WhatsApp</span>
+      <button class="xbtn" onclick="closeWAModal()">×</button>
+    </div>
+    <div class="mbody">
+      <p style="font-size:11px;color:var(--muted);margin:0 0 8px">Copia el mensaje y pégalo en el grupo:</p>
+      <textarea id="waMsgText" readonly style="width:100%;min-height:140px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:10px;font-size:13px;color:var(--text);font-family:inherit;resize:none;line-height:1.5"></textarea>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-gold" style="flex:1" onclick="copyWAMsg()">📋 Copiar mensaje</button>
+        <a id="waGroupLink" class="btn btn-ghost" style="flex:1;justify-content:center" href="#" target="_blank" rel="noopener" onclick="closeWAModal()">Abrir grupo →</a>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ADD MODAL -->
 <div class="overlay" id="addModal" style="display:none" onclick="if(event.target===this)closeAddModal()">
   <div class="modal">
@@ -428,16 +446,29 @@ function onWAClick(id, name, isReminder) {
   const phone = wa.replace(/[\s\-\(\)]/g,'').replace(/^00/,'+');
   const isPhone = /^\+?\d{7,15}$/.test(phone);
   const msg = buildMsg(name, isReminder);
-  navigator.clipboard.writeText(msg).catch(()=>{});
-  if (!isPhone && wa) showToast('💬 Mensaje copiado — pégalo en el grupo', 'ok');
+
+  if (!isPhone && wa) {
+    // Group link — show modal with message + link
+    document.getElementById('waMsgText').value = msg;
+    document.getElementById('waGroupLink').href = wa;
+    document.getElementById('waMsgModal').style.display = 'flex';
+  }
+
   if (!isReminder) {
     sentTimestamps[id] = new Date().toISOString();
     if (sup) { sup.sentAt = sentTimestamps[id]; sup.status = 'sent'; }
     saveLocal();
     pushSupplier(sup);
-    showToast('✓ Mensaje enviado', 'ok');
     setTimeout(renderList, 300);
   }
+}
+
+function closeWAModal() { document.getElementById('waMsgModal').style.display = 'none'; }
+function copyWAMsg() {
+  const txt = document.getElementById('waMsgText');
+  navigator.clipboard.writeText(txt.value).then(() => showToast('📋 Mensaje copiado', 'ok')).catch(() => {
+    txt.select(); document.execCommand('copy'); showToast('📋 Mensaje copiado', 'ok');
+  });
 }
 
 function openWA(id, name, isReminder) {
