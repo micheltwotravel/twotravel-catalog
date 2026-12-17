@@ -106,8 +106,11 @@ td{padding:10px 12px;font-size:13px;vertical-align:middle}
 td:first-child{padding-left:20px}
 td:last-child{padding-right:20px}
 
-.td-name{font-weight:500;color:var(--text);max-width:200px}
+.td-name{font-weight:500;color:var(--text);max-width:220px}
 .td-name small{display:block;font-size:10px;color:var(--muted);font-weight:400;margin-top:1px}
+.docs-list{display:flex;flex-direction:column;gap:2px;margin-top:4px}
+.doc-link{display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--gold);font-weight:500;text-decoration:none;padding:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.doc-link:hover{text-decoration:underline}
 .td-type{font-size:11px;color:var(--muted);max-width:150px;line-height:1.3}
 .city-tag{
   display:inline-block;font-size:10px;padding:2px 7px;border-radius:99px;
@@ -667,8 +670,20 @@ function renderList() {
     }
     actions += `<button class="abt abt-del" data-id="${did}" onclick="deleteSupplier(this.dataset.id)" title="Eliminar">✕</button>`;
 
+    // Parse document links from notes if JSON array
+    let docsHtml = '';
+    try {
+      const notesStr = (s.notes||'').trim();
+      if (notesStr.startsWith('[')) {
+        const docs = JSON.parse(notesStr);
+        if (docs.length) {
+          docsHtml = `<div class="docs-list">${docs.map(d=>`<a class="doc-link" href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc(d.nombre)}">📄 ${esc(d.nombre)}</a>`).join('')}</div>`;
+        }
+      }
+    } catch {}
+
     return `<tr class="${resp?'responded':st==='remind'?'needs-remind':''}">
-      <td class="td-name">${esc(s.name)}${s.nit?`<small>${esc(s.nit)}</small>`:''}</td>
+      <td class="td-name">${esc(s.name)}${s.nit?`<small>${esc(s.nit)}</small>`:''}${docsHtml}</td>
       <td class="td-type">${esc(s.type||'—')}</td>
       <td>${s.city?`<span class="city-tag">${esc(s.city)}</span>`:'-'}</td>
       <td>${badge}</td>
