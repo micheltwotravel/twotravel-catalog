@@ -77,6 +77,14 @@ tbody tr:last-child td{border-bottom:none}
 .btn-green{background:rgba(22,163,74,.1);color:#4ade80;border-color:rgba(22,163,74,.2)}
 @media(max-width:768px){.sidebar{display:none}.content{padding:28px 20px}.toc-grid{grid-template-columns:1fr}}
 html{scroll-behavior:smooth}
+.vc{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid rgba(201,169,110,.3);border-radius:10px;padding:14px 18px;margin-bottom:28px;text-decoration:none;color:var(--text);transition:border-color .15s}
+.vc:hover{border-color:var(--gold);text-decoration:none}
+.vc-play{width:40px;height:40px;border-radius:50%;background:#ff4d2e;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;flex-shrink:0}
+.vc-info{flex:1}
+.vc-label{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:3px}
+.vc-title{font-size:13.5px;font-weight:600;color:var(--text)}
+.vc-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.vc-cta{font-size:11.5px;font-weight:600;color:var(--gold);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -132,6 +140,16 @@ html{scroll-behavior:smooth}
   <h1 class="manual-title">Manual de Usuario</h1>
   <p class="manual-lead">Guía exhaustiva de Compass. Cada botón, cada campo, cada acción documentada. Si alguien dice que no sabe cómo funciona algo, que abra esta página.</p>
 </div>
+
+<a href="https://www.loom.com/share/796052a0f862454297b9f82a718d1b42" target="_blank" rel="noopener" class="vc">
+  <div class="vc-play">▶</div>
+  <div class="vc-info">
+    <div class="vc-label">Video Introductorio</div>
+    <div class="vc-title">Intro a Compass — cómo usar el panel</div>
+    <div class="vc-sub">Michel · Loom · Diciembre 2026</div>
+  </div>
+  <div class="vc-cta">Ver video →</div>
+</a>
 
 <div class="toc">
   <div class="toc-title">Contenido</div>
