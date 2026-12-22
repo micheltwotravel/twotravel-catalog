@@ -78,6 +78,10 @@ function rowToBoda(row) {
     seating:     parseJ(row.seating,     []),
     studio:      parseJ(row.studio,      []),
     documents:   parseJ(row.documents,   []),
+    floorUrl:    row.floorUrl    || "",
+    plan:        parseJ(row.plan,        null),
+    ...(Array.isArray(row.weddingEvents) && row.weddingEvents.length ? { weddingEvents: row.weddingEvents } : {}),
+    ...(row.dayModes && typeof row.dayModes === "object" ? { dayModes: row.dayModes } : {}),
   };
 }
 
@@ -180,6 +184,9 @@ async function apiSaveNotes(id, boda) {
     payments: boda.payments || [], contracts: boda.contracts || [],
     seating: boda.seating || [], studio: boda.studio || [],
     documents: boda.documents || [],
+    // días del evento y visibilidad por día: antes no se guardaban y se perdían al recargar
+    ...(Array.isArray(boda.weddingEvents) && boda.weddingEvents.length ? { weddingEvents: boda.weddingEvents } : {}),
+    ...(boda.dayModes && typeof boda.dayModes === "object" ? { dayModes: boda.dayModes } : {}),
   };
   const merged = { ...(existing?.data || {}), ...updates };
   const { error } = await supabase.from("bodas").update({ data: merged }).eq("id", id);
@@ -2193,11 +2200,9 @@ function TableViz({table, tGuests, isSelected}) {
 
   /* ── Non-table elements ── */
   if(table.type&&table.type!=="mesa"){
-    const rawW=Math.max(20,Number(table.w)||120);
-    const rawH=Math.max(20,Number(table.h)||80);
-    const _scl=Math.min(1,600/Math.max(rawW,rawH));
-    const bw=Math.round(rawW*_scl);
-    const bh=Math.round(rawH*_scl);
+    /* 1 unidad local = 1 cm; la escala real la aplica el contenedor (pxPerM) */
+    const bw=Math.round(Math.max(20,Math.min(3000,Number(table.w)||120)));
+    const bh=Math.round(Math.max(20,Math.min(3000,Number(table.h)||80)));
     const sel=isSelected?R.accent:R.gold;
     const lbl=<text x={2+bw/2} y={bh+16} textAnchor="middle" fontSize={8} fontFamily="'Jost',sans-serif" fill={R.muted}>{nameText(table.name)}</text>;
     const dim=<text x={2+bw/2} y={bh+26} textAnchor="middle" fontSize={7} fontFamily="'Jost',sans-serif" fill={R.gold}>{bw}×{bh}cm</text>;
@@ -2345,10 +2350,11 @@ function TableViz({table, tGuests, isSelected}) {
 
   /* ── Round table — real scale ── */
   if(table.shape==="Redonda"){
-    const dia=Math.max(50,Math.min(280,Number(table.w)||120));
+    const dia=Math.max(50,Math.min(400,Number(table.w)||120));
     const Rt=dia/2;
     const shown=Math.min(total,20);
-    const rc=Math.max(9,Math.min(16,dia*0.1));
+    /* silla real ≈ 45 cm; se reduce solo si no caben alrededor */
+    const rc=Math.max(9,Math.min(22,(Math.PI*(Rt+27))/Math.max(1,shown)*0.9));
     const Rc=Rt+5+rc;
     const sz=(Rc+rc+6)*2; const cx=sz/2, cy=sz/2;
     const fSize=Math.max(7,Math.min(13,Rt*0.28));
@@ -2377,11 +2383,12 @@ function TableViz({table, tGuests, isSelected}) {
   }
 
   /* ── Rectangular / Imperial / Cuadrada — real scale ── */
-  const tw=Math.max(60,Math.min(500,Number(table.w)||(table.shape==="Imperial"?400:240)));
-  const th=Math.max(40,Math.min(200,Number(table.h)||75));
+  const tw=Math.max(60,Math.min(1200,Number(table.w)||(table.shape==="Imperial"?400:240)));
+  const th=Math.max(40,Math.min(300,Number(table.h)||75));
   const perTop=Math.ceil(total/2), perBot=total-perTop;
-  const cw=Math.min(30,Math.max(12,tw/Math.max(1,perTop)*0.7));
-  const ch=Math.max(14,Math.min(26,th*0.35));
+  /* silla real ≈ 45×45 cm; se angosta solo si no caben a lo largo */
+  const cw=Math.min(45,Math.max(12,tw/Math.max(1,perTop)*0.85));
+  const ch=Math.max(14,Math.min(45,cw));
   const gap=6;
   const svgW=tw+8, svgH=th+2*(ch+gap)+8;
   const ty=ch+gap+4;
@@ -2477,10 +2484,21 @@ const VENUE_FLOORS = {
   ],
 };
 
+/* ── Unidades del plano ── */
+const FT_IN_M=0.3048;
+function fmtLen(m,unit){
+  const ft=m/FT_IN_M;
+  const a=`${m<10?m.toFixed(2):m.toFixed(1)} m`;
+  const b=`${ft.toFixed(1)} ft`;
+  return unit==="ft"?`${b} · ${a}`:`${a} · ${b}`;
+}
+function fmtCm(cm,unit){ const c=Number(cm)||0; return unit==="ft"?`${(c/30.48).toFixed(1)} ft`:`${(c/100).toFixed(2)} m`; }
+const GRID_OPTS={m:[[50,"50 cm"],[100,"1 m"],[200,"2 m"]],ft:[[30.48,"1 ft"],[152.4,"5 ft"],[304.8,"10 ft"]]};
+
 function SeatingTab({ boda, onPatch }) {
   const [seating,setSeating]=useState(()=>(boda.seating||[]).map((t,i)=>({x:80+(i%4)*170,y:60+Math.floor(i/4)*160,...t})));
   const [guests,setGuests]=useState(boda.guests||[]);
-  const [floorUrl,setFloorUrl]=useState(()=>{ try{return localStorage.getItem("tt_floor_"+boda.id)||boda.floorUrl||"";}catch{return boda.floorUrl||"";} });
+  const [floorUrl,setFloorUrl]=useState(()=>{ try{return boda.floorUrl||localStorage.getItem("tt_floor_"+boda.id)||"";}catch{return boda.floorUrl||"";} });
   const [showNew,setShowNew]=useState(false);
   const [showFloor,setShowFloor]=useState(false);
   const [saving,setSaving]=useState(false);
@@ -2489,8 +2507,21 @@ function SeatingTab({ boda, onPatch }) {
   const [drag,setDrag]=useState(null);
   const [showGrid,setShowGrid]=useState(true);
   const [gridScale,setGridScale]=useState(100); // cm per grid square
-  const [tableVizScale,setTableVizScale]=useState(()=>{try{const v=Number(localStorage.getItem("tt_tvscale_"+boda.id));return v||0.5;}catch{return 0.5;}});
-  const [bgScale,setBgScale]=useState(()=>{try{const v=Number(localStorage.getItem("tt_bgscale_"+boda.id));return v||1;}catch{return 1;}});
+  /* Escala única del plano: px de lienzo por metro real. Todo (mesas, elementos,
+     cuadrícula, líneas de medida) se dibuja con esta escala. Se guarda en la boda. */
+  const savedPlan=boda.plan||{};
+  const [pxPerM,setPxPerM]=useState(()=>{ if(Number(savedPlan.pxPerM)>0) return Number(savedPlan.pxPerM); try{const v=Number(localStorage.getItem("tt_tvscale_"+boda.id));return v?v*100:50;}catch{return 50;} });
+  const [calibrated,setCalibrated]=useState(!!savedPlan.calibrated);
+  const [bgScale,setBgScale]=useState(()=>{ if(Number(savedPlan.bgScale)>0) return Number(savedPlan.bgScale); try{const v=Number(localStorage.getItem("tt_bgscale_"+boda.id));return v||1;}catch{return 1;} });
+  const [unit,setUnit]=useState(savedPlan.unit==="ft"?"ft":"m");
+  const [measures,setMeasures]=useState(()=>Array.isArray(savedPlan.measures)?savedPlan.measures:[]);
+  const [drawLine,setDrawLine]=useState(null);   // línea en curso (medir / calibrar)
+  const [calibLine,setCalibLine]=useState(null); // línea de calibración esperando su medida real
+  const [calibVal,setCalibVal]=useState("");
+  const [calibUnit,setCalibUnit]=useState(savedPlan.unit==="ft"?"ft":"m");
+  const tableVizScale=pxPerM/100;
+  const planRef=useRef(null);
+  planRef.current={pxPerM,calibrated,bgScale,unit,measures};
   const canvasRef=useRef(null);
   const scrollRef=useRef(null);
   const seatingRef=useRef(seating);
@@ -2500,11 +2531,50 @@ function SeatingTab({ boda, onPatch }) {
 
   const BLANK={name:"",type:"mesa",shape:"Redonda",seats:8,size:"",w:"",h:"",rotation:0};
   const [blank,setBlank]=useState(BLANK);
-  const [canvasMode,setCanvasMode]=useState("move"); // "move" | "pan"
+  const [canvasMode,setCanvasMode]=useState("move"); // "move" | "pan" | "measure" | "calibrate"
   const [presetCat,setPresetCat]=useState("mesas");
 
   async function saveSeating(s){ setSeating(s); onPatch({seating:s}); await apiSaveNotes(boda.id,{...boda,seating:s}); }
   async function saveGuests(g){ setGuests(g); onPatch({guests:g}); await apiSaveNotes(boda.id,{...boda,guests:g}); }
+  /* Guarda la escala/medidas del plano (y opcionalmente otros campos) en una sola escritura */
+  async function persistPlan(over={},extra={}){
+    const p={...planRef.current,...over};
+    onPatch({plan:p,...extra});
+    try{ await apiUpdateBoda(boda.id,{plan:p,...extra}); }catch{}
+  }
+  /* escala real en pantalla del lienzo (zoom propio + cualquier zoom de la página) */
+  function canvasPt(e){ const r=canvasRef.current.getBoundingClientRect(); const z=r.width/1100||1; return {x:(e.clientX-r.left)/z,y:(e.clientY-r.top)/z}; }
+  function applyCalibration(){
+    if(!calibLine) return;
+    const val=parseFloat(String(calibVal).replace(",","."));
+    if(!(val>0)) return;
+    const meters=calibUnit==="ft"?val*FT_IN_M:val;
+    const lenPx=Math.hypot(calibLine.x2-calibLine.x1,calibLine.y2-calibLine.y1);
+    const next=Math.max(2,Math.min(2000,lenPx/meters));
+    setPxPerM(next); setCalibrated(true); setCalibLine(null); setCalibVal(""); setCanvasMode("move");
+    persistPlan({pxPerM:next,calibrated:true});
+  }
+  /* Zoom de la imagen del plano. Si ya está calibrado, todo lo demás crece con ella
+     para que las medidas sigan siendo reales. */
+  function changeBgScale(v){
+    const k=v/bgScale; setBgScale(v);
+    if(calibrated&&k>0&&k!==1){
+      setPxPerM(p=>p*k);
+      setSeating(prev=>prev.map(t=>({...t,x:(t.x||0)*k,y:(t.y||0)*k})));
+      setMeasures(prev=>prev.map(m=>({...m,x1:m.x1*k,y1:m.y1*k,x2:m.x2*k,y2:m.y2*k})));
+    }
+  }
+  function commitBgScale(){ if(calibrated) persistPlan({}, {seating:seatingRef.current}); else persistPlan(); }
+  function updateSel(patch){
+    const u=seatingRef.current.map(t=>{
+      if(t.id!==selected) return t;
+      const n={...t,...patch};
+      const round=(!n.type||n.type==="mesa")&&n.shape==="Redonda";
+      n.size=round?`Ø ${n.w||""} cm`:`${n.w||""}×${n.h||""} cm`;
+      return n;
+    });
+    setSeating(u); saveSeating(u).catch(()=>{});
+  }
 
   async function addTable(){
     if((!blank.type||blank.type==="mesa")&&!blank.name.trim()) return; setSaving(true);
@@ -2523,26 +2593,38 @@ function SeatingTab({ boda, onPatch }) {
   async function assignGuest(gId,tId){ const u=guests.map(g=>g.id===gId?{...g,tableId:tId}:g); try{await saveGuests(u);}catch{} }
 
   function onTblDown(e,tbl){
-    if(canvasMode==="pan") return; // in pan mode, don't start element drag
+    if(canvasMode!=="move") return; // pan / medir / calibrar: no arrastrar elementos
     e.preventDefault(); e.stopPropagation();
     if(!canvasRef.current) return;
-    const r=canvasRef.current.getBoundingClientRect();
-    const z=zoom;
-    setDrag({id:tbl.id,ox:(e.clientX-r.left)/z-tbl.x,oy:(e.clientY-r.top)/z-tbl.y});
+    const p=canvasPt(e);
+    setDrag({id:tbl.id,ox:p.x-tbl.x,oy:p.y-tbl.y});
   }
   function onCanvasMove(e){
+    if(drawLine&&canvasRef.current){
+      let {x,y}=canvasPt(e);
+      if(e.shiftKey){ if(Math.abs(x-drawLine.x1)>Math.abs(y-drawLine.y1)) y=drawLine.y1; else x=drawLine.x1; }
+      setDrawLine(d=>d&&({...d,x2:x,y2:y}));
+      return;
+    }
     if(panDrag&&scrollRef.current){
       scrollRef.current.scrollLeft=panDrag.sl-(e.clientX-panDrag.sx);
       scrollRef.current.scrollTop=panDrag.st-(e.clientY-panDrag.sy);
     }
     if(!drag||!canvasRef.current) return;
-    const r=canvasRef.current.getBoundingClientRect();
-    const z=zoom;
-    const nx=Math.max(0,Math.min(1100-100,(e.clientX-r.left)/z-drag.ox));
-    const ny=Math.max(0,Math.min(780-80,(e.clientY-r.top)/z-drag.oy));
+    const p=canvasPt(e);
+    const nx=Math.max(0,Math.min(1100-100,p.x-drag.ox));
+    const ny=Math.max(0,Math.min(780-80,p.y-drag.oy));
     setSeating(prev=>prev.map(t=>t.id===drag.id?{...t,x:nx,y:ny}:t));
   }
   async function onCanvasUp(){
+    if(drawLine){
+      const d=drawLine; setDrawLine(null);
+      if(Math.hypot(d.x2-d.x1,d.y2-d.y1)>=6){
+        if(canvasMode==="calibrate"){ setCalibLine(d); setCalibVal(""); }
+        else { const ms=[...measures,{...d,id:uid()}]; setMeasures(ms); persistPlan({measures:ms}); }
+      }
+      return;
+    }
     setPanDrag(null);
     if(!drag) return;
     setDrag(null);
@@ -2566,13 +2648,30 @@ function SeatingTab({ boda, onPatch }) {
     try{await apiSaveNotes(boda.id,{...boda,seating:s});}catch{}
   }
 
-  function handleFloorFile(e){
-    const file=e.target.files[0]; if(!file) return;
-    const reader=new FileReader();
-    reader.onload=ev=>{ const url=ev.target.result; setFloorUrl(url); try{localStorage.setItem("tt_floor_"+boda.id,url);}catch{}; };
-    reader.readAsDataURL(file);
+  function setFloor(u){
+    setFloorUrl(u);
+    try{ if(u) localStorage.setItem("tt_floor_"+boda.id,u); else localStorage.removeItem("tt_floor_"+boda.id); }catch{}
+    /* imagen nueva = escala sin calibrar */
+    setCalibrated(false);
+    if(!u||u.startsWith("/")||u.startsWith("http")) persistPlan({calibrated:false},{floorUrl:u});
   }
-  function clearFloor(){ setFloorUrl(""); try{localStorage.removeItem("tt_floor_"+boda.id);}catch{} onPatch({floorUrl:""}); apiSaveNotes(boda.id,{...boda,floorUrl:""}).catch(()=>{}); }
+  async function handleFloorFile(e){
+    const file=e.target.files[0]; if(!file) return;
+    try{
+      /* se sube a Storage para que todo el equipo vea el mismo plano */
+      const ext=(file.name.split(".").pop()||"jpg").toLowerCase();
+      const path=`${boda.id}/plano_${uid()}.${ext}`;
+      const {data:up,error}=await supabase.storage.from("boda-contratos").upload(path,file,{contentType:file.type,upsert:true});
+      if(error) throw error;
+      setFloor(supabase.storage.from("boda-contratos").getPublicUrl(up.path).data.publicUrl);
+    }catch{
+      /* sin conexión a Storage: queda solo en este navegador */
+      const reader=new FileReader();
+      reader.onload=ev=>setFloor(ev.target.result);
+      reader.readAsDataURL(file);
+    }
+  }
+  function clearFloor(){ setFloor(""); }
 
   const assigned=guests.filter(g=>g.tableId&&seating.find(t=>t.id===g.tableId));
   const unassigned=guests.filter(g=>!g.tableId||!seating.find(t=>t.id===g.tableId));
@@ -2581,6 +2680,32 @@ function SeatingTab({ boda, onPatch }) {
   const pendingName=pendingGuest?guests.find(g=>g.id===pendingGuest)?.name:"";
 
   const BTN_SM={background:"transparent",color:R.muted,border:`1px solid ${R.border}`,borderRadius:8,padding:"5px 12px",fontSize:11,cursor:"pointer",fontFamily:"'Jost',sans-serif"};
+
+  const lineMode=canvasMode==="measure"||canvasMode==="calibrate";
+  const gridPx=(gridScale/100)*pxPerM;          // px reales por cuadro
+  const gridOn=showGrid&&gridPx>=6;
+  /* barra de escala: la longitud "redonda" que quede entre ~40 y ~200 px */
+  const barSteps=unit==="ft"?[1,2,5,10,20,50,100]:[0.5,1,2,5,10,20,50];
+  const barUnitM=unit==="ft"?FT_IN_M:1;
+  const barVal=barSteps.find(v=>v*barUnitM*pxPerM>=40)||barSteps[barSteps.length-1];
+  const barPx=Math.min(400,barVal*barUnitM*pxPerM);
+  const barLabel=`${barVal} ${unit}`;
+  const dimRow=t=>{
+    const round=(!t.type||t.type==="mesa")&&t.shape==="Redonda";
+    const DI={width:52,fontSize:11,border:`1px solid ${R.border}`,borderRadius:5,padding:"3px 5px",fontFamily:"'Jost',sans-serif",textAlign:"center"};
+    return (
+      <div onClick={e=>e.stopPropagation()} style={{padding:"8px 12px",borderBottom:`1px solid ${R.border}`,background:R.cream}}>
+        <div style={{display:"flex",alignItems:"center",gap:5}}>
+          <span style={{fontSize:9,color:R.muted,textTransform:"uppercase",letterSpacing:".06em",flex:1}}>{round?"Diámetro":"Ancho × Alto"} · cm</span>
+          <input type="number" min={10} max={3000} value={t.w||""} onChange={e=>updateSel({w:e.target.value})} style={DI}/>
+          {!round&&<><span style={{fontSize:10,color:R.muted}}>×</span><input type="number" min={10} max={3000} value={t.h||""} onChange={e=>updateSel({h:e.target.value})} style={DI}/></>}
+        </div>
+        {Number(t.w)>0&&<p style={{fontSize:9,color:R.gold,margin:"4px 0 0",textAlign:"right"}}>
+          {round?`Ø ${fmtCm(t.w,"m")} · ${fmtCm(t.w,"ft")}`:`${fmtCm(t.w,"m")} × ${fmtCm(t.h,"m")} · ${fmtCm(t.w,"ft")} × ${fmtCm(t.h,"ft")}`}
+        </p>}
+      </div>
+    );
+  };
 
   return (
     <div>
@@ -2595,25 +2720,43 @@ function SeatingTab({ boda, onPatch }) {
         {showGrid&&(
           <select value={gridScale} onChange={e=>setGridScale(Number(e.target.value))}
             style={{fontSize:11,border:`1px solid ${R.border}`,borderRadius:6,padding:"4px 8px",background:R.card,color:R.text,fontFamily:"'Jost',sans-serif",cursor:"pointer"}}>
-            <option value={50}>1 cuadro = 50 cm</option>
-            <option value={100}>1 cuadro = 1 m</option>
-            <option value={200}>1 cuadro = 2 m</option>
+            {GRID_OPTS[unit].map(([v,l])=><option key={v} value={v}>1 cuadro = {l}</option>)}
           </select>
         )}
-        <div style={{display:"flex",alignItems:"center",gap:4}}>
-          <span style={{fontSize:10,color:R.textMuted,fontFamily:"'Jost',sans-serif",whiteSpace:"nowrap"}}>Mesas {Math.round(tableVizScale*100)}%</span>
-          <input type="range" min={0.1} max={2} step={0.05} value={tableVizScale}
-            onChange={e=>{const v=Number(e.target.value);setTableVizScale(v);try{localStorage.setItem("tt_tvscale_"+boda.id,v);}catch{}}}
-            style={{width:70,cursor:"pointer",accentColor:R.gold}}
-            title="Escala visual de las mesas"/>
+        {/* Unidad */}
+        <div style={{display:"flex",alignItems:"center",background:R.light,borderRadius:8,border:`1px solid ${R.border}`,overflow:"hidden"}} title="Unidad de medida">
+          {["m","ft"].map(u=>(
+            <button key={u} onClick={()=>{ if(u===unit) return; setUnit(u); setCalibUnit(u); setGridScale(u==="ft"?152.4:100); persistPlan({unit:u}); }}
+              style={{...BTN_SM,border:"none",borderRadius:0,padding:"5px 9px",background:unit===u?R.accent:"transparent",color:unit===u?"#fff":R.muted}}>{u}</button>
+          ))}
         </div>
+        {/* Escala real */}
+        {calibrated?(
+          <span style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:10,color:"#166534",background:"#dcfce7",border:"1px solid #bbf7d0",borderRadius:99,padding:"3px 9px",fontFamily:"'Jost',sans-serif",whiteSpace:"nowrap"}} title={`1 m = ${pxPerM.toFixed(1)} px`}>
+            ✓ Escala calibrada
+            <button onClick={()=>{setCalibrated(false);persistPlan({calibrated:false});}} title="Quitar calibración y ajustar a mano" style={{background:"none",border:"none",color:"#166534",cursor:"pointer",fontSize:12,lineHeight:1,padding:0}}>×</button>
+          </span>
+        ):(
+          <div style={{display:"flex",alignItems:"center",gap:4}}>
+            <span style={{fontSize:10,color:R.textMuted,fontFamily:"'Jost',sans-serif",whiteSpace:"nowrap"}}>Escala (sin calibrar)</span>
+            <input type="range" min={10} max={200} step={1} value={Math.min(200,Math.max(10,pxPerM))}
+              onChange={e=>setPxPerM(Number(e.target.value))}
+              onPointerUp={()=>persistPlan()} onKeyUp={()=>persistPlan()}
+              style={{width:70,cursor:"pointer",accentColor:R.gold}}
+              title="Tamaño de mesas y elementos. Para medidas reales usa Calibrar."/>
+          </div>
+        )}
+        <button onClick={()=>{ setCalibLine(null); setDrawLine(null); setCanvasMode(m=>m==="calibrate"?"move":"calibrate"); }}
+          style={{...BTN_SM,background:canvasMode==="calibrate"?R.accent:"transparent",borderColor:canvasMode==="calibrate"?R.accent:R.border,color:canvasMode==="calibrate"?"#fff":R.muted}}
+          title="Dibuja una línea sobre una medida conocida del plano">📐 Calibrar</button>
         {floorUrl&&(
           <div style={{display:"flex",alignItems:"center",gap:4}}>
             <span style={{fontSize:10,color:R.textMuted,fontFamily:"'Jost',sans-serif",whiteSpace:"nowrap"}}>Plano {Math.round(bgScale*100)}%</span>
             <input type="range" min={0.2} max={4} step={0.05} value={bgScale}
-              onChange={e=>{const v=Number(e.target.value);setBgScale(v);try{localStorage.setItem("tt_bgscale_"+boda.id,v);}catch{}}}
+              onChange={e=>changeBgScale(Number(e.target.value))}
+              onPointerUp={commitBgScale} onKeyUp={commitBgScale}
               style={{width:70,cursor:"pointer",accentColor:R.gold}}
-              title="Zoom del plano de fondo"/>
+              title={calibrated?"Zoom del plano (mesas y medidas crecen con él)":"Zoom del plano de fondo"}/>
           </div>
         )}
         <button onClick={()=>setShowFloor(v=>!v)} style={BTN_SM}>Plano</button>
@@ -2628,13 +2771,45 @@ function SeatingTab({ boda, onPatch }) {
         </div>
         {/* Mode toggle */}
         <div style={{display:"flex",alignItems:"center",background:R.light,borderRadius:8,border:`1px solid ${R.border}`,overflow:"hidden"}}>
-          {[["move","🖱 Mover"],["pan","✋ Pan"]].map(([v,l])=>(
-            <button key={v} onClick={()=>setCanvasMode(v)} style={{...BTN_SM,border:"none",borderRadius:0,padding:"5px 10px",background:canvasMode===v?R.accent:"transparent",color:canvasMode===v?"#fff":R.muted}}>{l}</button>
+          {[["move","🖱 Mover"],["pan","✋ Pan"],["measure","📏 Medir"]].map(([v,l])=>(
+            <button key={v} onClick={()=>{setCanvasMode(v);setCalibLine(null);setDrawLine(null);}} style={{...BTN_SM,border:"none",borderRadius:0,padding:"5px 10px",background:canvasMode===v?R.accent:"transparent",color:canvasMode===v?"#fff":R.muted}}>{l}</button>
           ))}
         </div>
         <button onClick={()=>{setShowNew(v=>!v);setSelected(null);setPendingGuest(null);}}
           style={{background:R.accent,color:"#fff",border:"none",borderRadius:2,padding:"6px 16px",fontSize:12,cursor:"pointer",fontFamily:"'Jost',sans-serif",fontWeight:600,letterSpacing:".04em"}}>+ Mesa</button>
       </div>
+
+      {/* Medir / Calibrar */}
+      {canvasMode==="measure"&&(
+        <div style={{background:R.light,border:`1px solid ${R.border}`,borderRadius:12,padding:"9px 14px",marginBottom:12,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",fontSize:11,color:R.text2,fontFamily:"'Jost',sans-serif"}}>
+          <span>📏 Arrastra sobre el plano para dibujar una línea de medida (m y ft). <strong>Shift</strong> = línea recta.{!calibrated&&" La escala aún no está calibrada: las medidas son aproximadas."}</span>
+          <div style={{flex:1}}/>
+          {measures.length>0&&<button onClick={()=>{setMeasures([]);persistPlan({measures:[]});}} style={{...BTN_SM,color:"#dc2626"}}>Borrar las {measures.length} líneas</button>}
+          <button onClick={()=>setCanvasMode("move")} style={BTN_SM}>Listo</button>
+        </div>
+      )}
+      {canvasMode==="calibrate"&&(
+        <div style={{background:"#fffbeb",border:"1px solid #fde68a",borderRadius:12,padding:"9px 14px",marginBottom:12,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",fontSize:11,color:R.text2,fontFamily:"'Jost',sans-serif"}}>
+          {!calibLine?(
+            <span>📐 <strong>Paso 1.</strong> Dibuja una línea sobre algo cuya medida real conozcas (una pared, una puerta, una cota del plano). <strong>Shift</strong> = línea recta.</span>
+          ):(
+            <>
+              <span>📐 <strong>Paso 2.</strong> ¿Cuánto mide esa línea en la vida real?</span>
+              <input autoFocus value={calibVal} onChange={e=>setCalibVal(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")applyCalibration();}}
+                inputMode="decimal" placeholder={calibUnit==="ft"?"ej. 16.5":"ej. 5.07"}
+                style={{width:80,fontSize:12,border:`1px solid ${R.border}`,borderRadius:6,padding:"4px 8px",fontFamily:"'Jost',sans-serif"}}/>
+              <select value={calibUnit} onChange={e=>setCalibUnit(e.target.value)}
+                style={{fontSize:11,border:`1px solid ${R.border}`,borderRadius:6,padding:"4px 6px",background:R.card,color:R.text,fontFamily:"'Jost',sans-serif"}}>
+                <option value="m">metros</option><option value="ft">pies (ft)</option>
+              </select>
+              <button onClick={applyCalibration} disabled={!(parseFloat(String(calibVal).replace(",","."))>0)}
+                style={{background:R.accent,color:"#fff",border:"none",borderRadius:8,padding:"5px 14px",fontSize:11,cursor:"pointer",fontFamily:"'Jost',sans-serif",opacity:parseFloat(String(calibVal).replace(",","."))>0?1:.5}}>Aplicar escala</button>
+            </>
+          )}
+          <div style={{flex:1}}/>
+          <button onClick={()=>{setCanvasMode("move");setCalibLine(null);}} style={BTN_SM}>Cancelar</button>
+        </div>
+      )}
 
       {/* Floor plan upload */}
       {showFloor&&(
@@ -2645,10 +2820,7 @@ function SeatingTab({ boda, onPatch }) {
             defaultValue=""
             onChange={e=>{
               if(!e.target.value) return;
-              const u=e.target.value;
-              setFloorUrl(u);
-              try{localStorage.setItem("tt_floor_"+boda.id,u);}catch{}
-              if(u.startsWith("/")||u.startsWith("http")){onPatch({floorUrl:u});apiSaveNotes(boda.id,{...boda,floorUrl:u}).catch(()=>{});}
+              setFloor(e.target.value);
               e.target.value="";
             }}
             style={{fontSize:11,border:`1px solid ${R.border}`,borderRadius:6,padding:"4px 8px",background:R.card,color:R.text,fontFamily:"'Jost',sans-serif",cursor:"pointer"}}
@@ -2684,8 +2856,8 @@ function SeatingTab({ boda, onPatch }) {
           </div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 68px 68px",gap:8,marginBottom:10}}>
             <input style={INP_SM} value={blank.size||""} onChange={e=>setBlank(p=>({...p,size:e.target.value}))} placeholder={!blank.type||blank.type==="mesa"?"Medida libre (ej. Ø150 cm)":"Medida (ej. 200×60 cm)"} />
-            <input type="number" style={INP_SM} value={blank.w||""} onChange={e=>setBlank(p=>({...p,w:e.target.value}))} placeholder="Ancho" min={0}/>
-            <input type="number" style={INP_SM} value={blank.h||""} onChange={e=>setBlank(p=>({...p,h:e.target.value}))} placeholder="Alto" min={0}/>
+            <input type="number" style={INP_SM} value={blank.w||""} onChange={e=>setBlank(p=>({...p,w:e.target.value}))} placeholder="Ancho cm" min={0}/>
+            <input type="number" style={INP_SM} value={blank.h||""} onChange={e=>setBlank(p=>({...p,h:e.target.value}))} placeholder="Alto cm" min={0}/>
           </div>
           <div style={{display:"flex",gap:8}}>
             <button onClick={addTable} disabled={saving||((!blank.type||blank.type==="mesa")&&!blank.name.trim())} style={{background:R.accent,color:"#fff",border:"none",borderRadius:8,padding:"6px 16px",fontSize:12,cursor:"pointer",opacity:(saving||((!blank.type||blank.type==="mesa")&&!blank.name.trim()))?.5:1,fontFamily:"'Jost',sans-serif"}}>{saving?"Guardando…":blank.type&&blank.type!=="mesa"?"Agregar elemento":"Crear mesa"}</button>
@@ -2707,22 +2879,27 @@ function SeatingTab({ boda, onPatch }) {
             position:"absolute",top:0,left:0,width:1100,height:780,
             transform:`scale(${zoom})`,transformOrigin:"0 0",
             background:"#FAF8F5",
-            backgroundImage:showGrid?`repeating-linear-gradient(0deg,transparent,transparent ${gridScale-1}px,rgba(0,0,0,.07) ${gridScale-1}px,rgba(0,0,0,.07) ${gridScale}px),repeating-linear-gradient(90deg,transparent,transparent ${gridScale-1}px,rgba(0,0,0,.07) ${gridScale-1}px,rgba(0,0,0,.07) ${gridScale}px)`:"none",
-            backgroundSize:showGrid?`${gridScale}px ${gridScale}px`:"auto",
-            cursor:drag?"grabbing":panDrag?"grabbing":"grab",userSelect:"none",flexShrink:0,
+            backgroundImage:gridOn?`repeating-linear-gradient(0deg,transparent,transparent ${gridPx-1}px,rgba(0,0,0,.07) ${gridPx-1}px,rgba(0,0,0,.07) ${gridPx}px),repeating-linear-gradient(90deg,transparent,transparent ${gridPx-1}px,rgba(0,0,0,.07) ${gridPx-1}px,rgba(0,0,0,.07) ${gridPx}px)`:"none",
+            backgroundSize:gridOn?`${gridPx}px ${gridPx}px`:"auto",
+            cursor:lineMode?"crosshair":drag?"grabbing":panDrag?"grabbing":"grab",userSelect:"none",flexShrink:0,
           }}
-          onMouseDown={e=>{ if(!drag){ e.preventDefault(); if(canvasMode==="pan"||!e.target.closest("[data-tbl]")) setPanDrag({sx:e.clientX,sy:e.clientY,sl:scrollRef.current?.scrollLeft||0,st:scrollRef.current?.scrollTop||0}); } }}
+          onMouseDown={e=>{
+            if(drag) return;
+            e.preventDefault();
+            if(lineMode){ const p=canvasPt(e); setCalibLine(null); setDrawLine({x1:p.x,y1:p.y,x2:p.x,y2:p.y}); return; }
+            if(canvasMode==="pan"||!e.target.closest("[data-tbl]")) setPanDrag({sx:e.clientX,sy:e.clientY,sl:scrollRef.current?.scrollLeft||0,st:scrollRef.current?.scrollTop||0});
+          }}
           onMouseMove={onCanvasMove}
           onMouseUp={onCanvasUp}
           onMouseLeave={onCanvasUp}
           onClick={()=>{ setSelected(null); if(!drag) setPendingGuest(null); }}
         >
           {/* Grid scale label */}
-          {showGrid&&(
-            <div style={{position:"absolute",bottom:8,right:10,fontSize:9,color:"rgba(0,0,0,.3)",fontFamily:"'Jost',sans-serif",letterSpacing:".05em",pointerEvents:"none",userSelect:"none"}}>
-              1 cuadro = {gridScale} cm
-            </div>
-          )}
+          {/* Barra de escala */}
+          <div style={{position:"absolute",bottom:8,right:10,display:"flex",flexDirection:"column",alignItems:"flex-end",gap:2,pointerEvents:"none",userSelect:"none",zIndex:40}}>
+            <span style={{fontSize:9,color:"rgba(0,0,0,.45)",fontFamily:"'Jost',sans-serif",letterSpacing:".05em"}}>{barLabel}{calibrated?"":" (aprox.)"}</span>
+            <div style={{width:barPx,height:5,borderLeft:"1.5px solid rgba(0,0,0,.45)",borderRight:"1.5px solid rgba(0,0,0,.45)",borderBottom:"1.5px solid rgba(0,0,0,.45)"}}/>
+          </div>
 
           {/* Default room SVG sketch */}
           {!floorUrl&&<div style={{position:"absolute",inset:0,pointerEvents:"none",opacity:.22}} dangerouslySetInnerHTML={{__html:DEFAULT_FLOOR_SVG}}/>}
@@ -2757,13 +2934,14 @@ function SeatingTab({ boda, onPatch }) {
             return (
               <div key={tbl.id}
                 data-tbl="1"
-                style={{position:"absolute",left:tbl.x||50,top:tbl.y||50,cursor:canvasMode==="pan"?"default":drag?.id===tbl.id?"grabbing":"grab",zIndex:isSel?10:1,
+                style={{position:"absolute",left:tbl.x||50,top:tbl.y||50,cursor:lineMode?"crosshair":canvasMode==="pan"?"default":drag?.id===tbl.id?"grabbing":"grab",zIndex:isSel?10:1,
                   transform:`${tbl.rotation?`rotate(${tbl.rotation}deg) `:""}scale(${tableVizScale})`,transformOrigin:"top left",
                   filter:isSel?"drop-shadow(0 6px 16px rgba(190,18,60,.35))":highlight?"drop-shadow(0 4px 12px rgba(201,169,110,.5))":"drop-shadow(0 2px 6px rgba(0,0,0,.12))",
                   transition:"filter .15s"}}
                 onMouseDown={e=>onTblDown(e,tbl)}
                 onClick={e=>{
                   e.stopPropagation();
+                  if(lineMode) return;
                   if(pendingGuest){
                     if(!isFull){ assignGuest(pendingGuest,tbl.id); setPendingGuest(null); setSelected(tbl.id); }
                   } else {
@@ -2774,6 +2952,37 @@ function SeatingTab({ boda, onPatch }) {
               </div>
             );
           })}
+
+          {/* Líneas de medida / calibración */}
+          <svg width={1100} height={780} style={{position:"absolute",top:0,left:0,overflow:"visible",pointerEvents:"none",zIndex:50}}>
+            {[...measures.map(m=>({...m,kind:"m"})),...(drawLine?[{...drawLine,id:"_draw",kind:canvasMode==="calibrate"?"c":"m"}]:[]),...(calibLine?[{...calibLine,id:"_calib",kind:"c"}]:[])].map(m=>{
+              const dx=m.x2-m.x1, dy=m.y2-m.y1, len=Math.hypot(dx,dy); if(len<1) return null;
+              const col=m.kind==="c"?"#d97706":"#be123c";
+              const nx=-dy/len*6, ny=dx/len*6;
+              const mx=(m.x1+m.x2)/2, my=(m.y1+m.y2)/2;
+              const label=m.kind==="c"?(calibLine&&m.id==="_calib"?"línea de referencia":"…"):fmtLen(len/pxPerM,unit);
+              const lw=label.length*5.6+14;
+              return (
+                <g key={m.id}>
+                  <line x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke="#fff" strokeWidth={4} strokeLinecap="round" opacity={.7}/>
+                  <line x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke={col} strokeWidth={1.6} strokeDasharray={m.kind==="c"?"6,4":"none"}/>
+                  <line x1={m.x1-nx} y1={m.y1-ny} x2={m.x1+nx} y2={m.y1+ny} stroke={col} strokeWidth={1.6}/>
+                  <line x1={m.x2-nx} y1={m.y2-ny} x2={m.x2+nx} y2={m.y2+ny} stroke={col} strokeWidth={1.6}/>
+                  <rect x={mx-lw/2} y={my-9} width={lw} height={18} rx={9} fill="#fff" stroke={col} strokeWidth={1}/>
+                  <text x={mx} y={my+3.5} textAnchor="middle" fontSize={10} fontFamily="'Jost',sans-serif" fontWeight="600" fill={col}>{label}</text>
+                  {m.kind==="m"&&m.id!=="_draw"&&(
+                    <g style={{pointerEvents:"auto",cursor:"pointer"}}
+                      onMouseDown={e=>e.stopPropagation()}
+                      onClick={e=>{e.stopPropagation();const ms=measures.filter(x=>x.id!==m.id);setMeasures(ms);persistPlan({measures:ms});}}>
+                      <title>Borrar esta medida</title>
+                      <circle cx={mx+lw/2+9} cy={my} r={7} fill="#fff" stroke={col} strokeWidth={1}/>
+                      <text x={mx+lw/2+9} y={my+3.5} textAnchor="middle" fontSize={10} fill={col}>×</text>
+                    </g>
+                  )}
+                </g>
+              );
+            })}
+          </svg>
 
           {/* Legend */}
           <div style={{position:"absolute",bottom:12,left:12,display:"flex",gap:6}}>
@@ -2807,6 +3016,7 @@ function SeatingTab({ boda, onPatch }) {
                   <button onClick={()=>delTable(selTable.id)} style={{background:"rgba(255,255,255,.08)",border:"1px solid rgba(255,255,255,.15)",color:"rgba(255,255,255,.55)",cursor:"pointer",fontSize:11,borderRadius:6,padding:"3px 7px",fontFamily:"'Jost',sans-serif"}}>Borrar</button>
                 </div>
               </div>
+              {dimRow(selTable)}
             </div>
             ):(
             <div style={{background:R.white,border:`1px solid ${R.border}`,borderRadius:0,overflow:"hidden"}}>
@@ -2830,6 +3040,7 @@ function SeatingTab({ boda, onPatch }) {
                   <button onClick={()=>delTable(selTable.id)} style={{background:"rgba(255,255,255,.08)",border:"1px solid rgba(255,255,255,.15)",color:"rgba(255,255,255,.55)",cursor:"pointer",fontSize:11,borderRadius:6,padding:"3px 7px",fontFamily:"'Jost',sans-serif"}}>Borrar</button>
                 </div>
               </div>
+              {dimRow(selTable)}
               <div style={{padding:"10px 12px",maxHeight:340,overflowY:"auto"}}>
                 {selGuests.map(g=>(
                   <div key={g.id} style={{marginBottom:5,background:R.cream,borderRadius:8,padding:"5px 10px",border:`1px solid ${R.border}`}}>
