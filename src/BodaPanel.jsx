@@ -80,6 +80,7 @@ function rowToBoda(row) {
     documents:   parseJ(row.documents,   []),
     floorUrl:    row.floorUrl    || "",
     plan:        parseJ(row.plan,        null),
+    plans:       parseJ(row.plans,       []),
     ...(Array.isArray(row.weddingEvents) && row.weddingEvents.length ? { weddingEvents: row.weddingEvents } : {}),
     ...(row.dayModes && typeof row.dayModes === "object" ? { dayModes: row.dayModes } : {}),
   };
@@ -2244,6 +2245,31 @@ function TableViz({table, tGuests, isSelected}) {
     const lbl=<text x={2+bw/2} y={bh+16} textAnchor="middle" fontSize={8} fontFamily="'Jost',sans-serif" fill={R.muted}>{nameText(table.name)}</text>;
     const dim=<text x={2+bw/2} y={bh+26} textAnchor="middle" fontSize={7} fontFamily="'Jost',sans-serif" fill={R.gold}>{bw}×{bh}cm</text>;
 
+    if(table.type==="sillas"){
+      /* bloque de sillas (filas de ceremonia): chairs = centros en cm dentro del bloque */
+      const ch=Array.isArray(table.chairs)?table.chairs:[];
+      const cs=Math.max(15,Number(table.chairSize)||40);
+      return(
+        <svg width={bw+4} height={bh+20} style={{display:"block",overflow:"visible"}}>
+          <rect x={2} y={2} width={bw} height={bh} fill="rgba(201,169,110,.05)" stroke={sel} strokeWidth={isSelected?2:0.8} strokeDasharray="8 5"/>
+          {ch.map((c,i)=><rect key={i} x={2+c.x-cs/2} y={2+c.y-cs/2} width={cs} height={cs} rx={cs*0.22} fill="#d4b896" stroke="#b8956e" strokeWidth={1}/>)}
+          {lbl}
+        </svg>
+      );
+    }
+
+    if(table.type==="texto"){
+      const fs=Math.max(8,Number(table.fontSize)||36);
+      const lines=String(table.name||"").split("\n");
+      return(
+        <svg width={bw+4} height={bh+4} style={{display:"block",overflow:"visible"}}>
+          <rect x={2} y={2} width={bw} height={bh} fill="transparent" stroke={isSelected?R.accent:"none"} strokeWidth={1.5} strokeDasharray="5 4"/>
+          {lines.map((l,i)=><text key={i} x={2+bw/2} y={2+bh/2+(i-(lines.length-1)/2)*fs*1.15} textAnchor="middle" dominantBaseline="middle"
+            fontSize={fs} fontFamily="'Jost',sans-serif" fill={R.text}>{l}</text>)}
+        </svg>
+      );
+    }
+
     if(table.type==="dj"){
       const cx=2+bw/2, kR=Math.max(3,bh*0.07);
       return(
@@ -2532,10 +2558,93 @@ function fmtLen(m,unit){
 function fmtCm(cm,unit){ const c=Number(cm)||0; return unit==="ft"?`${(c/30.48).toFixed(1)} ft`:`${(c/100).toFixed(2)} m`; }
 const GRID_OPTS={m:[[50,"50 cm"],[100,"1 m"],[200,"2 m"]],ft:[[30.48,"1 ft"],[152.4,"5 ft"],[304.8,"10 ft"]]};
 
+/* Una boda puede tener varios planos (recepción, ceremonia, cóctel…). El principal vive en
+   boda.seating / boda.plan / boda.floorUrl; los demás en boda.plans[] con su propia asignación de mesas. */
+const PLAN_BTN={background:"transparent",color:R.muted,border:`1px solid ${R.border}`,borderRadius:8,padding:"5px 12px",fontSize:11,cursor:"pointer",fontFamily:"'Jost',sans-serif"};
 function SeatingTab({ boda, onPatch }) {
+  const [plans,setPlans]=useState(()=>Array.isArray(boda.plans)?boda.plans:[]);
+  const plansRef=useRef(plans); plansRef.current=plans;
+  const [active,setActive]=useState("main");
+  const [mainName,setMainName]=useState((boda.plan&&boda.plan.name)||"Recepción");
+  const [naming,setNaming]=useState(null); // {mode:"new"|"rename",value}
+  const [confirmDel,setConfirmDel]=useState(false);
+  async function savePlans(next){
+    plansRef.current=next; setPlans(next); onPatch({plans:next});
+    try{ await apiUpdateBoda(boda.id,{plans:next}); }catch{}
+  }
+  const cur=active==="main"?null:plans.find(p=>p.id===active)||null;
+  const upd=fn=>savePlans(plansRef.current.map(p=>p.id===active?fn(p):p));
+  const store=cur?{
+    seating:s=>upd(p=>({...p,seating:s})),
+    guests:g=>{ const assign={}; g.forEach(x=>{ if(x.tableId) assign[x.id]=x.tableId; }); return upd(p=>({...p,assign})); },
+    plan:(pl,extra={})=>upd(p=>({...p,plan:pl,...("floorUrl" in extra?{floorUrl:extra.floorUrl}:{})})),
+  }:null;
+  const view=cur?{...boda,seating:cur.seating||[],plan:cur.plan||{},floorUrl:cur.floorUrl||"",
+    guests:(boda.guests||[]).map(g=>({...g,tableId:(cur.assign||{})[g.id]||"",table:""}))}:boda;
+  async function submitName(e){
+    e.preventDefault();
+    const v=(naming.value||"").trim(); if(!v) return;
+    if(naming.mode==="new"){
+      const id="pl_"+uid();
+      await savePlans([...plansRef.current,{id,name:v,seating:[],plan:{},floorUrl:"",assign:{}}]);
+      setActive(id);
+    }else if(cur){ await upd(p=>({...p,name:v})); }
+    else{
+      setMainName(v);
+      const pl={...(boda.plan||{}),name:v};
+      onPatch({plan:pl}); try{ await apiUpdateBoda(boda.id,{plan:pl}); }catch{}
+    }
+    setNaming(null);
+  }
+  async function removePlan(){
+    if(!cur) return;
+    const id=cur.id; setActive("main"); setConfirmDel(false);
+    await savePlans(plansRef.current.filter(p=>p.id!==id));
+  }
+  const chip=on=>({...PLAN_BTN,background:on?R.accent:"transparent",borderColor:on?R.accent:R.border,color:on?"#fff":R.muted,fontWeight:on?600:400});
+  return(
+    <div>
+      <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",marginBottom:12}}>
+        <span style={{fontSize:10,color:R.muted,letterSpacing:".12em",fontFamily:"'Jost',sans-serif",marginRight:2}}>PLANOS</span>
+        <button style={chip(active==="main")} onClick={()=>{setActive("main");setConfirmDel(false);setNaming(null);}}>{mainName}</button>
+        {plans.map(p=><button key={p.id} style={chip(active===p.id)} onClick={()=>{setActive(p.id);setConfirmDel(false);setNaming(null);}}>{p.name||"Plano"}</button>)}
+        {naming?(
+          <form onSubmit={submitName} style={{display:"flex",alignItems:"center",gap:6}}>
+            <input autoFocus style={{...INP_SM,width:190}} value={naming.value} onChange={e=>setNaming(n=>({...n,value:e.target.value}))}
+              placeholder={naming.mode==="new"?"Nombre (ej. Ceremonia)":"Nombre del plano"}/>
+            <button type="submit" style={{...PLAN_BTN,background:R.accent,borderColor:R.accent,color:"#fff"}}>{naming.mode==="new"?"Crear":"Guardar"}</button>
+            <button type="button" style={PLAN_BTN} onClick={()=>setNaming(null)}>Cancelar</button>
+          </form>
+        ):confirmDel?(
+          <span style={{display:"flex",alignItems:"center",gap:6,fontSize:11,color:R.muted}}>
+            ¿Eliminar el plano “{cur&&cur.name}”?
+            <button style={{...PLAN_BTN,background:"#b91c1c",borderColor:"#b91c1c",color:"#fff"}} onClick={removePlan}>Sí, eliminar</button>
+            <button style={PLAN_BTN} onClick={()=>setConfirmDel(false)}>No</button>
+          </span>
+        ):(
+          <>
+            <button style={PLAN_BTN} onClick={()=>setNaming({mode:"new",value:""})} title="Agregar otro plano (ceremonia, cóctel, cena de ensayo…)">+ Plano</button>
+            <button style={PLAN_BTN} onClick={()=>setNaming({mode:"rename",value:cur?cur.name||"":mainName})} title="Cambiar el nombre de este plano">✎</button>
+            {cur&&<button style={PLAN_BTN} onClick={()=>setConfirmDel(true)} title="Eliminar este plano">🗑</button>}
+          </>
+        )}
+      </div>
+      <SeatingCanvas key={active} boda={view} onPatch={onPatch} store={store} lsId={cur?boda.id+"_"+cur.id:boda.id}/>
+    </div>
+  );
+}
+
+function SeatingCanvas({ boda, onPatch, store, lsId }) {
+  /* dónde se guarda este plano: por defecto en los campos principales de la boda */
+  const st=store||{
+    seating:async s=>{ onPatch({seating:s}); await apiSaveNotes(boda.id,{...boda,seating:s}); },
+    guests:async g=>{ onPatch({guests:g}); await apiSaveNotes(boda.id,{...boda,guests:g}); },
+    plan:async(p,extra={})=>{ onPatch({plan:p,...extra}); await apiUpdateBoda(boda.id,{plan:p,...extra}); },
+  };
+  const lsKey=lsId||boda.id;
   const [seating,setSeating]=useState(()=>(boda.seating||[]).map((t,i)=>({x:80+(i%4)*170,y:60+Math.floor(i/4)*160,...t})));
   const [guests,setGuests]=useState(boda.guests||[]);
-  const [floorUrl,setFloorUrl]=useState(()=>{ try{return boda.floorUrl||localStorage.getItem("tt_floor_"+boda.id)||"";}catch{return boda.floorUrl||"";} });
+  const [floorUrl,setFloorUrl]=useState(()=>{ try{return boda.floorUrl||localStorage.getItem("tt_floor_"+lsKey)||"";}catch{return boda.floorUrl||"";} });
   const [showNew,setShowNew]=useState(false);
   const [showFloor,setShowFloor]=useState(false);
   const [saving,setSaving]=useState(false);
@@ -2547,9 +2656,9 @@ function SeatingTab({ boda, onPatch }) {
   /* Escala única del plano: px de lienzo por metro real. Todo (mesas, elementos,
      cuadrícula, líneas de medida) se dibuja con esta escala. Se guarda en la boda. */
   const savedPlan=boda.plan||{};
-  const [pxPerM,setPxPerM]=useState(()=>{ if(Number(savedPlan.pxPerM)>0) return Number(savedPlan.pxPerM); try{const v=Number(localStorage.getItem("tt_tvscale_"+boda.id));return v?v*100:50;}catch{return 50;} });
+  const [pxPerM,setPxPerM]=useState(()=>{ if(Number(savedPlan.pxPerM)>0) return Number(savedPlan.pxPerM); try{const v=Number(localStorage.getItem("tt_tvscale_"+lsKey));return v?v*100:50;}catch{return 50;} });
   const [calibrated,setCalibrated]=useState(!!savedPlan.calibrated);
-  const [bgScale,setBgScale]=useState(()=>{ if(Number(savedPlan.bgScale)>0) return Number(savedPlan.bgScale); try{const v=Number(localStorage.getItem("tt_bgscale_"+boda.id));return v||1;}catch{return 1;} });
+  const [bgScale,setBgScale]=useState(()=>{ if(Number(savedPlan.bgScale)>0) return Number(savedPlan.bgScale); try{const v=Number(localStorage.getItem("tt_bgscale_"+lsKey));return v||1;}catch{return 1;} });
   const [unit,setUnit]=useState(savedPlan.unit==="ft"?"ft":"m");
   const [measures,setMeasures]=useState(()=>Array.isArray(savedPlan.measures)?savedPlan.measures:[]);
   const [drawLine,setDrawLine]=useState(null);   // línea en curso (medir / calibrar)
@@ -2572,13 +2681,12 @@ function SeatingTab({ boda, onPatch }) {
   const [canvasMode,setCanvasMode]=useState("move"); // "move" | "pan" | "measure" | "calibrate"
   const [presetCat,setPresetCat]=useState("mesas");
 
-  async function saveSeating(s){ setSeating(s); onPatch({seating:s}); await apiSaveNotes(boda.id,{...boda,seating:s}); }
-  async function saveGuests(g){ setGuests(g); onPatch({guests:g}); await apiSaveNotes(boda.id,{...boda,guests:g}); }
+  async function saveSeating(s){ setSeating(s); await st.seating(s); }
+  async function saveGuests(g){ setGuests(g); await st.guests(g); }
   /* Guarda la escala/medidas del plano (y opcionalmente otros campos) en una sola escritura */
   async function persistPlan(over={},extra={}){
     const p={...planRef.current,...over};
-    onPatch({plan:p,...extra});
-    try{ await apiUpdateBoda(boda.id,{plan:p,...extra}); }catch{}
+    try{ await st.plan(p,extra); }catch{}
   }
   /* escala real en pantalla del lienzo (zoom propio + cualquier zoom de la página) */
   function canvasPt(e){ const r=canvasRef.current.getBoundingClientRect(); const z=r.width/1100||1; return {x:(e.clientX-r.left)/z,y:(e.clientY-r.top)/z}; }
@@ -2668,8 +2776,7 @@ function SeatingTab({ boda, onPatch }) {
     if(!drag) return;
     setDrag(null);
     const s=seatingRef.current;
-    onPatch({seating:s});
-    try{await apiSaveNotes(boda.id,{...boda,seating:s});}catch{}
+    try{await st.seating(s);}catch{}
   }
 
   function handleWheel(e){
@@ -2683,13 +2790,13 @@ function SeatingTab({ boda, onPatch }) {
 
   async function rotateSelected(deg){
     const s=seatingRef.current.map(t=>t.id===selected?{...t,rotation:((t.rotation||0)+deg+360)%360}:t);
-    setSeating(s); onPatch({seating:s});
-    try{await apiSaveNotes(boda.id,{...boda,seating:s});}catch{}
+    setSeating(s);
+    try{await st.seating(s);}catch{}
   }
 
   function setFloor(u){
     setFloorUrl(u);
-    try{ if(u) localStorage.setItem("tt_floor_"+boda.id,u); else localStorage.removeItem("tt_floor_"+boda.id); }catch{}
+    try{ if(u) localStorage.setItem("tt_floor_"+lsKey,u); else localStorage.removeItem("tt_floor_"+lsKey); }catch{}
     /* imagen nueva = escala sin calibrar */
     setCalibrated(false); setBgOff({x:0,y:0});
     if(!u||u.startsWith("/")||u.startsWith("http")) persistPlan({calibrated:false,bgX:0,bgY:0},{floorUrl:u});
@@ -2750,7 +2857,7 @@ function SeatingTab({ boda, onPatch }) {
     <div>
       {/* Toolbar */}
       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12,flexWrap:"wrap"}}>
-        <span style={{fontSize:11,color:R.muted,letterSpacing:".03em"}}>{seating.length} mesa{seating.length!==1?"s":""} · {assigned.length}/{guests.length} asignados</span>
+        <span style={{fontSize:11,color:R.muted,letterSpacing:".03em"}}>{(n=>`${n} mesa${n!==1?"s":""}`)(seating.filter(t=>!t.type||t.type==="mesa").length)} · {assigned.length}/{guests.length} asignados</span>
         <div style={{flex:1}}/>
         {/* Grid toggle + scale */}
         <button onClick={()=>setShowGrid(v=>!v)} style={{...BTN_SM,background:showGrid?R.light:"transparent",borderColor:showGrid?R.accent:R.border,color:showGrid?R.accent:R.muted}}>
