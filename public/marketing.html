@@ -368,16 +368,6 @@ tr:hover td{background:var(--sand)}
       <div class="up-hint">Se guardan tal cual salen del celular, sin recomprimir. En iPhone, al elegirlos toca <b>Opciones → Actual</b> para que el teléfono no los reduzca antes de subirlos. No cierres la página mientras sube.</div>
       <div id="ct-progress"></div>
 
-      <div class="card" style="margin-bottom:20px">
-        <div class="card-title">🔗 Link de Drive</div>
-        <div class="card-sub">Para lo pesado, como el material completo de una boda: queda en Drive y aquí solo el link. Usa la carpeta de arriba.</div>
-        <div class="form-row" style="margin-bottom:0">
-          <div class="field" style="flex:1;min-width:200px"><input type="url" id="ct-link" placeholder="https://drive.google.com/…"></div>
-          <button class="btn btn-ghost" onclick="addContentLink()">Guardar link</button>
-        </div>
-        <div id="ct-links" style="margin-top:10px"></div>
-      </div>
-
       <div class="sec-head">
         <div class="sec-label">Archivos</div>
         <div id="ct-usage" style="font-size:11px;color:var(--ink3)"></div>
@@ -1210,7 +1200,6 @@ async function openContent() {
   if (data.error) { list.innerHTML = `<div class="empty">${esc(data.error)}</div>`; return; }
   ctFiles = data.files.sort((a,b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
   renderContent();
-  renderContentLinks();
 }
 
 function ctParts(f) {
@@ -1293,33 +1282,6 @@ async function deleteContent(i) {
   const res = await fetch('/api/content?url=' + encodeURIComponent(f.url), { method: 'DELETE', headers: ctHeaders() });
   if (!res.ok) return alert('No se pudo borrar.');
   openContent();
-}
-
-async function renderContentLinks() {
-  const links = (await loadMktData()).contentLinks || [];
-  document.getElementById('ct-links').innerHTML = links.map(l => `
-    <div style="display:flex;gap:8px;align-items:center;font-size:12.5px;padding:5px 0;border-top:1px solid var(--border)">
-      <a href="${esc(l.url)}" target="_blank" rel="noopener" style="color:var(--gold);font-weight:600">${esc(l.folder)} ↗</a>
-      <button class="btn btn-danger btn-sm" style="margin-left:auto" onclick="removeContentLink('${esc(l.id)}')">Quitar</button>
-    </div>`).join('');
-}
-
-async function addContentLink() {
-  const input = document.getElementById('ct-link');
-  const url = input.value.trim();
-  if (!/^https:\/\//i.test(url)) return alert('Pega un link que empiece por https://');
-  const d = await loadMktData();
-  const folder = document.getElementById('ct-folder').value.trim() || 'General';
-  await saveMktField('contentLinks', [{ id: uid(), folder, url }, ...(d.contentLinks || [])]);
-  input.value = '';
-  renderContentLinks();
-}
-
-async function removeContentLink(id) {
-  if (!confirm('¿Quitar este link? Los archivos en Drive no se tocan.')) return;
-  const d = await loadMktData();
-  await saveMktField('contentLinks', (d.contentLinks || []).filter(l => l.id !== id));
-  renderContentLinks();
 }
 
 // ─── UTILS ───────────────────────────────────────────
