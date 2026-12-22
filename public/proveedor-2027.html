@@ -387,11 +387,18 @@ async function submit() {
         body: JSON.stringify({ status: 'responded', notes })
       });
     } else {
-      // Insert new entry for unlisted supplier
+      // Insert new entry for unlisted supplier (la tabla exige id: se genera aquí)
+      if (!enteredName) {
+        err.textContent = 'Por favor escribe el nombre comercial.';
+        err.className = 'alert error show';
+        btn.disabled = false;
+        return;
+      }
+      const newId = 'f_' + (nit || 'sin_nit') + '_' + Date.now().toString(36);
       res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}`, {
         method: 'POST',
         headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({ nit, name: enteredName, city: enteredCity, status: 'responded', notes })
+        body: JSON.stringify({ id: newId, nit, name: enteredName, city: enteredCity, status: 'responded', notes })
       });
     }
     if (!res.ok) throw new Error(res.status);
