@@ -192,6 +192,9 @@ button,input,select,textarea{font-family:'Jost',sans-serif}
 @media screen{
   .pdf-report-header{display:none}
 }
+.tpl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.turnos-name{width:200px}
+@media (max-width:700px){.turnos-name{width:128px}#turnos-scroll td:first-child [onclick^="moveStaffInOrder"]{display:none}#turnos-scroll td:first-child{padding:6px!important;overflow-wrap:anywhere}.toolbar{flex-wrap:wrap}.tpl-row{flex-wrap:nowrap;overflow-x:auto;padding:2px}}
 </style>
 </head>
 <body>
@@ -1599,33 +1602,92 @@ function previewImg(input) {
 }
 
 // ── TURNOS ──────────────────────────────────────────────────
-const SHIFT_TYPES = {
-  "DIA":   { label:"Day Time Concierge",    hours:"09:00–17:00", color:"#92400e", bg:"#fef3c7" },
-  "JR":    { label:"Jr Day Time",           hours:"09:00–18:00", color:"#c2410c", bg:"#ffedd5" },
-  "BOTE":  { label:"Día de Bote",           hours:"08:00–16:00", color:"#0891b2", bg:"#cffafe",  teams:["Jr Concierge"] },
-  "NITE":  { label:"Night Time Concierge",  hours:"17:00–01:00", color:"#1e40af", bg:"#dbeafe" },
-  "ADM":   { label:"Día Administrativo",    hours:"10:00–18:00", color:"#9d174d", bg:"#fce7f3" },
-  "OFF":   { label:"Time Off",              hours:"Todo el día", color:"#854d0e", bg:"#fef9c3" },
-  "BOD":   { label:"Boda",                  hours:"09:00–21:00", color:"#6d28d9", bg:"#ede9fe" },
-  "REM":   { label:"Remoto",                hours:"🏠 Remote",   color:"#065f46", bg:"#d1fae5" },
-  // Logistics
-  "CAMPO": { label:"Trabajo en Campo",      hours:"09:00–17:00", color:"#b45309", bg:"#fef3c7",  teams:["Logistics"] },
-  "CHIN":  { label:"Check In Only",         hours:"10:00–15:00", color:"#0369a1", bg:"#e0f2fe",  teams:["Logistics"] },
-  "WED":   { label:"Weddings",              hours:"10:00–17:00", color:"#7c3aed", bg:"#f3e8ff",  teams:["Logistics"] },
-  // Chef
-  "MENU":  { label:"Prueba de Menú",        hours:"09:00–17:00", color:"#047857", bg:"#d1fae5",  teams:["Chef"] },
-  "COB":   { label:"Chef on Board",         hours:"08:00–16:00", color:"#0891b2", bg:"#cffafe",  teams:["Chef"] },
-  "BBQ":   { label:"BBQ",                   hours:"11:00–19:00", color:"#b45309", bg:"#fff7ed",  teams:["Chef"] },
-  "CDIN":  { label:"Chef Dinner",           hours:"12:00–20:00", color:"#9d174d", bg:"#fdf2f8",  teams:["Chef"] },
-  "CSRV":  { label:"Chef Service",          hours:"09:00–17:00", color:"#15803d", bg:"#f0fdf4",  teams:["Chef"] },
-  "LBOX":  { label:"Lunch Box",             hours:"09:00–17:00", color:"#a16207", bg:"#fefce8",  teams:["Chef"] },
+const DEFAULT_SHIFTS = {
+  REM:   { label:"Remote",               hours:"09:00–17:00", color:"#4d7c0f" },
+  OFI:   { label:"Oficina",              hours:"09:00–17:00", color:"#c2660c" },
+  BOTE:  { label:"Día de Bote",          hours:"08:00–16:00", color:"#0369a1" },
+  NITE:  { label:"Night Time Concierge", hours:"16:00–00:00", color:"#3f3f46" },
+  CASA:  { label:"Trabajo en Casa",      hours:"08:00–16:00", color:"#be185d" },
+  CDIN:  { label:"Chef Dinner",          hours:"10:00–18:00", color:"#92400e" },
+  CAMPO: { label:"Trabajo en Campo",     hours:"08:00–16:00", color:"#0f766e" },
+  COB:   { label:"Chef on Board",        hours:"08:00–16:00", color:"#1d4ed8" },
+  DIA:   { label:"Day Time Concierge",   hours:"09:00–17:00", color:"#a16207" },
+  JR:    { label:"Jr Day Time",          hours:"09:00–18:00", color:"#c2410c", hidden:true },
+  ADM:   { label:"Día Administrativo",   hours:"10:00–18:00", color:"#9d174d", hidden:true },
+  BOD:   { label:"Boda",                 hours:"09:00–21:00", color:"#6d28d9", hidden:true },
+  CHIN:  { label:"Check In Only",        hours:"10:00–15:00", color:"#0369a1", hidden:true },
+  WED:   { label:"Weddings",             hours:"10:00–17:00", color:"#7c3aed", hidden:true },
+  MENU:  { label:"Prueba de Menú",       hours:"09:00–17:00", color:"#047857", hidden:true },
+  BBQ:   { label:"BBQ",                  hours:"11:00–19:00", color:"#b45309", hidden:true },
+  CSRV:  { label:"Chef Service",         hours:"09:00–17:00", color:"#15803d", hidden:true },
+  LBOX:  { label:"Lunch Box",            hours:"09:00–17:00", color:"#a16207", hidden:true },
+  OFF:   { label:"Día libre",            hours:"Todo el día", color:"#b91c1c", off:true },
+  VAC:   { label:"Vacaciones",           hours:"Todo el día", color:"#1e40af", off:true },
+  INC:   { label:"Incapacidad",          hours:"Todo el día", color:"#7e22ce", off:true },
+  PER:   { label:"Permiso",              hours:"Todo el día", color:"#854d0e", off:true },
 };
+const SHIFT_TYPES = {};
+const TPL_ROW = 'hr_plantillas_v1';
+let _templatesSynced = false;
+
+function tint(hex) {
+  const n = parseInt(String(hex).slice(1), 16) || 0;
+  return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(c => Math.round(c * .13 + 255 * .87).toString(16).padStart(2, '0')).join('');
+}
+
+function applyTemplates(saved) {
+  Object.keys(SHIFT_TYPES).forEach(k => delete SHIFT_TYPES[k]);
+  [...new Set([...Object.keys(DEFAULT_SHIFTS), ...Object.keys(saved)])].forEach(k => {
+    const v = { ...DEFAULT_SHIFTS[k], ...saved[k] };
+    SHIFT_TYPES[k] = { ...v, bg: tint(v.color) };
+  });
+  localStorage.setItem('hr_plantillas', JSON.stringify(saved));
+}
+applyTemplates((() => { try { return JSON.parse(localStorage.getItem('hr_plantillas')) || {}; } catch(e) { return {}; } })());
+
+async function fetchTemplates() {
+  const r = await fetch(`${SB_URL}/rest/v1/kickoffs?id=eq.${TPL_ROW}&select=data`, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return (await r.json())[0]?.data?.templates || {};
+}
+
+async function loadTemplates() {
+  if (_templatesSynced) return;
+  try { applyTemplates(await fetchTemplates()); _templatesSynced = true; } catch(e) {}
+}
+
+async function saveTemplate(key, value) {
+  try {
+    // re-read first so a change made on another computer is not erased
+    const all = { ...(await fetchTemplates()), [key]: value };
+    const r = await fetch(`${SB_URL}/rest/v1/kickoffs`, {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify({ id: TPL_ROW, data: { templates: all, updatedAt: new Date().toISOString() } })
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    applyTemplates(all);
+    return true;
+  } catch(e) { showToast('No se pudo guardar la plantilla. Revisa la conexión.', '#dc2626'); return false; }
+}
+
+// Each assigned shift keeps its own copy, so editing a template leaves it unchanged
+function snapShift(key) {
+  const v = SHIFT_TYPES[key];
+  return v && { label: v.label, hours: v.hours, color: v.color, off: !!v.off };
+}
+function shiftDef(t) {
+  if (!t?.shift) return null;
+  return t.def ? { ...t.def, bg: tint(t.def.color) } : SHIFT_TYPES[t.shift];
+}
+const isOff = t => !!shiftDef(t)?.off;
+const shiftKeys = off => Object.keys(SHIFT_TYPES).filter(k => !SHIFT_TYPES[k].hidden && !!SHIFT_TYPES[k].off === off);
 
 const REGLAS = [
   "🛥 Día de Bote → Jr Concierge: Día de Bote 08:00–16:00",
-  "⚓🏙 Check-In CTG + Check-In MDE mismo día → Logistics: Night Time 17:00–01:00",
+  "⚓🏙 Check-In CTG + Check-In MDE mismo día → Logistics: Night Time 16:00–00:00",
   "🏙 Check-In Medellín → Amaury Rocha: Day Time 09:00–17:00",
-  "📅 Julián Pardo: Trabajo en Campo 09:00–17:00 Lun–Sáb (auto ⚡)",
+  "📅 Julián Pardo: Trabajo en Campo 08:00–16:00 Lun–Sáb (auto ⚡)",
   "🔑 Check-Out sin Check-In → solo Concierge Day Time",
   "📅 Check-In Only sáb/dom → Day Time (sujeto a disponibilidad de Logistics)",
   "💒 Boda → turno Boda 09:00–21:00",
@@ -1639,6 +1701,11 @@ function initials(name) {
 }
 
 function suggestShift(teamName, name, date, dayEvents) {
+  const key = ruleShift(teamName, name, date, dayEvents);
+  return key && !SHIFT_TYPES[key]?.hidden ? key : null;
+}
+
+function ruleShift(teamName, name, date, dayEvents) {
   if (!dayEvents || !dayEvents.length) return null;
   const hasCI  = (city) => dayEvents.some(e=>e.type==='checkin'  &&(!city||e.city===city));
   const hasCO  = (city) => dayEvents.some(e=>e.type==='checkout' &&(!city||e.city===city));
@@ -1667,9 +1734,25 @@ function getTurnosWeek(offset) {
   const days = [];
   for (let i = 0; i < 7; i++) {
     const d = new Date(mon); d.setDate(mon.getDate() + i);
-    days.push(d.toISOString().slice(0, 10));
+    days.push(ymd(d));
   }
   return days;
+}
+
+function ymd(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function getTurnosMonth(offset) {
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth() + offset, 1, 12);
+  const month = first.getMonth(), year = first.getFullYear();
+  const d = new Date(first); d.setDate(1 - ((first.getDay() + 6) % 7));
+  const days = [];
+  do {
+    for (let i = 0; i < 7; i++) { days.push(ymd(d)); d.setDate(d.getDate() + 1); }
+  } while (d.getMonth() === month);
+  return { year, month, days };
 }
 
 function getTurno(staffId, date) {
@@ -1681,7 +1764,9 @@ function setTurno(staffId, staffName, date, shift, note) {
   if (shift === '') {
     if (idx >= 0) turnos.splice(idx, 1);
   } else {
-    const entry = { id:`tn_${staffId}_${date}`, staffId, staffName, date, shift, note: note||'' };
+    const prev = idx >= 0 ? turnos[idx] : null;
+    const def = prev?.shift === shift && prev.def ? prev.def : snapShift(shift);
+    const entry = { id:`tn_${staffId}_${date}`, staffId, staffName, date, shift, note: note||'', def };
     if (idx >= 0) turnos[idx] = entry; else turnos.push(entry);
   }
   saveTurnos();
@@ -1737,65 +1822,217 @@ function getSortedTeamMembers(team) {
   });
 }
 
-function renderTurnos() {
-  const days = getTurnosWeek(turnosWeekOffset);
-  const DAY_NAMES = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
-  const today = new Date().toISOString().slice(0,10);
-  const fmtWD = d => { const [,m,dy]=d.split('-'); return `${parseInt(dy)} ${['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][parseInt(m)]}`; };
+const MONTHS_SHORT = ['','Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MONTHS_LONG = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const DAY_NAMES_SHORT = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const EVT_CARD = {
+  checkin:  { label:'Check In',    color:'#0f766e', bg:'#e6f4f1' },
+  checkout: { label:'Check Out',   color:'#b45309', bg:'#fdf0e1' },
+  bote:     { label:'Día de bote', color:'#0369a1', bg:'#e0f2fe' },
+  manual:   { label:'Nota',        color:'#57534e', bg:'#f3f1ee' },
+};
+let turnosView = 'week';
+let turnosMonthOffset = 0;
+let turnosPaint = ''; // shift picked in the template bar
 
-  document.getElementById('toolbar').innerHTML = `
-    <button class="tbtn" onclick="turnosWeekOffset--;loadWeekEvents()">← Anterior</button>
-    <button class="tbtn primary" onclick="turnosWeekOffset=0;loadWeekEvents()">Esta semana</button>
-    <button class="tbtn" onclick="turnosWeekOffset++;loadWeekEvents()">Siguiente →</button>
+function dayEvents(date) {
+  return [...(_weekEvents[date]||[]), ...getManualClientEvents(date)];
+}
+
+function eventCard(ev, date, idx) {
+  const s = EVT_CARD[ev.type] || EVT_CARD.manual;
+  const who = String(ev.concierge||'').split(',').map(n => n.trim().split(/\s+/)[0]).filter(Boolean).map(n => n[0].toUpperCase()+n.slice(1)).join(', ');
+  const palette = ['#0e7490','#db2777','#7c3aed','#ca8a04','#16a34a','#dc2626'];
+  const dot = palette[[...who.toLowerCase()].reduce((n,c)=>n+c.charCodeAt(0),0) % palette.length];
+  return `<div data-client="1" onclick="showClientInfo('${date}',${idx},event)" style="background:${s.bg};border-left:3px solid ${s.color};border-radius:6px;padding:4px 6px;margin:3px 0;cursor:pointer;font-size:11px;line-height:1.3;color:${s.color};overflow-wrap:anywhere;${ev._manual?'outline:1px dashed '+s.color+'66':''}">
+    <b>${s.label}</b> · ${ev.name||'Sin nombre'}${ev.city?' · '+ev.city:''}
+    ${who?`<div style="font-size:10px;display:flex;align-items:center;gap:4px;margin-top:2px"><span style="width:7px;height:7px;border-radius:50%;background:${dot};flex-shrink:0"></span>${who}</div>`:''}
+  </div>`;
+}
+
+function setTurnosView(view) {
+  turnosView = view; turnosPaint = '';
+  loadWeekEvents();
+}
+
+function turnosTabs() {
+  const seg = (view, text) => `<button class="tbtn ${turnosView===view?'primary':''}" onclick="setTurnosView('${view}')">${text}</button>`;
+  return `<div style="display:flex;gap:2px">${seg('week','Semana')}${seg('month','Mes')}${seg('templates','Plantillas')}</div>`;
+}
+
+function renderTemplates() {
+  document.getElementById('toolbar').innerHTML = turnosTabs();
+  const btn = 'font-family:inherit;font-size:12px;padding:5px 12px;border-radius:20px;border:1px solid var(--border2);background:var(--white);cursor:pointer';
+  const card = (k, actions) => {
+    const v = SHIFT_TYPES[k];
+    return `<div style="background:var(--white);border:1px solid var(--border);border-left:5px solid ${v.color};border-radius:10px;padding:12px 14px">
+      <div style="font-size:12px;color:var(--ink3)">${v.hours}</div>
+      <div style="font-size:15px;font-weight:600;color:var(--ink);margin:2px 0 8px">${v.label}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${actions}</div>
+    </div>`;
+  };
+  const own = k => card(k, `<button style="${btn}" onclick="openTemplateForm('${k}')">Editar</button><button style="${btn};color:#dc2626" onclick="removeTemplate('${k}')">Eliminar</button>`);
+  const gone = k => card(k, `<button style="${btn}" onclick="restoreTemplate('${k}')">Restaurar</button>`);
+  const section = (title, hint, keys, render, add) => `
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 10px">
+      <div style="margin-right:auto"><div style="font-size:18px;font-weight:600;color:var(--ink)">${title}</div><div style="font-size:12px;color:var(--ink3)">${hint}</div></div>
+      ${add}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px">${keys.map(render).join('')}</div>`;
+  const hidden = Object.keys(SHIFT_TYPES).filter(k => SHIFT_TYPES[k].hidden);
+  document.getElementById('content').innerHTML =
+    section('Plantillas de turno', 'Se usan para asignar turnos con un toque.', shiftKeys(false), own, `<button class="tbtn primary" onclick="openTemplateForm('')">+ Nueva plantilla</button>`) +
+    section('Tiempo libre', 'Novedades sin horas: no cuentan como día trabajado.', shiftKeys(true), own, `<button class="tbtn primary" onclick="openTemplateForm('',true)">+ Agregar novedad</button>`) +
+    (hidden.length ? section('Eliminadas y anteriores', 'No aparecen al asignar. Restáuralas si las necesitas.', hidden, gone, '') : '');
+}
+
+function openTemplateForm(key, off) {
+  const v = SHIFT_TYPES[key] || { label:'', hours:'09:00–17:00', color:'#0f766e', off: !!off };
+  const [start, end] = v.off ? ['', ''] : v.hours.split('–');
+  const input = 'width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--border2);border-radius:6px;font-family:inherit;font-size:13px;margin:4px 0 12px';
+  closeTemplateForm();
+  const bg = document.createElement('div');
+  bg.id = 'tplForm';
+  bg.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900;display:flex;align-items:center;justify-content:center;padding:16px';
+  bg.innerHTML = `<div style="background:var(--white);border-radius:12px;padding:20px;width:100%;max-width:340px">
+    <div style="font-size:16px;font-weight:600;margin-bottom:12px">${key ? 'Editar' : 'Nueva'} ${v.off ? 'novedad' : 'plantilla'}</div>
+    <label style="font-size:11px;color:var(--ink3)">Nombre<input id="tpl-name" style="${input}" value="${v.label}" maxlength="40"></label>
+    ${v.off ? '' : `<div style="display:flex;gap:10px">
+      <label style="flex:1;font-size:11px;color:var(--ink3)">Entrada<input id="tpl-start" type="time" style="${input}" value="${start}"></label>
+      <label style="flex:1;font-size:11px;color:var(--ink3)">Salida<input id="tpl-end" type="time" style="${input}" value="${end}"></label>
+    </div>`}
+    <label style="font-size:11px;color:var(--ink3);display:block">Color<input id="tpl-color" type="color" style="${input};height:40px;padding:3px" value="${v.color}"></label>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="tbtn" onclick="closeTemplateForm()">Cancelar</button>
+      <button class="tbtn primary" id="tpl-save" onclick="saveTemplateForm('${key}',${!!v.off})">Guardar</button>
+    </div>
+  </div>`;
+  document.body.appendChild(bg);
+  document.getElementById('tpl-name').focus();
+}
+
+function closeTemplateForm() { document.getElementById('tplForm')?.remove(); }
+
+async function saveTemplateForm(key, off) {
+  const label = document.getElementById('tpl-name').value.replace(/[<>"'`&]/g, '').trim();
+  const start = document.getElementById('tpl-start')?.value, end = document.getElementById('tpl-end')?.value;
+  if (!label || (!off && (!start || !end))) { showToast('Falta el nombre o las horas', '#d97706'); return; }
+  const btn = document.getElementById('tpl-save'); btn.disabled = true;
+  const ok = await saveTemplate(key || 'T' + Date.now().toString(36), {
+    label, hours: off ? 'Todo el día' : `${start}–${end}`, color: document.getElementById('tpl-color').value, off, hidden: false });
+  btn.disabled = false;
+  if (ok) { closeTemplateForm(); renderTurnos(); }
+}
+
+async function removeTemplate(key) {
+  const { bg, ...v } = SHIFT_TYPES[key];
+  if (!confirm(`¿Eliminar la plantilla "${v.label}"? Los turnos ya asignados no se borran.`)) return;
+  if (await saveTemplate(key, { ...v, hidden: true })) renderTurnos();
+}
+
+async function restoreTemplate(key) {
+  const { bg, ...v } = SHIFT_TYPES[key];
+  if (await saveTemplate(key, { ...v, hidden: false })) renderTurnos();
+}
+
+function moveTurnos(step) {
+  if (turnosView === 'month') turnosMonthOffset = step ? turnosMonthOffset + step : 0;
+  else turnosWeekOffset = step ? turnosWeekOffset + step : 0;
+  loadWeekEvents();
+}
+
+function goToTurnosWeek(date) {
+  const monday = str => { const x = new Date(str+'T12:00:00'); x.setDate(x.getDate() - ((x.getDay()+6)%7)); return x; };
+  turnosWeekOffset = Math.round((monday(date) - monday(ymd(new Date()))) / 604800000);
+  setTurnosView('week');
+}
+
+function setTurnosPaint(shift) {
+  turnosPaint = turnosPaint === shift ? '' : shift;
+  renderTurnos();
+}
+
+function turnosCellClick(staffId, enc, date, e) {
+  if (!turnosPaint) return openShiftPicker(staffId, enc, date, e);
+  setTurno(staffId, decodeURIComponent(enc), date, turnosPaint, getTurno(staffId,date)?.note);
+}
+
+function turnosToolbar(label) {
+  const month = turnosView === 'month';
+  return `
+    ${turnosTabs()}
+    <button class="tbtn" onclick="moveTurnos(-1)">‹</button>
+    <span style="font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap">${_eventsLoading?'<span style="color:var(--gold)">⟳</span> ':''}${label}</span>
+    <button class="tbtn" onclick="moveTurnos(1)">›</button>
+    <button class="tbtn" onclick="moveTurnos(0)">Hoy</button>
+    ${month ? '' : `
     <button class="tbtn" onclick="autoFillJulian()" title="Aplicar STD a Julián L-S (solo celdas vacías)">⚡ Auto Julián</button>
     <button class="tbtn" onclick="applyAutoSuggestions()" title="Aplicar turnos sugeridos en celdas vacías según reglas" style="background:#fef3c7;color:#92400e;border-color:#d97706">💡 Sugerencias</button>
-    <button class="tbtn" onclick="clearWeek()" title="Borrar todos los turnos de esta semana para empezar de cero" style="color:#dc2626">🗑 Limpiar semana</button>
-    <div style="margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;align-items:center">
-      ${Object.entries(SHIFT_TYPES).filter(([k,v])=>!v.teams).map(([k,v])=>`<span style="display:inline-flex;align-items:center;gap:3px;font-size:9px;white-space:nowrap;background:${v.bg};border:1px solid ${v.color}44;border-radius:3px;padding:1px 5px"><span style="color:${v.color};font-weight:700">${v.label}</span></span>`).join('')}
+    <button class="tbtn" onclick="clearWeek()" title="Borrar todos los turnos de esta semana para empezar de cero" style="color:#dc2626">🗑 Limpiar semana</button>`}`;
+}
+
+function renderTurnosMonth() {
+  const { year, month, days } = getTurnosMonth(turnosMonthOffset);
+  const today = ymd(new Date());
+  document.getElementById('toolbar').innerHTML = turnosToolbar(`${MONTHS_LONG[month]} ${year}`);
+  const cells = days.map(d => {
+    const inMonth = Number(d.slice(5,7)) === month + 1;
+    const shifts = turnos.filter(t => t.date === d && shiftDef(t));
+    return `<div style="background:${d===today?'#fef9f0':inMonth?'var(--white)':'var(--sand)'};border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);padding:6px;min-height:110px;min-width:0;${inMonth?'':'opacity:.6'}">
+      <div onclick="goToTurnosWeek('${d}')" title="Ver esta semana" style="cursor:pointer;font-size:13px;font-weight:600;color:${d===today?'var(--gold)':'var(--ink)'}">${Number(d.slice(8))}</div>
+      ${dayEvents(d).map((ev,i)=>eventCard(ev,d,i)).join('')}
+      ${shifts.map(t=>{ const sh=shiftDef(t); return `<div style="font-size:10px;background:${sh.bg};color:${sh.color};border-radius:4px;padding:1px 5px;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${t.staffName} · ${sh.label} · ${sh.hours}">${(t.staffName||'').split(' ')[0]} · ${sh.label}</div>`; }).join('')}
+    </div>`;
+  }).join('');
+  document.getElementById('content').innerHTML = `
+    <div style="overflow-x:auto">
+      <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:840px;border-top:1px solid var(--border2);border-left:1px solid var(--border2)">
+        ${DAY_NAMES_SHORT.map(n=>`<div style="background:var(--sand);padding:8px;text-align:center;font-size:11px;color:var(--ink3);text-transform:uppercase;border-right:1px solid var(--border2);border-bottom:1px solid var(--border2)">${n}</div>`).join('')}
+        ${cells}
+      </div>
+    </div>`;
+}
+
+function renderTurnos() {
+  if (currentTab !== 'turnos') return;
+  if (turnosView === 'month') return renderTurnosMonth();
+  if (turnosView === 'templates') return renderTemplates();
+  const days = getTurnosWeek(turnosWeekOffset);
+  const today = ymd(new Date());
+  const fmtWD = d => { const [,m,dy]=d.split('-'); return `${parseInt(dy)} ${MONTHS_SHORT[parseInt(m)]}`; };
+  const oldBox = document.getElementById('turnos-scroll');
+  const keep = oldBox ? [oldBox.scrollLeft, oldBox.scrollTop] : null;
+
+  document.getElementById('toolbar').innerHTML = turnosToolbar(`${fmtWD(days[0])} – ${fmtWD(days[6])} ${days[6].slice(0,4)}`);
+
+  const chip = k => {
+    const v = SHIFT_TYPES[k], on = turnosPaint === k;
+    return `<button onclick="setTurnosPaint('${k}')" style="border:1px solid ${on?v.color:'var(--border2)'};border-left:4px solid ${v.color};background:${on?v.bg:'var(--white)'};box-shadow:${on?'0 0 0 2px '+v.color+'55':'none'};border-radius:8px;padding:5px 9px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap">${v.label}${v.off?'':` <span style="font-weight:400;color:var(--ink3);font-size:10px">${v.hours}</span>`}</button>`;
+  };
+  const chipRow = (title, keys) => `<div class="tpl-row"><span style="font-size:11px;color:var(--ink3);min-width:92px">${title}</span>${keys.map(chip).join('')}</div>`;
+  const templates = `
+    <div style="background:var(--white);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px">
+      ${chipRow('Asignar rápido:', shiftKeys(false))}
+      ${chipRow('Tiempo libre:', shiftKeys(true))}
+      <div style="font-size:11px;color:${turnosPaint?'var(--gold)':'var(--ink3)'}">${turnosPaint?`Toca las celdas para asignar <b>${SHIFT_TYPES[turnosPaint].label}</b>. Toca otra vez la plantilla para terminar.`:'Elige una plantilla y toca varias celdas, o toca una celda para asignar un turno o una nota.'}</div>
     </div>`;
 
-  // Events row — auto-populated from itinerary (Supabase) + manual entries
-  const EVT_STYLE = {
-    checkin:  {icon:"⬆", color:"#059669", bg:"#d1fae5"},
-    checkout: {icon:"⬇", color:"#7c3aed", bg:"#ede9fe"},
-    bote:     {icon:"🛥", color:"#0891b2", bg:"#cffafe"},
-    manual:   {icon:"✎",  color:"#92400e", bg:"#fef3c7"},
-  };
+  const cellBorder = 'border-bottom:1px solid var(--border);border-right:1px solid var(--border)';
   const eventsRow = `<tr style="background:#fafaf9">
-    <td style="padding:4px 10px;font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);border-right:1px solid var(--border);border-bottom:1px solid var(--border2);white-space:nowrap;position:sticky;left:0;z-index:4;background:#fafaf9">
-      ${_eventsLoading?'<span style="color:var(--gold)">⟳</span> ':''}Clientes
-    </td>
-    ${days.map(d=>{
-      const manual = getManualClientEvents(d);
-      const evs = [...(_weekEvents[d]||[]), ...manual];
-      const MAX_SHOW = 3;
-      const shown = evs.slice(0, MAX_SHOW);
-      const extra = evs.length - MAX_SHOW;
-      return `<td style="border-bottom:1px solid var(--border2);border-right:1px solid var(--border);padding:2px 3px;vertical-align:top;height:40px;overflow:hidden;position:relative">
-        ${shown.length?shown.map((ev,evIdx)=>{
-          const s=EVT_STYLE[ev.type]||EVT_STYLE.manual;
-          const shortName=(ev.name||'').split(' ').slice(0,2).join(' ');
-          const isManual=ev._manual;
-          return `<div data-client="1" onclick="showClientInfo('${d}',${evIdx},event)" style="font-size:8px;font-weight:600;color:${s.color};background:${s.bg};border-radius:3px;padding:1px 4px;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88px;cursor:pointer;border:1px solid ${s.color}44;line-height:14px${isManual?';border-style:dashed':''}" title="${ev.name||''}${isManual?' (manual)':''}">${s.icon} ${shortName}${ev.city?' · '+ev.city:''}</div>`;
-        }).join('')+(extra>0?`<div style="font-size:8px;color:var(--ink3);padding:0 4px">+${extra}</div>`:''):''}
-        <span onclick="openManualClientPicker('${d}',event)" title="Agregar cliente manual" style="position:absolute;bottom:2px;right:2px;font-size:9px;color:var(--ink3);cursor:pointer;opacity:.5;background:var(--sand);border-radius:50%;width:14px;height:14px;display:flex;align-items:center;justify-content:center;line-height:1">+</span>
-      </td>`;
-    }).join('')}
-    <td style="border-bottom:1px solid var(--border2)"></td>
+    <td style="${cellBorder};padding:8px 10px;font-size:12px;font-weight:600;color:var(--ink);position:sticky;left:0;z-index:2;background:#fafaf9">🔑 Check-ins / outs / botes</td>
+    ${days.map(d=>`<td style="${cellBorder};padding:3px 4px 20px;vertical-align:top;position:relative">
+        ${dayEvents(d).map((ev,i)=>eventCard(ev,d,i)).join('')}
+        <span onclick="openManualClientPicker('${d}',event)" title="Agregar cliente manual" style="position:absolute;bottom:3px;right:3px;font-size:12px;color:var(--ink3);cursor:pointer;background:var(--sand);border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;line-height:1">+</span>
+      </td>`).join('')}
+    <td style="border-bottom:1px solid var(--border)"></td>
   </tr>`;
 
   // Rows grouped by team
-  const teamsPresentRaw = [...new Set(staff.map(s=>s.team))];
-  const teamsPresent = getEffectiveTeamOrder(teamsPresentRaw);
+  const teamsPresent = getEffectiveTeamOrder([...new Set(staff.map(s=>s.team))]);
+  const allSortedIds = teamsPresent.flatMap(t => getSortedTeamMembers(t).map(s=>s.id));
   let bodyRows = '';
-  // All staff IDs to know which is first/last globally for ↑↓
-  const allSortedIds = getSortedTeamMembers.toString ? (() => {
-    return teamsPresent.flatMap(t => getSortedTeamMembers(t).map(s=>s.id));
-  })() : [];
 
-  teamsPresent.forEach(team => {
-    const members = getSortedTeamMembers(team);
-    const tIdx = teamsPresent.indexOf(team);
+  teamsPresent.forEach((team, tIdx) => {
     bodyRows += `<tr style="background:#f1f5f9">
       <td colspan="${days.length+2}" style="padding:4px 10px 4px 6px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);border-bottom:1px solid var(--border2);position:sticky;left:0;background:#f1f5f9">
         <div style="display:flex;align-items:center;gap:6px">
@@ -1807,17 +2044,16 @@ function renderTurnos() {
         </div>
       </td>
     </tr>`;
-    members.forEach((s, mi) => {
+    getSortedTeamMembers(team).forEach(s => {
       const isJulian = /juli[aá]n/i.test(s.name);
       const enc = encodeURIComponent(s.name);
-      const globalIdx = allSortedIds.indexOf(s.id);
-      const isFirst = globalIdx === 0;
-      const isLast = globalIdx === allSortedIds.length - 1;
+      const isFirst = allSortedIds[0] === s.id;
+      const isLast = allSortedIds[allSortedIds.length-1] === s.id;
       const cells = days.map(d => {
-        const t = getTurno(s.id,d); const sh = t?.shift||''; const def = sh?SHIFT_TYPES[sh]:null;
+        const t = getTurno(s.id,d); const sh = t?.shift||''; const def = shiftDef(t);
         const sug = !sh ? suggestShift(s.team,s.name,d,_weekEvents[d]||[]) : null;
         const sugDef = sug ? SHIFT_TYPES[sug] : null;
-        return `<td style="border-bottom:1px solid var(--border);border-right:1px solid var(--border);padding:2px;cursor:pointer;${d===today?'background:#fef9f0':''}" onclick="openShiftPicker('${s.id}','${enc}','${d}',event)">
+        return `<td style="${cellBorder};padding:2px;cursor:pointer;${d===today?'background:#fef9f0':''}" onclick="turnosCellClick('${s.id}','${enc}','${d}',event)">
           ${def
             ? `<div style="border-radius:7px;background:${def.bg};border-left:3px solid ${def.color};padding:6px 7px;margin:1px;min-height:56px;display:flex;flex-direction:column;justify-content:center;gap:2px">
                 <span style="font-size:11px;font-weight:700;color:${def.color};line-height:1.1">${def.label}</span>
@@ -1834,18 +2070,18 @@ function renderTurnos() {
           }
         </td>`;
       });
-      const worked = days.filter(d=>{ const t=getTurno(s.id,d); return t&&t.shift&&t.shift!=='OFF'; }).length;
+      const worked = days.filter(d=>{ const t=getTurno(s.id,d); return t&&t.shift&&!isOff(t); }).length;
       const tColor = TEAM_COLORS[s.team]||'#6b7280';
       bodyRows += `<tr>
-        <td style="border-bottom:1px solid var(--border);border-right:1px solid var(--border);padding:6px 10px;white-space:nowrap;min-width:170px;position:sticky;left:0;z-index:2;background:var(--white)">
+        <td style="${cellBorder};padding:6px 10px;position:sticky;left:0;z-index:2;background:var(--white)">
           <div style="display:flex;align-items:center;gap:6px">
             <div style="display:flex;flex-direction:column;gap:1px">
               <button onclick="moveStaffInOrder('${s.id}','up')" title="Subir" ${isFirst?'disabled':''} style="font-size:9px;line-height:1;padding:1px 3px;border:1px solid var(--border);border-radius:2px;background:var(--sand);cursor:pointer;color:var(--ink3);${isFirst?'opacity:.3;cursor:default':''}">▲</button>
               <button onclick="moveStaffInOrder('${s.id}','down')" title="Bajar" ${isLast?'disabled':''} style="font-size:9px;line-height:1;padding:1px 3px;border:1px solid var(--border);border-radius:2px;background:var(--sand);cursor:pointer;color:var(--ink3);${isLast?'opacity:.3;cursor:default':''}">▼</button>
             </div>
-            <div style="width:28px;height:28px;border-radius:50%;background:${tColor};color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">${initials(s.name)}</div>
-            <div>
-              <div style="font-size:12px;font-weight:500;color:var(--ink);line-height:1.3">${s.name}</div>
+            <div style="width:30px;height:30px;border-radius:50%;background:${tColor};color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">${initials(s.name)}</div>
+            <div style="min-width:0">
+              <div style="font-size:12px;font-weight:600;color:var(--ink);line-height:1.3">${s.name}</div>
               <span onclick="openTeamPicker('${s.id}',event)" title="Cambiar área" style="font-size:9px;background:${tColor}18;color:${tColor};padding:1px 6px;border-radius:10px;font-weight:500;cursor:pointer;border:1px solid ${tColor}44;display:inline-block;margin-top:1px">${s.team}</span>
               ${isJulian?'<span style="font-size:9px;background:#fef3c7;color:#92400e;padding:0 5px;border-radius:10px;font-weight:600;margin-left:2px">FIJO</span>':''}
             </div>
@@ -1857,42 +2093,42 @@ function renderTurnos() {
     });
   });
 
+  const headCells = days.map((d,i) => {
+    const isToday = d === today, [,mo,dy] = d.split('-');
+    const count = turnos.filter(t => t.date === d && !isOff(t)).length;
+    return `<th style="background:${isToday?'#fef9f0':'var(--white)'};padding:10px 6px;text-align:center;${cellBorder}">
+      <div style="font-size:13px;font-weight:700;color:${isToday?'var(--gold)':'var(--ink)'}">${DAY_NAMES_SHORT[i].toLowerCase()} ${dy}/${mo}</div>
+      <div style="font-size:10px;font-weight:400;color:var(--ink3)">${count} turno${count===1?'':'s'}</div>
+    </th>`;
+  }).join('');
+
   document.getElementById('content').innerHTML = `
-    <div style="margin-bottom:12px;background:var(--white);border:1px solid var(--border);border-left:3px solid var(--gold)">
-      <div style="display:flex;align-items:center;padding:9px 14px;cursor:pointer;gap:8px;user-select:none" onclick="toggleReglas()">
+    <div style="margin-bottom:10px;background:var(--white);border:1px solid var(--border);border-left:3px solid var(--gold)">
+      <div style="display:flex;align-items:center;padding:8px 14px;cursor:pointer;gap:8px;user-select:none" onclick="toggleReglas()">
         <span style="font-size:12px;font-weight:500;color:var(--ink)">📋 Reglas automáticas de horario</span>
         <span id="reglasChev" style="font-size:10px;color:var(--ink3);margin-left:auto">${_reglasOpen?'▲':'▼'}</span>
       </div>
       <div id="reglasList" style="${_reglasOpen?'':'display:none;'}padding:0 14px 12px;border-top:1px solid var(--border)">
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px;margin-top:8px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:4px;margin-top:8px">
           ${REGLAS.map((r,i)=>`<div style="font-size:11px;color:var(--ink2);padding:4px 8px;background:var(--sand);border-left:2px solid var(--gold3)"><span style="color:var(--gold);font-weight:700">${i+1}.</span> ${r}</div>`).join('')}
         </div>
       </div>
     </div>
-    <div style="margin-bottom:10px;display:flex;align-items:center;gap:8px">
-      <span style="font-size:14px;font-weight:500;color:var(--ink)">Semana ${fmtWD(days[0])} – ${fmtWD(days[6])}</span>
-      ${turnosWeekOffset===0?'<span style="font-size:11px;background:var(--gold3);color:var(--gold);padding:2px 7px;border-radius:3px">Esta semana</span>':''}
-      <span style="font-size:11px;color:var(--ink3);margin-left:auto">Clic en celda → asignar turno</span>
-    </div>
-    <div style="overflow:auto;border:1px solid var(--border);background:var(--white);border-radius:2px;max-height:calc(100vh - 230px)">
-      <table style="width:100%;border-collapse:collapse;min-width:760px">
+    ${templates}
+    <div id="turnos-scroll" style="overflow:auto;border:1px solid var(--border);background:var(--white);border-radius:10px;max-height:calc(100vh - 170px)">
+      <table style="width:100%;table-layout:fixed;border-collapse:collapse;min-width:1080px">
         <thead style="position:sticky;top:0;z-index:5">
           <tr>
-            <th style="background:var(--sand);padding:8px 14px;font-size:11px;text-align:left;border-bottom:1px solid var(--border2);border-right:1px solid var(--border);font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);min-width:170px;position:sticky;left:0;z-index:6">Colaborador</th>
-            ${days.map((d,i)=>{
-              const isToday=d===today,[,mo,dy]=d.split('-');
-              return `<th style="background:${isToday?'#fef9f0':'var(--sand)'};padding:8px;font-size:11px;text-align:center;border-bottom:1px solid var(--border2);border-right:1px solid var(--border);font-weight:${isToday?600:400};color:${isToday?'var(--gold)':'var(--ink3)'};width:84px">
-                <div>${DAY_NAMES[i]}</div>
-                <div style="font-size:13px;font-weight:500;color:${isToday?'var(--gold)':'var(--ink)'}">${parseInt(dy)}</div>
-              </th>`;
-            }).join('')}
-            <th style="background:var(--sand);padding:8px;font-size:11px;text-align:center;border-bottom:1px solid var(--border2);font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);width:48px">Días</th>
+            <th style="background:var(--white);padding:8px 14px;font-size:11px;text-align:left;${cellBorder};font-weight:500;color:var(--ink3);position:sticky;left:0;z-index:6" class="turnos-name">${staff.length} personas</th>
+            ${headCells}
+            <th style="background:var(--white);padding:8px 4px;font-size:10px;text-align:center;border-bottom:1px solid var(--border);color:var(--ink3);width:44px">Días</th>
           </tr>
-          ${eventsRow}
         </thead>
-        <tbody>${bodyRows}</tbody>
+        <tbody>${eventsRow}${bodyRows}</tbody>
       </table>
     </div>`;
+
+  if (keep) { const box = document.getElementById('turnos-scroll'); box.scrollLeft = keep[0]; box.scrollTop = keep[1]; }
 }
 
 const _MANUAL_CLIENTS_KEY = 'hr_manual_clients_v1';
@@ -2028,7 +2264,10 @@ async function fetchWeekClients(days) {
         dates: `${d.arrivalDate||''}${d.departureDate?' → '+d.departureDate:''}`,
         pax: d.pax||d.groupSize||d.guests||d.numberOfGuests||'',
         accommodation: d.accommodation||d.alojamiento||d.hotel||d.villa||'',
-        concierge: d.conciergeAssigned||d.concierge||d.conciergeRep||'' };
+        // names, else emails; some records hold a numeric HubSpot id, which is not a name
+        concierge: [d.assignedConcierge||d.assignedConciergeName, d.assignedConciergeEmail]
+          .map(v => String(v||'').split(',').map(x => x.trim().split('@')[0]).filter(x => x && !/^\d+$/.test(x)))
+          .find(list => list.length)?.join(', ') || '' };
       const push = (date, type) => { if (date && daySet.has(date)) events[date].push({type, ...extra}); };
       push(d.arrivalDate,   'checkin');
       push(d.departureDate, 'checkout');
@@ -2041,10 +2280,11 @@ async function fetchWeekClients(days) {
 }
 
 async function loadWeekEvents() {
+  if (turnosView === 'templates') { await loadTemplates(); renderTurnos(); return; }
   _eventsLoading = true;
   renderTurnos();
-  await loadTurnosCloud();
-  _weekEvents = await fetchWeekClients(getTurnosWeek(turnosWeekOffset));
+  await Promise.all([loadTurnosCloud(), loadTemplates()]);
+  _weekEvents = await fetchWeekClients(turnosView === 'month' ? getTurnosMonth(turnosMonthOffset).days : getTurnosWeek(turnosWeekOffset));
   _eventsLoading = false;
   renderTurnos();
 }
@@ -2056,7 +2296,7 @@ function autoFillJulian() {
   let filled=0;
   days.slice(0,6).forEach(d=>{
     if (!getTurno(julian.id,d)) {
-      turnos.push({ id:`tn_${julian.id}_${d}`, staffId:julian.id, staffName:julian.name, date:d, shift:'CAMPO' });
+      turnos.push({ id:`tn_${julian.id}_${d}`, staffId:julian.id, staffName:julian.name, date:d, shift:'CAMPO', def:snapShift('CAMPO') });
       filled++;
     }
   });
@@ -2095,7 +2335,7 @@ function openShiftPicker(staffId, enc, date, e) {
         <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#e5e7eb;border:1px solid #d1d5db;flex-shrink:0"></span>
         <span>Sin turno / Limpiar</span>
       </div>
-      ${Object.entries(SHIFT_TYPES).filter(([k,v])=>!v.teams||v.teams.includes(sm?.team||'')).map(([k,v])=>`<div onclick="pickShiftWithNote('${staffId}','${enc}','${date}','${k}')" style="padding:7px 12px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:8px;${cur===k?'background:var(--sand2)':''}">
+      ${[...shiftKeys(false),...shiftKeys(true)].map(k=>[k,SHIFT_TYPES[k]]).map(([k,v])=>`<div onclick="pickShiftWithNote('${staffId}','${enc}','${date}','${k}')" style="padding:7px 12px;cursor:pointer;font-size:11px;display:flex;align-items:center;gap:8px;${cur===k?'background:var(--sand2)':''}">
         <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${v.bg};border:2px solid ${v.color};flex-shrink:0"></span>
         <span style="font-weight:700;color:${v.color};min-width:90px">${v.label}</span>
         <span style="color:var(--ink3);font-size:10px;margin-left:auto;white-space:nowrap">${v.hours}</span>
@@ -2213,7 +2453,7 @@ function applyAutoSuggestions() {
       if (existing) { skipped++; return; }
       const sug = suggestShift(s.team, s.name, d, _weekEvents[d]||[]);
       if (sug) {
-        turnos.push({ id:`tn_${s.id}_${d}`, staffId:s.id, staffName:s.name, date:d, shift:sug });
+        turnos.push({ id:`tn_${s.id}_${d}`, staffId:s.id, staffName:s.name, date:d, shift:sug, def:snapShift(sug) });
         applied++;
       } else { noRule++; }
     });
@@ -2735,7 +2975,7 @@ function renderClientesTab() {
 
         return `<td style="width:${COL_W}px;border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);padding:3px 0;background:${isToday?'#fef9f0':''}">
           <div style="background:${st.color};border-radius:${radius};height:28px;display:flex;align-items:center;${isFirst?'padding-left:8px':''}${isLastDay&&!isFirst?'padding-right:4px':''}overflow:hidden;white-space:nowrap" title="${s.name}${s.city?' · '+s.city:''}${s.nights?' · '+s.nights+' noches':''}">
-            ${showLabel?`<span style="font-size:9px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:${COL_W*4}px">${nightsLabel?nightsLabel+' · ':''}</span>`:''}
+            ${showLabel?`<span style="font-size:9px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:${COL_W*4}px">${nightsLabel}</span>`:''}
           </div>
         </td>`;
       }).join('');
@@ -2756,9 +2996,9 @@ function renderClientesTab() {
     }).join('');
 
     const tableHtml = `
-    <div style="overflow-x:auto;border:1px solid var(--border);background:var(--white);border-radius:4px">
+    <div id="clientes-scroll" style="overflow:auto;max-height:calc(100vh - 170px);border:1px solid var(--border);background:var(--white);border-radius:4px">
       <table style="border-collapse:collapse;table-layout:fixed">
-        <thead style="position:sticky;top:153px;z-index:5">
+        <thead style="position:sticky;top:0;z-index:5">
           <tr>
             <th style="position:sticky;left:0;z-index:6;width:${NAME_W}px;min-width:${NAME_W}px;background:var(--sand);padding:8px 12px;font-size:11px;text-align:left;border-bottom:1px solid var(--border2);border-right:2px solid var(--border);color:var(--ink3);font-weight:500;letter-spacing:.05em;text-transform:uppercase">Cliente</th>
             ${headerCells}
@@ -2777,7 +3017,7 @@ function renderClientesTab() {
       const todayIdx = days.indexOf(today);
       if (todayIdx < 0) return;
       const scrollX = NAME_W + todayIdx * COL_W - 80;
-      content.querySelector('div[style*="overflow-x:auto"]').scrollLeft = Math.max(0, scrollX);
+      document.getElementById('clientes-scroll').scrollLeft = Math.max(0, scrollX);
     }, 50);
   });
 }
@@ -2821,7 +3061,7 @@ function renderCalendario() {
     const isToday = dateStr === today;
     const dayTurnos = byDate[dateStr] || [];
     const pills2 = dayTurnos.slice(0,4).map(t => {
-      const sh = SHIFT_TYPES[t.shift];
+      const sh = shiftDef(t);
       if (!sh) return '';
       const abbr = t.staffName ? t.staffName.split(' ')[0] : '?';
       return `<div style="font-size:9px;background:${sh.bg};color:${sh.color};border-left:2px solid ${sh.color};border-radius:2px;padding:1px 4px;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${t.staffName} · ${sh.label} · ${sh.hours}">${abbr} · ${sh.label}</div>`;
@@ -2885,12 +3125,12 @@ function renderCalendario() {
     </div>
     <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
       <span style="font-size:11px;color:var(--ink3);font-weight:500">Leyenda:</span>
-      ${Object.entries(SHIFT_TYPES).map(([,v])=>`<span style="font-size:9px;background:${v.bg};color:${v.color};border-left:2px solid ${v.color};border-radius:2px;padding:2px 6px">${v.label}</span>`).join('')}
+      ${Object.values(SHIFT_TYPES).filter(v=>!v.hidden).map(v=>`<span style="font-size:9px;background:${v.bg};color:${v.color};border-left:2px solid ${v.color};border-radius:2px;padding:2px 6px">${v.label}</span>`).join('')}
     </div>`;
 
   // Load cloud data if not synced, then refresh
   if (!_turnosSynced) {
-    loadTurnosCloud().then(() => { if (currentTab==='calendario') renderCalendario(); });
+    Promise.all([loadTurnosCloud(), loadTemplates()]).then(() => { if (currentTab==='calendario') renderCalendario(); });
   }
 }
 
