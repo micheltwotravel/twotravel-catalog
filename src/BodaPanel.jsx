@@ -985,7 +985,10 @@ function TimelineTab({ boda, onScheduleChange, onPatch }) {
   const BLANK={time:"",description:"",assignedTo:"",notes:"",url:"",suppliers:[],category:"General",isInternal:false,isHighlight:false,highlightColor:"",dayIndex:activeDayIdx,dayLabel:activeDayLabel};
   const [blank,setBlank]=useState(BLANK);
   const sorted=[...schedule].sort((a,b)=>{const di=(a.dayIndex||1)-(b.dayIndex||1);if(di!==0)return di;return(a.time||"").localeCompare(b.time||"");});
-  const visible=view==="cliente"?sorted.filter(e=>!e.isInternal&&dayModes[e.dayIndex||1]!=="interno"):sorted;
+  /* track: "cliente" = versión del timeline hecha para el cliente (no se repite en la vista interna);
+     "interno" = minuto a minuto del equipo. Sin track = aparece en ambas según isInternal. */
+  const sortedInt=sorted.filter(e=>e.track!=="cliente");
+  const visible=view==="cliente"?sorted.filter(e=>!e.isInternal&&dayModes[e.dayIndex||1]!=="interno"):sortedInt;
   async function persist(u){ setSchedule(u); onScheduleChange(u); await apiUpdateSchedule(boda.id,u); }
   async function persistDayModes(dm){ setDayModes(dm); onPatch&&onPatch({dayModes:dm}); await apiSaveNotes(boda.id,{...boda,dayModes:dm}); }
   function toggleDayMode(di){ persistDayModes({...dayModes,[di]:dayModes[di]==="interno"?"ambos":"interno"}); }
@@ -996,7 +999,7 @@ function TimelineTab({ boda, onScheduleChange, onPatch }) {
   const multiDay=sorted.some(e=>(e.dayIndex||1)>1);
 
   function printMinutoAMinuto(){
-    const toprint=view==="cliente"?sorted.filter(e=>!e.isInternal):sorted;
+    const toprint=view==="cliente"?sorted.filter(e=>!e.isInternal):sortedInt;
     const dayGroups=[];
     toprint.forEach(e=>{
       const di=e.dayIndex||1;
@@ -1051,7 +1054,7 @@ ${sups.length?`<div class="prov-title">PROVEEDORES</div>${sups.map(s=>`<div clas
   }
 
   function printMinutoAMinutoEN(){
-    const toprint=view==="cliente"?sorted.filter(e=>!e.isInternal):sorted;
+    const toprint=view==="cliente"?sorted.filter(e=>!e.isInternal):sortedInt;
     const dayGroups=[];
     toprint.forEach(e=>{
       const di=e.dayIndex||1;
@@ -1106,7 +1109,7 @@ ${sups.length?`<div class="prov-title">VENDORS</div>${sups.map(s=>`<div class="p
   }
 
   function printByResponsable(name){
-    const evts=sorted.filter(e=>e.assignedTo===name||(e.suppliers||[]).includes(name));
+    const evts=sortedInt.filter(e=>e.assignedTo===name||(e.suppliers||[]).includes(name));
     if(!evts.length){alert(`Sin eventos para ${name}`);return;}
     const w=window.open("","_blank","width=900,height=1000");
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Eventos — ${name}</title>
@@ -1134,11 +1137,11 @@ td{padding:6px 8px;border:1px solid #d4cfc9;vertical-align:top;font-size:11px;li
     w.document.close();
   }
 
-  const responsables=[...new Set(sorted.flatMap(e=>[e.assignedTo,...(e.suppliers||[])]).filter(Boolean))].sort();
+  const responsables=[...new Set(sortedInt.flatMap(e=>[e.assignedTo,...(e.suppliers||[])]).filter(Boolean))].sort();
   const dayGroupsAll=(()=>{const g=[];sorted.forEach(e=>{const di=e.dayIndex||1;if(!g.length||g[g.length-1].di!==di){g.push({di,label:e.dayLabel||`Día ${di}`,events:[]});}g[g.length-1].events.push(e);});return g;})();
 
   function printByDay(di){
-    const toprint=view==="cliente"?sorted.filter(e=>!e.isInternal):sorted;
+    const toprint=view==="cliente"?sorted.filter(e=>!e.isInternal):sortedInt;
     const evts=toprint.filter(e=>(e.dayIndex||1)===di);
     if(!evts.length){alert("Sin eventos para este día");return;}
     const label=dayGroupsAll.find(g=>g.di===di)?.label||`Día ${di}`;
@@ -1276,12 +1279,12 @@ ${sups.length?`<div class="prov-title">PROVEEDORES</div>${sups.map(s=>`<div clas
                         {ev.isInternal&&<span style={{fontSize:9,padding:"2px 6px",borderRadius:99,background:"#f3f4f6",color:"#6b7280"}}>🔐</span>}
                       </div>
                       {ev.assignedTo&&<p style={{fontSize:11,color:R.muted,margin:"3px 0 0"}}>👤 {ev.assignedTo}</p>}
-                      {ev.notes     &&<p style={{fontSize:11,color:R.muted,margin:"2px 0 0"}}>{ev.notes}</p>}
+                      {ev.notes     &&<p style={{fontSize:11,color:R.muted,margin:"2px 0 0",whiteSpace:"pre-wrap"}}>{ev.notes}</p>}
                       {ev.url       &&<a href={ev.url} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} style={{fontSize:11,color:R.accent,margin:"3px 0 0",display:"inline-block",wordBreak:"break-all",textDecoration:"underline"}}>🔗 {ev.url.replace(/^https?:\/\/(www\.)?/,"").split("/")[0]}</a>}
                       {(ev.suppliers&&ev.suppliers.length>0)&&<div style={{display:"flex",flexWrap:"wrap",gap:4,marginTop:5}}>{ev.suppliers.map(s=><span key={s} style={{fontSize:10,padding:"2px 8px",borderRadius:99,background:R.light,border:`1px solid ${R.border}`,color:R.muted}}>🏢 {s}</span>)}</div>}
                     </div>
                     <div style={{display:"flex",gap:4,flexShrink:0,alignItems:"center"}}>
-                      <button onClick={()=>persist(schedule.map(e=>e.id===ev.id?{...e,isInternal:!e.isInternal}:e))} title={ev.isInternal?"Solo interno — clic para hacer visible al cliente":"Visible al cliente — clic para marcar como interno"} style={{fontSize:11,padding:"2px 7px",borderRadius:99,border:`1px solid ${ev.isInternal?R.border:R.gold}`,background:ev.isInternal?"#f3f4f6":"rgba(201,169,110,.12)",color:ev.isInternal?"#6b7280":R.accent,cursor:"pointer",fontFamily:"'Jost',sans-serif",fontWeight:600,lineHeight:1.4}}>
+                      <button onClick={()=>persist(schedule.map(e=>e.id===ev.id?{...e,isInternal:!e.isInternal,track:undefined}:e))} title={ev.isInternal?"Solo interno — clic para hacer visible al cliente":"Visible al cliente — clic para marcar como interno"} style={{fontSize:11,padding:"2px 7px",borderRadius:99,border:`1px solid ${ev.isInternal?R.border:R.gold}`,background:ev.isInternal?"#f3f4f6":"rgba(201,169,110,.12)",color:ev.isInternal?"#6b7280":R.accent,cursor:"pointer",fontFamily:"'Jost',sans-serif",fontWeight:600,lineHeight:1.4}}>
                         {ev.isInternal?"🔐":"🌐"}
                       </button>
                       <button onClick={()=>{setEditing({...ev});setShow(false);}} style={{color:R.muted,background:"none",border:"none",cursor:"pointer",fontSize:12,padding:"0 3px"}}>✏️</button>
@@ -1424,6 +1427,7 @@ function PaletteTab({ boda, onPatch }) {
 
 // ─── INVITADOS TAB ───────────────────────────────────────────────────────────
 const RSVP_STATES=["Pendiente","Confirmado","No asiste"];
+const GUEST_LISTS=[["A","Lista A"],["B","Espera B"],["C","Espera C"]];
 const DEFAULT_W_EVENTS=[{id:"preboda",name:"PREBODA"},{id:"boda",name:"BODA"},{id:"postboda",name:"POSTBODA"}];
 const RSVP_STYLE={"Pendiente":{bg:"#fff7ed",color:"#c2410c"},"Confirmado":{bg:"#f0fdf4",color:"#15803d"},"No asiste":{bg:"#f1f5f9",color:"#64748b"}};
 const G_EVENTS=[["preboda","🌸","PREBODA"],["boda","💒","BODA"],["postboda","🥂","POSTBODA"]];
@@ -1442,8 +1446,10 @@ function GuestTab({ boda, onPatch }) {
   const [newEvName,setNewEvName]=useState("");
   const [copied,setCopied]=useState(false);
 
-  const BLANK={name:"",phoneCode:"+57",contact:"",email:"",table:"",tableId:"",rsvp:"Pendiente",eventIds:wEvents.map(e=>e.id),meal:"Sin especificar",gender:"",notes:"",companions:[]};
+  const BLANK={name:"",phoneCode:"+57",contact:"",email:"",table:"",tableId:"",rsvp:"Pendiente",eventIds:wEvents.map(e=>e.id),meal:"Sin especificar",gender:"",notes:"",companions:[],group:"",party:"",list:"A",address:""};
   const [blank,setBlank]=useState(BLANK);
+  const [filterGroup,setFilterGroup]=useState("todos");
+  const [filterList,setFilterList]=useState("todos");
 
   function gInEvent(g,evId){ return (g.eventIds||[]).includes(evId)||(evId==="ceremony"&&g.ceremony)||(evId==="cocktail"&&g.cocktail)||(evId==="reception"&&g.reception); }
   function toggleEvId(evId){ setBlank(p=>{const cur=p.eventIds||[];return{...p,eventIds:cur.includes(evId)?cur.filter(x=>x!==evId):[...cur,evId]};});}
@@ -1529,8 +1535,15 @@ ${guests.map((g,i)=>{
   const pending=guests.filter(g=>g.rsvp==="Pendiente"||!g.rsvp).length;
   const noAsiste=guests.filter(g=>g.rsvp==="No asiste").length;
   const byEvent=filterEvent==="todos"?guests:guests.filter(g=>gInEvent(g,filterEvent));
-  const visible=filter==="todos"?byEvent:byEvent.filter(g=>(g.rsvp||"Pendiente")===filter);
-  const mealSummary=MEAL_OPTIONS.filter(m=>m!=="Sin especificar").map(m=>({m,n:guests.filter(g=>g.rsvp==="Confirmado"&&g.meal===m).length})).filter(x=>x.n>0);
+  const groupNames=[...new Set(guests.map(g=>g.group).filter(Boolean))].sort();
+  const hasWaitlist=guests.some(g=>g.list&&g.list!=="A");
+  const visible=byEvent
+    .filter(g=>filter==="todos"||(g.rsvp||"Pendiente")===filter)
+    .filter(g=>filterGroup==="todos"||(filterGroup==="_none"?!g.group:g.group===filterGroup))
+    .filter(g=>filterList==="todos"||(g.list||"A")===filterList);
+  /* menús propios de la boda (ej. importados) además de los estándar */
+  const mealOpts=[...new Set([...MEAL_OPTIONS,...guests.map(g=>g.meal).filter(Boolean)])];
+  const mealSummary=mealOpts.filter(m=>m!=="Sin especificar").map(m=>({m,n:guests.filter(g=>g.rsvp==="Confirmado"&&g.meal===m).length})).filter(x=>x.n>0);
 
   const alertGuests=guests.filter(g=>g.notes&&g.notes.trim());
 
@@ -1613,6 +1626,19 @@ ${guests.map((g,i)=>{
           ))}
         </div>
         <div style={{display:"flex",gap:4,flexWrap:"wrap",marginLeft:"auto",alignItems:"center"}}>
+          {groupNames.length>0&&(
+            <select value={filterGroup} onChange={e=>setFilterGroup(e.target.value)} style={{...INP_SM,height:28,fontSize:11}}>
+              <option value="todos">Todos los grupos</option>
+              {groupNames.map(n=><option key={n} value={n}>{n} ({guests.filter(g=>g.group===n).length})</option>)}
+              <option value="_none">Sin grupo</option>
+            </select>
+          )}
+          {hasWaitlist&&(
+            <select value={filterList} onChange={e=>setFilterList(e.target.value)} style={{...INP_SM,height:28,fontSize:11}}>
+              <option value="todos">Todas las listas</option>
+              {GUEST_LISTS.map(([v,l])=><option key={v} value={v}>{l} ({guests.filter(g=>(g.list||"A")===v).length})</option>)}
+            </select>
+          )}
           {wEvents.length>0&&(
             <select value={filterEvent} onChange={e=>setFilterEvent(e.target.value)} style={{...INP_SM,height:28,fontSize:11}}>
               <option value="todos">Todos los eventos</option>
@@ -1663,7 +1689,14 @@ ${guests.map((g,i)=>{
               <input style={INP_SM} value={blank.table||""} onChange={e=>setBlank(p=>({...p,table:e.target.value}))} placeholder="Mesa" />
             )}
             <select style={INP_SM} value={blank.rsvp} onChange={e=>setBlank(p=>({...p,rsvp:e.target.value}))}>{RSVP_STATES.map(s=><option key={s}>{s}</option>)}</select>
-            <select style={INP_SM} value={blank.meal} onChange={e=>setBlank(p=>({...p,meal:e.target.value}))}>{MEAL_OPTIONS.map(m=><option key={m}>{m}</option>)}</select>
+            <select style={INP_SM} value={blank.meal} onChange={e=>setBlank(p=>({...p,meal:e.target.value}))}>{mealOpts.map(m=><option key={m}>{m}</option>)}</select>
+            <div>
+              <input style={INP_SM} list="tt-guest-groups" value={blank.group||""} onChange={e=>setBlank(p=>({...p,group:e.target.value}))} placeholder="Grupo (ej. Familia de la novia)" />
+              <datalist id="tt-guest-groups">{groupNames.map(n=><option key={n} value={n}/>)}</datalist>
+            </div>
+            <select style={INP_SM} value={blank.list||"A"} onChange={e=>setBlank(p=>({...p,list:e.target.value}))} title="Lista de invitados">{GUEST_LISTS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+            <input style={INP_SM} value={blank.party||""} onChange={e=>setBlank(p=>({...p,party:e.target.value}))} placeholder="Invitación / familia (ej. Familia Pérez)" />
+            <input style={INP_SM} value={blank.address||""} onChange={e=>setBlank(p=>({...p,address:e.target.value}))} placeholder="Dirección" />
             <div style={{gridColumn:"span 2"}}><input style={INP_SM} value={blank.notes||""} onChange={e=>setBlank(p=>({...p,notes:e.target.value}))} placeholder="Notas / restricciones" /></div>
             <div style={{gridColumn:"span 2"}}>
               <p style={{fontSize:10,color:R.muted,fontWeight:600,textTransform:"uppercase",letterSpacing:".06em",margin:"0 0 6px"}}>Acompañantes:</p>
@@ -1710,6 +1743,7 @@ ${guests.map((g,i)=>{
               <thead>
                 <tr style={{background:R.cream}}>
                   <th style={{textAlign:"left",padding:"8px 12px",borderBottom:`1px solid ${R.border}`,fontWeight:600,color:R.text,fontSize:11}}>Invitado</th>
+                  {groupNames.length>0&&<th style={{textAlign:"left",padding:"8px 8px",borderBottom:`1px solid ${R.border}`,fontWeight:600,color:R.muted,fontSize:10}}>Grupo</th>}
                   {wEvents.map(ev=><th key={ev.id} style={{padding:"8px 8px",borderBottom:`1px solid ${R.border}`,fontWeight:600,color:R.muted,fontSize:10,textAlign:"center",whiteSpace:"nowrap"}}>{ev.name}</th>)}
                   <th style={{padding:"8px 8px",borderBottom:`1px solid ${R.border}`,fontWeight:600,color:R.muted,fontSize:10,textAlign:"center"}}>Menú</th>
                   <th style={{padding:"8px 8px",borderBottom:`1px solid ${R.border}`,fontWeight:600,color:R.muted,fontSize:10,textAlign:"center"}}>RSVP</th>
@@ -1725,6 +1759,7 @@ ${guests.map((g,i)=>{
                         {g.contact&&<div style={{fontSize:10,color:R.muted}}>{g.contact}</div>}
                         {g.email&&<div style={{fontSize:10,color:R.muted}}>{g.email}</div>}
                       </td>
+                      {groupNames.length>0&&<td style={{padding:"7px 8px",borderBottom:`1px solid ${R.border}`,fontSize:11,color:R.muted}}>{g.group||"–"}{g.list&&g.list!=="A"?` · Espera ${g.list}`:""}</td>}
                       {wEvents.map(ev=>(
                         <td key={ev.id} style={{textAlign:"center",padding:"7px 8px",borderBottom:`1px solid ${R.border}`}}>
                           {gInEvent(g,ev.id)?<span style={{color:"#15803d",fontSize:13}}>✓</span>:<span style={{color:"#e2e8f0",fontSize:13}}>–</span>}
@@ -1769,11 +1804,13 @@ ${guests.map((g,i)=>{
                     <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
                       <span style={{fontSize:13,fontWeight:500,color:R.text}}>{g.name}</span>
                       {g.meal&&g.meal!=="Sin especificar"&&<span style={{fontSize:10,padding:"1px 7px",borderRadius:99,background:"#fffbeb",color:"#92400e"}}>🍽 {g.meal}</span>}
+                      {g.group&&<span style={{fontSize:10,padding:"1px 7px",borderRadius:99,background:"#eef2ff",color:"#4338ca"}}>{g.group}</span>}
+                      {g.list&&g.list!=="A"&&<span style={{fontSize:10,padding:"1px 7px",borderRadius:99,background:"#f1f5f9",color:"#475569"}}>Espera {g.list}</span>}
                       <div style={{display:"flex",gap:3,flexWrap:"wrap"}}>
                         {wEvents.filter(ev=>gInEvent(g,ev.id)).map(ev=><span key={ev.id} style={{fontSize:9,padding:"1px 6px",borderRadius:99,background:R.light,color:R.accent}}>{ev.name}</span>)}
                       </div>
                     </div>
-                    {(g.notes||g.contact||g.email)&&<p style={{fontSize:11,color:R.muted,margin:"2px 0 0"}}>{[g.contact,g.email,g.notes].filter(Boolean).join(" · ")}</p>}
+                    {(g.notes||g.contact||g.email||g.party||g.address)&&<p style={{fontSize:11,color:R.muted,margin:"2px 0 0"}}>{[g.party,g.contact,g.email,g.address,g.notes].filter(Boolean).join(" · ")}</p>}
                   </div>
                   <button onClick={()=>cycleRsvp(g.id)} style={{fontSize:11,fontWeight:600,padding:"3px 10px",borderRadius:99,background:rs.bg,color:rs.color,border:"none",cursor:"pointer",whiteSpace:"nowrap",flexShrink:0,fontFamily:"'Jost',sans-serif"}}>{g.rsvp||"Pendiente"}</button>
                   <button onClick={()=>startEdit(g)} style={{color:R.muted,background:"none",border:"none",cursor:"pointer",fontSize:12,flexShrink:0}}>✏️</button>
@@ -2519,9 +2556,10 @@ function SeatingTab({ boda, onPatch }) {
   const [calibLine,setCalibLine]=useState(null); // línea de calibración esperando su medida real
   const [calibVal,setCalibVal]=useState("");
   const [calibUnit,setCalibUnit]=useState(savedPlan.unit==="ft"?"ft":"m");
+  const [bgOff,setBgOff]=useState({x:Number(savedPlan.bgX)||0,y:Number(savedPlan.bgY)||0}); // posición de la imagen en el lienzo
   const tableVizScale=pxPerM/100;
   const planRef=useRef(null);
-  planRef.current={pxPerM,calibrated,bgScale,unit,measures};
+  planRef.current={...savedPlan,pxPerM,calibrated,bgScale,unit,measures,bgX:bgOff.x,bgY:bgOff.y};
   const canvasRef=useRef(null);
   const scrollRef=useRef(null);
   const seatingRef=useRef(seating);
@@ -2562,6 +2600,7 @@ function SeatingTab({ boda, onPatch }) {
       setPxPerM(p=>p*k);
       setSeating(prev=>prev.map(t=>({...t,x:(t.x||0)*k,y:(t.y||0)*k})));
       setMeasures(prev=>prev.map(m=>({...m,x1:m.x1*k,y1:m.y1*k,x2:m.x2*k,y2:m.y2*k})));
+      setBgOff(o=>({x:o.x*k,y:o.y*k}));
     }
   }
   function commitBgScale(){ if(calibrated) persistPlan({}, {seating:seatingRef.current}); else persistPlan(); }
@@ -2652,8 +2691,8 @@ function SeatingTab({ boda, onPatch }) {
     setFloorUrl(u);
     try{ if(u) localStorage.setItem("tt_floor_"+boda.id,u); else localStorage.removeItem("tt_floor_"+boda.id); }catch{}
     /* imagen nueva = escala sin calibrar */
-    setCalibrated(false);
-    if(!u||u.startsWith("/")||u.startsWith("http")) persistPlan({calibrated:false},{floorUrl:u});
+    setCalibrated(false); setBgOff({x:0,y:0});
+    if(!u||u.startsWith("/")||u.startsWith("http")) persistPlan({calibrated:false,bgX:0,bgY:0},{floorUrl:u});
   }
   async function handleFloorFile(e){
     const file=e.target.files[0]; if(!file) return;
@@ -2902,10 +2941,10 @@ function SeatingTab({ boda, onPatch }) {
           </div>
 
           {/* Default room SVG sketch */}
-          {!floorUrl&&<div style={{position:"absolute",inset:0,pointerEvents:"none",opacity:.22}} dangerouslySetInnerHTML={{__html:DEFAULT_FLOOR_SVG}}/>}
+          {!floorUrl&&!calibrated&&<div style={{position:"absolute",inset:0,pointerEvents:"none",opacity:.22}} dangerouslySetInnerHTML={{__html:DEFAULT_FLOOR_SVG}}/>}
 
           {/* Custom floor plan */}
-          {floorUrl&&<img src={floorUrl} alt="" style={{position:"absolute",top:0,left:0,width:"100%",height:"100%",objectFit:"contain",objectPosition:"top left",transform:`scale(${bgScale})`,transformOrigin:"top left",opacity:.28,pointerEvents:"none"}}/>}
+          {floorUrl&&<img src={floorUrl} alt="" style={{position:"absolute",top:bgOff.y,left:bgOff.x,width:"100%",height:"100%",objectFit:"contain",objectPosition:"top left",transform:`scale(${bgScale})`,transformOrigin:"top left",opacity:.28,pointerEvents:"none"}}/>}
 
           {/* Pending guest banner */}
           {pendingGuest&&(
