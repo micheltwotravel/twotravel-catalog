@@ -306,7 +306,7 @@ export default async function handler(req, res) {
       const props = deal.properties || {};
 
       const dealName    = props.dealname || "";
-      const destination = pickProp(props, PROP_MAP.destination);
+      const destination = pickProp(props, PROP_MAP.destination).replace(/\s*;\s*/g, ", ");
       const pax         = pickProp(props, PROP_MAP.pax);
       const budget      = pickProp(props, PROP_MAP.budget);
       const concierge   = pickProp(props, PROP_MAP.concierge);

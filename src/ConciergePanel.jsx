@@ -5538,6 +5538,10 @@ function detectCityCode(str) {
   for (const [k, v] of Object.entries(CITY_CODE_MAP)) { if (s.includes(k)) return v; }
   return "";
 }
+// HubSpot joins multi-select cities with ";" and the editor only understands codes split by ","
+function normalizeCityList(str) {
+  return String(str || "").split(/[;,]/).map(c => c.trim()).filter(Boolean).map(c => detectCityCode(c) || c).join(", ");
+}
 function parseCSVLine(line) {
   const result = [];
   let cur = "", inQ = false;
@@ -10415,6 +10419,8 @@ const loadKickoffs = async (forceRefresh = false) => {
         ...k,
         id: safeId,
         createdAt: k?.createdAt || k?.CreatedAt || k?.timestamp || new Date().toISOString(),
+        city: normalizeCityList(k?.city),
+        checkInCity: normalizeCityList(k?.checkInCity),
         clientType: String(k?.clientType || "").toLowerCase().includes("2") ? 2 : 1,
         guestContact: String(
           k?.guestContact || k?.GuestContact || k?.guest_contact ||
