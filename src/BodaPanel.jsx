@@ -3817,6 +3817,8 @@ function GlobalTasksView({ bodas, users, onSelectBoda, onAddTask, onPatchTask })
   const [editingKey,setEditingKey]=useState(null);
   const [editForm,setEditForm]=useState({});
 
+  useEffect(()=>{ setAddBodaId(filterBoda); },[filterBoda]);
+
   const allTasks=bodas.flatMap(b=>(b.tasks||[]).map(t=>({...t,bodaName:b.clienteName,bodaId:b.id})));
   const isNovios=t=>(t.assignedTo||"")==="Novios";
   const sectionTasks=allTasks.filter(t=>section==="novios"?isNovios(t):!isNovios(t));
@@ -3852,7 +3854,7 @@ function GlobalTasksView({ bodas, users, onSelectBoda, onAddTask, onPatchTask })
     setSaving(true);
     try{
       await onAddTask(addBodaId,{id:uid(),taskName:addName,assignedTo:"Novios",dueDate:addDate,status:"Pendiente",phase:"General",notes:""});
-      setAddName(""); setAddDate(""); setAddBodaId(""); setShowAdd(false);
+      setAddName(""); setAddDate(""); setAddBodaId(filterBoda); setShowAdd(false);
     }catch(e){alert("Error: "+e.message);}
     setSaving(false);
   }
@@ -3861,7 +3863,7 @@ function GlobalTasksView({ bodas, users, onSelectBoda, onAddTask, onPatchTask })
     setSaving(true);
     try{
       await onAddTask(addBodaId,{id:uid(),taskName:addName,assignedTo:addAssignee||"",dueDate:addDate,status:"Pendiente",phase:"General",notes:""});
-      setAddName(""); setAddDate(""); setAddBodaId(""); setAddAssignee(""); setShowAdd(false);
+      setAddName(""); setAddDate(""); setAddBodaId(filterBoda); setAddAssignee(""); setShowAdd(false);
     }catch(e){alert("Error: "+e.message);}
     setSaving(false);
   }
