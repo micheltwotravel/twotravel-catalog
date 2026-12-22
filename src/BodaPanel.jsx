@@ -146,11 +146,30 @@ async function fetchFreshBodas() {
   setBodasCache(bodas);
   return bodas;
 }
+/* Última versión de cada boda que este navegador cargó o guardó. apiSaveNotes solo escribe
+   las listas que cambiaron respecto a esa base: así una pestaña abierta hace rato no pisa lo
+   que otra persona (o una importación) guardó después en otra lista de la misma boda. */
+const _bodaBase = new Map();
+const NOTE_KEYS = ["tasks","suppliers","songs","photos","calls","guests","palette","budgetItems","payments","contracts","seating","studio","documents"];
+function noteSnapshot(b) {
+  const o = {};
+  NOTE_KEYS.forEach(k => { o[k] = JSON.stringify(b[k] || []); });
+  o.weddingEvents = JSON.stringify(Array.isArray(b.weddingEvents) ? b.weddingEvents : []);
+  o.dayModes = JSON.stringify(b.dayModes && typeof b.dayModes === "object" ? b.dayModes : {});
+  return o;
+}
+function touchBodaBase(id, patch) {
+  const base = _bodaBase.get(id); if (!base) return;
+  const next = { ...base };
+  Object.keys(patch || {}).forEach(k => { if (k in next) next[k] = JSON.stringify(patch[k] || (k === "dayModes" ? {} : [])); });
+  _bodaBase.set(id, next);
+}
+function rememberBodas(list) { (list || []).forEach(b => { if (b && b.id) _bodaBase.set(b.id, noteSnapshot(b)); }); return list; }
 async function apiBodas(forceRefresh = false) {
-  if (forceRefresh) { clearBodasCache(); return fetchFreshBodas(); }
+  if (forceRefresh) { clearBodasCache(); return rememberBodas(await fetchFreshBodas()); }
   const cached = getBodasCache();
-  if (cached && !cached.stale) return cached.data;
-  return fetchFreshBodas();
+  if (cached && !cached.stale) return rememberBodas(cached.data);
+  return rememberBodas(await fetchFreshBodas());
 }
 async function apiSaveBoda(f) {
   clearBodasCache();
@@ -170,15 +189,17 @@ async function apiSaveBoda(f) {
 }
 async function apiUpdateBoda(id, f) {
   clearBodasCache();
-  const { data: existing } = await supabase.from("bodas").select("data").eq("id", id).single();
-  const merged = { ...(existing?.data || {}), ...f };
+  const { data: existing, error: readErr } = await supabase.from("bodas").select("data").eq("id", id).single();
+  /* sin la versión guardada no se escribe: se perdería todo lo demás de la boda */
+  if (readErr || !existing?.data) throw new Error(readErr?.message || "No se pudo leer la boda antes de guardar");
+  const merged = { ...existing.data, ...f };
   const { error } = await supabase.from("bodas").update({ data: merged }).eq("id", id);
   if (error) throw new Error(error.message);
+  touchBodaBase(id, f);
 }
 async function apiSaveNotes(id, boda) {
   clearBodasCache();
-  const { data: existing } = await supabase.from("bodas").select("data").eq("id", id).single();
-  const updates = {
+  const all = {
     tasks: boda.tasks || [], suppliers: boda.suppliers || [], songs: boda.songs || [],
     photos: boda.photos || [], calls: boda.calls || [], guests: boda.guests || [],
     palette: boda.palette || [], budgetItems: boda.budgetItems || [],
@@ -189,9 +210,19 @@ async function apiSaveNotes(id, boda) {
     ...(Array.isArray(boda.weddingEvents) && boda.weddingEvents.length ? { weddingEvents: boda.weddingEvents } : {}),
     ...(boda.dayModes && typeof boda.dayModes === "object" ? { dayModes: boda.dayModes } : {}),
   };
+  /* solo se escriben las listas que cambiaron desde la última vez que este navegador vio la boda */
+  const base = _bodaBase.get(id);
+  const updates = {};
+  Object.keys(all).forEach(k => { if (!base || base[k] !== JSON.stringify(all[k])) updates[k] = all[k]; });
+  if (!Object.keys(updates).length) return;
+  const { data: existing, error: readErr } = await supabase.from("bodas").select("data").eq("id", id).single();
+  if (base && (readErr || !existing?.data)) throw new Error(readErr?.message || "No se pudo leer la boda antes de guardar");
   const merged = { ...(existing?.data || {}), ...updates };
   const { error } = await supabase.from("bodas").update({ data: merged }).eq("id", id);
   if (error) throw new Error(error.message);
+  const next = { ...(base || noteSnapshot(all)) };
+  Object.keys(updates).forEach(k => { next[k] = JSON.stringify(updates[k]); });
+  _bodaBase.set(id, next);
 }
 async function apiUpdateSchedule(id, sc) {
   clearBodasCache();
@@ -780,11 +811,11 @@ function FotosTab({ boda, onPatch }) {
         </div>
       )}
       {photos.length===0&&!show&&<p style={{fontSize:12,color:R.muted,fontStyle:"italic",padding:"8px 0"}}>Sin fotos. Agrega referencias de Pinterest, Instagram o Drive.</p>}
-      {PHOTO_CATS.filter(c=>photos.some(p=>p.category===c)).map(cat=>(
+      {[...new Set([...PHOTO_CATS,...photos.map(p=>p.category||"General")])].filter(c=>photos.some(p=>(p.category||"General")===c)).map(cat=>(
         <div key={cat} style={{marginBottom:16}}>
           <p style={{fontSize:11,fontWeight:700,color:R.muted,textTransform:"uppercase",letterSpacing:".06em",margin:"0 0 8px"}}>🖼 {cat}</p>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:8}}>
-            {photos.filter(p=>p.category===cat).map(p=>(
+            {photos.filter(p=>(p.category||"General")===cat).map(p=>(
               <div key={p.id} style={{border:`1px solid ${R.border}`,borderRadius:10,overflow:"hidden",background:R.white,position:"relative"}}>
                 <a href={p.url} target="_blank" rel="noreferrer" style={{display:"block",textDecoration:"none"}}>
                   <div style={{width:"100%",paddingTop:"75%",position:"relative",background:"#f5f5f4",overflow:"hidden"}}>
@@ -2227,7 +2258,10 @@ function LibIcon({r}){
 }
 
 // SVG table-with-chairs renderer — 1 px = 1 cm, real scale
-function TableViz({table, tGuests, isSelected}) {
+function TableViz({table, tGuests, isSelected, opts}) {
+  const o=opts||{};
+  const showName=o.names!==false;
+  const gLabel=g=>{ const n=(g.name||"").length>18?(g.name||"").slice(0,17)+"…":(g.name||""); return o.meals&&g.meal?`${n} · ${g.meal}`:n; };
   const total=table.seats||0, filled=tGuests.length;
   const ratio=filled/Math.max(1,total);
   const chairCol=ratio>=1?"#ef4444":ratio>0.7?"#f59e0b":"#4ade80";
@@ -2258,14 +2292,29 @@ function TableViz({table, tGuests, isSelected}) {
       );
     }
 
+    if(table.type==="rect"||table.type==="elipse"){
+      const fs=Math.max(4,Number(table.fontSize)||Math.max(10,Math.min(28,bh*0.3)));
+      const lines=String(table.name||"").split("\n");
+      const fill=table.fill||"#ffffff", stk=table.stroke||"#6b7280";
+      return(
+        <svg width={bw+4} height={bh+4} style={{display:"block",overflow:"visible"}}>
+          {table.type==="elipse"
+            ?<ellipse cx={2+bw/2} cy={2+bh/2} rx={bw/2} ry={bh/2} fill={fill} stroke={stk} strokeWidth={1.5}/>
+            :<rect x={2} y={2} width={bw} height={bh} fill={fill} stroke={stk} strokeWidth={1.5}/>}
+          {lines.map((l,i)=><text key={i} x={2+bw/2} y={2+bh/2+(i-(lines.length-1)/2)*fs*1.15} textAnchor="middle" dominantBaseline="middle"
+            fontSize={fs} fontFamily="'Jost',sans-serif" fontWeight={table.bold?700:400} fill={table.color||R.text}>{l}</text>)}
+        </svg>
+      );
+    }
+
     if(table.type==="texto"){
-      const fs=Math.max(8,Number(table.fontSize)||36);
+      const fs=Math.max(4,Number(table.fontSize)||36);
       const lines=String(table.name||"").split("\n");
       return(
         <svg width={bw+4} height={bh+4} style={{display:"block",overflow:"visible"}}>
           <rect x={2} y={2} width={bw} height={bh} fill="transparent" stroke={isSelected?R.accent:"none"} strokeWidth={1.5} strokeDasharray="5 4"/>
           {lines.map((l,i)=><text key={i} x={2+bw/2} y={2+bh/2+(i-(lines.length-1)/2)*fs*1.15} textAnchor="middle" dominantBaseline="middle"
-            fontSize={fs} fontFamily="'Jost',sans-serif" fill={R.text}>{l}</text>)}
+            fontSize={fs} fontFamily="'Jost',sans-serif" fontWeight={table.bold?700:400} fill={table.color||R.text}>{l}</text>)}
         </svg>
       );
     }
@@ -2437,8 +2486,18 @@ function TableViz({table, tGuests, isSelected}) {
             </g>
           );
         })}
+        {(o.nums||o.guests)&&Array.from({length:shown},(_,i)=>{
+          const a=(i/shown)*2*Math.PI-Math.PI/2, deg=a*180/Math.PI, flip=Math.cos(a)<-0.01;
+          const gx=cx+(Rc+rc+7)*Math.cos(a), gy=cy+(Rc+rc+7)*Math.sin(a), g=tGuests[i];
+          return(
+            <g key={`n${i}`}>
+              {o.nums&&<text x={cx+Rc*Math.cos(a)} y={cy+Rc*Math.sin(a)} textAnchor="middle" dominantBaseline="middle" fontSize={rc*0.95} fontFamily="'Jost',sans-serif" fill="#44403c">{i+1}</text>}
+              {o.guests&&g&&<text transform={`rotate(${flip?deg+180:deg},${gx},${gy})`} x={gx} y={gy} dominantBaseline="middle" textAnchor={flip?"end":"start"} fontSize={13} fontFamily="'Jost',sans-serif" fill={R.text2}>{gLabel(g)}</text>}
+            </g>
+          );
+        })}
         <circle cx={cx} cy={cy} r={Rt} fill={tableBg} stroke={stroke} strokeWidth={isSelected?2:1.5}/>
-        <text x={cx} y={cy-fSize*0.4} textAnchor="middle" fontSize={fSize} fontFamily="'Jost',sans-serif" fontWeight="700" fill={R.text}>{nameText(table.name)}</text>
+        {showName&&<text x={cx} y={cy-fSize*0.4} textAnchor="middle" fontSize={fSize} fontFamily="'Jost',sans-serif" fontWeight="700" fill={R.text}>{nameText(table.name)}</text>}
         <text x={cx} y={cy+fSize*0.9} textAnchor="middle" fontSize={Math.max(6,fSize*0.7)} fontFamily="'Jost',sans-serif" fill={R.muted}>{filled}/{total}</text>
         <text x={cx} y={cy+fSize*1.9} textAnchor="middle" fontSize={Math.max(5,fSize*0.6)} fontFamily="'Jost',sans-serif" fill={R.gold}>Ø{dia}cm</text>
       </svg>
@@ -2457,6 +2516,7 @@ function TableViz({table, tGuests, isSelected}) {
   const ty=ch+gap+4;
   const fSize=Math.max(7,Math.min(13,th*0.22));
   function chairX(i,n){ return 4+(tw*(i+0.5)/Math.max(1,n))-cw/2; }
+  const topN=Math.ceil(filled/2);
   return (
     <svg width={svgW} height={svgH} style={{display:"block",overflow:"visible"}}>
       {Array.from({length:perTop},(_,i)=>(
@@ -2467,12 +2527,30 @@ function TableViz({table, tGuests, isSelected}) {
       ))}
       {Array.from({length:perBot},(_,i)=>(
         <g key={`b${i}`}>
-          <rect x={chairX(i,perBot)} y={ty+th+gap} width={cw} height={ch} rx={3} fill={perTop+i<filled?chairCol:emptyCol} stroke="rgba(0,0,0,.12)" strokeWidth={0.5}/>
-          <rect x={chairX(i,perBot)+cw*0.1} y={ty+th+gap+ch} width={cw*0.8} height={4} rx={2} fill={perTop+i<filled?chairCol:emptyCol} stroke="rgba(0,0,0,.1)" strokeWidth={0.3}/>
+          <rect x={chairX(i,perBot)} y={ty+th+gap} width={cw} height={ch} rx={3} fill={i<filled-topN?chairCol:emptyCol} stroke="rgba(0,0,0,.12)" strokeWidth={0.5}/>
+          <rect x={chairX(i,perBot)+cw*0.1} y={ty+th+gap+ch} width={cw*0.8} height={4} rx={2} fill={i<filled-topN?chairCol:emptyCol} stroke="rgba(0,0,0,.1)" strokeWidth={0.3}/>
         </g>
       ))}
+      {(o.nums||o.guests)&&Array.from({length:perTop},(_,i)=>{
+        const x=chairX(i,perTop)+cw/2, g=i<topN?tGuests[i]:null;
+        return(
+          <g key={`tn${i}`}>
+            {o.nums&&<text x={x} y={4+ch/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(cw,ch)*0.5} fontFamily="'Jost',sans-serif" fill="#44403c">{i+1}</text>}
+            {o.guests&&g&&<text transform={`rotate(-90,${x},-3)`} x={x} y={-3} dominantBaseline="middle" textAnchor="start" fontSize={13} fontFamily="'Jost',sans-serif" fill={R.text2}>{gLabel(g)}</text>}
+          </g>
+        );
+      })}
+      {(o.nums||o.guests)&&Array.from({length:perBot},(_,i)=>{
+        const x=chairX(i,perBot)+cw/2, yb=ty+th+gap+ch+9, g=tGuests[topN+i]||null;
+        return(
+          <g key={`bn${i}`}>
+            {o.nums&&<text x={x} y={ty+th+gap+ch/2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.min(cw,ch)*0.5} fontFamily="'Jost',sans-serif" fill="#44403c">{perTop+i+1}</text>}
+            {o.guests&&g&&<text transform={`rotate(-90,${x},${yb})`} x={x} y={yb} dominantBaseline="middle" textAnchor="end" fontSize={13} fontFamily="'Jost',sans-serif" fill={R.text2}>{gLabel(g)}</text>}
+          </g>
+        );
+      })}
       <rect x={4} y={ty} width={tw} height={th} rx={table.shape==="Imperial"?3:5} fill={tableBg} stroke={stroke} strokeWidth={isSelected?2:1.5}/>
-      <text x={4+tw/2} y={ty+th/2-fSize*0.3} textAnchor="middle" fontSize={fSize} fontFamily="'Jost',sans-serif" fontWeight="700" fill={R.text}>{nameText(table.name)}</text>
+      {showName&&<text x={4+tw/2} y={ty+th/2-fSize*0.3} textAnchor="middle" fontSize={fSize} fontFamily="'Jost',sans-serif" fontWeight="700" fill={R.text}>{nameText(table.name)}</text>}
       <text x={4+tw/2} y={ty+th/2+fSize*0.9} textAnchor="middle" fontSize={Math.max(6,fSize*0.75)} fontFamily="'Jost',sans-serif" fill={R.muted}>{filled}/{total}</text>
       <text x={4+tw/2} y={ty+th/2+fSize*1.9} textAnchor="middle" fontSize={Math.max(5,fSize*0.6)} fontFamily="'Jost',sans-serif" fill={R.gold}>{tw}×{th}cm</text>
     </svg>
@@ -2601,93 +2679,267 @@ function SeatingTab({ boda, onPatch }) {
     const id=cur.id; setActive("main"); setConfirmDel(false);
     await savePlans(plansRef.current.filter(p=>p.id!==id));
   }
-  const chip=on=>({...PLAN_BTN,background:on?R.accent:"transparent",borderColor:on?R.accent:R.border,color:on?"#fff":R.muted,fontWeight:on?600:400});
   return(
     <div>
-      <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",marginBottom:12}}>
-        <span style={{fontSize:10,color:R.muted,letterSpacing:".12em",fontFamily:"'Jost',sans-serif",marginRight:2}}>PLANOS</span>
-        <button style={chip(active==="main")} onClick={()=>{setActive("main");setConfirmDel(false);setNaming(null);}}>{mainName}</button>
-        {plans.map(p=><button key={p.id} style={chip(active===p.id)} onClick={()=>{setActive(p.id);setConfirmDel(false);setNaming(null);}}>{p.name||"Plano"}</button>)}
+      {(naming||confirmDel)&&(
+      <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",marginBottom:8}}>
         {naming?(
           <form onSubmit={submitName} style={{display:"flex",alignItems:"center",gap:6}}>
-            <input autoFocus style={{...INP_SM,width:190}} value={naming.value} onChange={e=>setNaming(n=>({...n,value:e.target.value}))}
+            <span style={{fontSize:11,color:R.muted}}>{naming.mode==="new"?"Nuevo plano:":"Nombre del plano:"}</span>
+            <input autoFocus style={{...INP_SM,width:210}} value={naming.value} onChange={e=>setNaming(n=>({...n,value:e.target.value}))}
               placeholder={naming.mode==="new"?"Nombre (ej. Ceremonia)":"Nombre del plano"}/>
             <button type="submit" style={{...PLAN_BTN,background:R.accent,borderColor:R.accent,color:"#fff"}}>{naming.mode==="new"?"Crear":"Guardar"}</button>
             <button type="button" style={PLAN_BTN} onClick={()=>setNaming(null)}>Cancelar</button>
           </form>
-        ):confirmDel?(
+        ):(
           <span style={{display:"flex",alignItems:"center",gap:6,fontSize:11,color:R.muted}}>
             ¿Eliminar el plano “{cur&&cur.name}”?
             <button style={{...PLAN_BTN,background:"#b91c1c",borderColor:"#b91c1c",color:"#fff"}} onClick={removePlan}>Sí, eliminar</button>
             <button style={PLAN_BTN} onClick={()=>setConfirmDel(false)}>No</button>
           </span>
-        ):(
-          <>
-            <button style={PLAN_BTN} onClick={()=>setNaming({mode:"new",value:""})} title="Agregar otro plano (ceremonia, cóctel, cena de ensayo…)">+ Plano</button>
-            <button style={PLAN_BTN} onClick={()=>setNaming({mode:"rename",value:cur?cur.name||"":mainName})} title="Cambiar el nombre de este plano">✎</button>
-            {cur&&<button style={PLAN_BTN} onClick={()=>setConfirmDel(true)} title="Eliminar este plano">🗑</button>}
-          </>
         )}
       </div>
-      <SeatingCanvas key={active} boda={view} onPatch={onPatch} store={store} lsId={cur?boda.id+"_"+cur.id:boda.id}/>
+      )}
+      <SeatingCanvas key={active} boda={view} onPatch={onPatch} store={store} lsId={cur?boda.id+"_"+cur.id:boda.id}
+        nav={{list:[{id:"main",name:mainName},...plans.map(p=>({id:p.id,name:p.name||"Plano"}))],active,
+          onPick:id=>{setActive(id);setConfirmDel(false);setNaming(null);},
+          onNew:()=>{setConfirmDel(false);setNaming({mode:"new",value:""});},
+          onRename:()=>{setConfirmDel(false);setNaming({mode:"rename",value:cur?cur.name||"":mainName});},
+          onDelete:()=>{setNaming(null);setConfirmDel(true);}}}/>
     </div>
   );
 }
 
-function SeatingCanvas({ boda, onPatch, store, lsId }) {
+/* ── Biblioteca del plano: mismas categorías y nombres que usa el equipo en AislePlanner ── */
+const INCH=2.54, FOOT=30.48;
+const libT=(n,shape,w,h,seats)=>({n,k:"mesa",shape,w:Math.round(w),h:Math.round(h),seats});
+const libE=(n,type,w,h,emoji)=>({n,k:"el",type,w:Math.round(w),h:Math.round(h),emoji});
+const libC=(n,cer)=>({n,k:"cer",cer});
+const LIB_TBL=[
+  ['30" Round',"Redonda",30*INCH,30*INCH,2],['36" Round',"Redonda",36*INCH,36*INCH,4],['48" Round',"Redonda",48*INCH,48*INCH,6],
+  ['54" Round',"Redonda",54*INCH,54*INCH,8],['60" Round',"Redonda",60*INCH,60*INCH,10],['66" Round',"Redonda",66*INCH,66*INCH,10],['72" Round',"Redonda",72*INCH,72*INCH,12],
+  ["4' x 30\" Long","Rectangular",4*FOOT,30*INCH,4],["6' x 30\" Long","Rectangular",6*FOOT,30*INCH,6],["8' x 30\" Long","Rectangular",8*FOOT,30*INCH,8],
+  ["8' x 40\" Queen","Rectangular",8*FOOT,40*INCH,10],["8' x 42\" Long","Rectangular",8*FOOT,42*INCH,10],["8' x 48\" King","Rectangular",8*FOOT,48*INCH,10],
+  ['30" Square',"Cuadrada",30*INCH,30*INCH,4],['36" Square',"Cuadrada",36*INCH,36*INCH,4],['48" Square',"Cuadrada",48*INCH,48*INCH,8],['60" Square',"Cuadrada",60*INCH,60*INCH,8],['72" Square',"Cuadrada",72*INCH,72*INCH,12],
+  ['24" Highboy',"Redonda",24*INCH,24*INCH,0],['30" Highboy',"Redonda",30*INCH,30*INCH,0],['36" Highboy',"Redonda",36*INCH,36*INCH,0],
+  ['60" Sweetheart',"Rectangular",60*INCH,30*INCH,2],['48" Sweetheart',"Rectangular",48*INCH,30*INCH,2],
+  ["Classroom 6' x 24\"","Rectangular",6*FOOT,24*INCH,3],["Classroom 8' x 24\"","Rectangular",8*FOOT,24*INCH,4],["Classroom 6' x 18\"","Rectangular",6*FOOT,18*INCH,3],["Classroom 8' x 18\"","Rectangular",8*FOOT,18*INCH,4],
+];
+const AP_LIBRARY=[
+  ["SPECIALITY TABLES",[libT("24' kings table","Rectangular",24*FOOT,48*INCH,24),libT("Mesa Teka","Rectangular",300,110,10)]],
+  ["ARCOS",[libE("Huppa 2 patas","arco",200,60),libE("Hexagono","arco",200,200),libE("huppa 2","arco",180,60),libE("Huppa 3","arco",250,250),libE("Arco","arco",150,50)]],
+  ["MÚSICOS",[libE("Chelo","musico",80,80,"🎻"),libE("Sax","musico",80,80,"🎷"),libE("Pianista","musico",150,80,"🎹"),libE("Violinista","musico",80,80,"🎻"),libE("Guitarrista","musico",80,80,"🎸")]],
+  ["PERSONAJES",[libE("Novios","otro",100,60,"💑"),libE("Oficiante","otro",60,60,"🧑‍⚖️")]],
+  ["ILUMINACIÓN & PRODUCCIÓN",[libE("Trilogía de velas","decoracion",60,60,"🕯"),libE("Vela","decoracion",30,30,"🕯"),libE("bola1","decoracion",60,60,"🪩"),libE("bola 2","decoracion",100,100,"🪩"),libE("Dj Booth","dj",150,75),libE("Dj","otro",80,80,"🎧"),libE("Par Led","otro",30,30,"💡")]],
+  ["JARDINERAS",[libE("Jardinera 1","planta",120,40),libE("Jardinera 2","planta",200,40),libE("Palmera","planta",80,80)]],
+  ["CAKE",[libE("Mesa de torta","otro",90,90,"🍰")]],
+  ["CAFÉ",[libE("Estación de café","otro",180,60,"☕")]],
+  ["MOBILIARIO & DECO",[libE("Bar","barra",200,60),libE("Divan","decoracion",180,80,"🛋"),libE("Canoa","decoracion",300,80,"🛶"),libE("Seatting Chart","decoracion",100,40,"🪧"),libE("Cigar bar","decoracion",120,60,"🥃"),libE("cocos","decoracion",40,40,"🥥"),libE("Paleta","decoracion",80,60,"🍭"),libE("Guest Book","decoracion",60,40,"📖"),libE("fotocabina","decoracion",120,120,"📸"),libE("360","decoracion",150,150,"🔄"),libE("teléfono vintage","decoracion",30,20,"📞"),libE("Teléfono vintage rosado","decoracion",30,20,"☎️"),libE("London Cabina","decoracion",120,80,"📮")]],
+  ["TABLES WITH CHAIRS",LIB_TBL.map(r=>libT(...r))],
+  ["TABLES WITHOUT CHAIRS",LIB_TBL.map(r=>libT(r[0],r[1],r[2],r[3],0))],
+  ["CHAIRS",[libE("Banquet","silla",45,45),libE("Folding","silla",45,45),libE("Chiavari","silla",40,40)]],
+  ["FURNITURE",[libE("Arm Chair","decoracion",90,90,"🛋"),libE("Love Seat","decoracion",150,90,"🛋"),libE("Sofa","decoracion",210,90,"🛋"),libE("Coffee Table","rect",120,60),libE("End Table","rect",60,60),libE("Ottoman","rect",60,60),libE("Ottoman Round","elipse",60,60),libE("Bar 4'","barra",4*FOOT,60),libE("Bar 6'","barra",6*FOOT,60),libE("Bar 8'","barra",8*FOOT,60)]],
+  ["CEREMONY SEATING",[libC("Amphitheater with 6' Aisle",{perSide:7,rows:7,aisle:183,step:91,curv:1,angle:0}),libC("Arched with 6' Aisle",{perSide:5,rows:6,aisle:183,step:91,curv:.5,angle:0}),libC("Chevron with 6' Aisle",{perSide:5,rows:6,aisle:183,step:91,curv:0,angle:20}),libC("Straight with 6' Aisle",{perSide:5,rows:6,aisle:183,step:91,curv:0,angle:0})]],
+  ["ROWS OF CHAIRS",[libC("Arched",{perSide:10,rows:1,aisle:0,step:91,curv:.6,angle:0}),libC("Straight",{perSide:10,rows:1,aisle:0,step:91,curv:0,angle:0})]],
+  ["AUDIO / VISUAL",[libE('Monitor 40"',"otro",100,20,"📺"),libE('Monitor 56"',"otro",140,20,"📺"),libE("Speaker","otro",50,50,"🔊"),libE("Uplights","otro",30,30,"💡")]],
+  ["ELECTRICAL",[libE("Generator","otro",150,80,"⚡"),libE("Outlet","otro",20,20,"🔌"),libE("Outlet Double","otro",30,20,"🔌"),libE("Power Drop","otro",30,30,"🔋")]],
+  ["OUTDOOR",[libE("Heater","otro",60,60,"🔥"),libE("Market Umbrella 9'","otro",9*FOOT,9*FOOT,"⛱"),libE("Market Umbrella 11'","otro",11*FOOT,11*FOOT,"⛱"),libE("Tent 10' x 10'","otro",10*FOOT,10*FOOT,"⛺")]],
+  ["PLANTS",[libE("Hedge","planta",200,40),libE("Modern Plant S","planta",40,40),libE("Modern Plant M","planta",60,60),libE("Modern Plant L","planta",90,90),libE("Plant S","planta",40,40),libE("Plant M","planta",60,60),libE("Plant L","planta",90,90)]],
+  ["VENUE ELEMENTS",[libE("Double Door","puerta",180,20),libE("Left Door","puerta",90,20),libE("Right Door","puerta",90,20),libE("Restrooms","otro",100,100,"🚻"),libE("Stairs","otro",120,200,"🪜"),libE("Stage Icon","otro",300,200,"🎤"),libE("Pista de baile","pista",300,300)]],
+];
+
+/* Sillas de ceremonia: genera las posiciones (cm) de un bloque a partir de sus parámetros */
+function genCeremony(p){
+  const cs=41, pitch=46;
+  const perSide=Math.max(1,Math.min(40,Math.round(Number(p.perSide)||5))), rows=Math.max(1,Math.min(40,Math.round(Number(p.rows)||1)));
+  const aisle=Math.max(0,Number(p.aisle)||0), step=Math.max(45,Number(p.step)||91);
+  const curv=Math.max(0,Math.min(1,Number(p.curv)||0)), tan=Math.tan((Math.max(0,Math.min(45,Number(p.angle)||0)))*Math.PI/180);
+  const R0=curv>0?350/curv:0;
+  const pts=[];
+  for(let r=0;r<rows;r++){
+    const xs=[];
+    if(aisle>0){ for(let i=0;i<perSide;i++){ const d=aisle/2+cs/2+i*pitch; xs.push(-d,d); } }
+    else{ for(let i=0;i<perSide;i++) xs.push((i-(perSide-1)/2)*pitch); }
+    xs.forEach(x=>{
+      let px=x, py=r*step+Math.abs(x)*tan;
+      if(R0){ const rad=R0+r*step, th=x/rad; px=rad*Math.sin(th); py=-R0+rad*Math.cos(th); }
+      pts.push({x:px,y:py});
+    });
+  }
+  const minX=Math.min(...pts.map(q=>q.x)), minY=Math.min(...pts.map(q=>q.y)), maxX=Math.max(...pts.map(q=>q.x)), maxY=Math.max(...pts.map(q=>q.y));
+  return {chairs:pts.map(q=>({x:Math.round(q.x-minX+cs/2),y:Math.round(q.y-minY+cs/2)})),w:Math.round(maxX-minX+cs),h:Math.round(maxY-minY+cs),chairSize:cs};
+}
+
+/* Caja de un elemento en unidades locales (cm), igual a como lo dibuja TableViz */
+function vizBox(t){
+  if(t.type&&t.type!=="mesa"){
+    const bw=Math.round(Math.max(20,Math.min(3000,Number(t.w)||120))), bh=Math.round(Math.max(20,Math.min(3000,Number(t.h)||80)));
+    return {x:2,y:2,w:bw,h:bh,ew:bw,eh:bh};
+  }
+  const total=t.seats||0;
+  if(t.shape==="Redonda"){
+    const dia=Math.max(50,Math.min(400,Number(t.w)||120)), Rt=dia/2, shown=Math.min(total,20);
+    const rc=Math.max(9,Math.min(22,(Math.PI*(Rt+27))/Math.max(1,shown)*0.9)), sz=(Rt+5+rc+rc+6)*2;
+    return {x:0,y:0,w:sz,h:sz,ew:dia,eh:dia,round:true,tb:{x:sz/2-Rt,y:sz/2-Rt,w:dia,h:dia}};
+  }
+  const tw=Math.max(60,Math.min(1200,Number(t.w)||(t.shape==="Imperial"?400:240))), th=Math.max(40,Math.min(300,Number(t.h)||75));
+  const perTop=Math.ceil(total/2), cw=Math.min(45,Math.max(12,tw/Math.max(1,perTop)*0.85)), ch=Math.max(14,Math.min(45,cw));
+  return {x:0,y:0,w:tw+8,h:th+2*(ch+6)+8,ew:tw,eh:th,tb:{x:4,y:ch+10,w:tw,h:th}};
+}
+function rotv(x,y,deg){ const a=deg*Math.PI/180, c=Math.cos(a), s=Math.sin(a); return [x*c-y*s,x*s+y*c]; }
+const isMesaEl=t=>!t.type||t.type==="mesa";
+
+/* Solo cambia la mesa de cada invitado, leyendo antes la versión guardada (no pisa otros cambios) */
+async function apiPatchGuestTables(id,guests){
+  clearBodasCache();
+  const { data: existing, error: e0 } = await supabase.from("bodas").select("data").eq("id", id).single();
+  if (e0 || !existing?.data) throw new Error(e0?.message || "No se pudo leer la boda");
+  const map={}; guests.forEach(g=>{ map[g.id]=g.tableId||""; });
+  const cur=Array.isArray(existing.data.guests)?existing.data.guests:[];
+  const merged={...existing.data,guests:cur.map(g=>(g.id in map)&&(g.tableId||"")!==map[g.id]?{...g,tableId:map[g.id]}:g)};
+  const { error } = await supabase.from("bodas").update({ data: merged }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+/* Campo numérico que solo aplica al salir o con Enter */
+function PlanNum({value,onCommit,suffix,width=62,min,disabled}){
+  const [txt,setTxt]=useState(String(value)); const [foc,setFoc]=useState(false);
+  useEffect(()=>{ if(!foc) setTxt(String(value)); },[value,foc]);
+  const commit=()=>{ const v=parseFloat(String(txt).replace(",",".")); if(isFinite(v)&&(min==null||v>=min)){ if(v!==Number(value)) onCommit(v); } else setTxt(String(value)); };
+  return(
+    <span style={{display:"inline-flex",alignItems:"center",border:`1px solid ${R.border}`,borderRadius:3,background:disabled?R.cream:R.white,padding:"0 6px",height:26,boxSizing:"border-box",width}}>
+      <input value={txt} disabled={disabled} inputMode="decimal" onFocus={e=>{setFoc(true);e.target.select();}} onBlur={()=>{setFoc(false);commit();}} onChange={e=>setTxt(e.target.value)}
+        onKeyDown={e=>{ if(e.key==="Enter") e.currentTarget.blur(); }}
+        style={{border:"none",outline:"none",background:"transparent",width:"100%",minWidth:0,fontSize:11,fontFamily:"'Jost',sans-serif",color:R.text,textAlign:"right",padding:0}}/>
+      {suffix&&<span style={{fontSize:10,color:R.muted,marginLeft:2}}>{suffix}</span>}
+    </span>
+  );
+}
+
+const PT_ICON={
+  undo:<path d="M7 5 3 9l4 4M3 9h8a5 5 0 0 1 0 10H9" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>,
+  redo:<path d="m15 5 4 4-4 4m4-4h-8a5 5 0 0 0 0 10h2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>,
+  trash:<path d="M4 7h14M9 7V4h4v3m-7 0 1 12h8l1-12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>,
+  align:<path d="M4 3v16M8 6h10v4H8zM8 13h6v4H8z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>,
+  order:<><path d="M8 8h11v11H8z" fill="currentColor"/><path d="M3 3h11v3M3 3v11h3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/></>,
+  ruler:<path d="m3 15 12-12 4 4-12 12zM7 11l2 2M10 8l2 2M13 5l2 2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round"/>,
+  help:<><circle cx="11" cy="11" r="9" fill="currentColor"/><text x="11" y="15.5" textAnchor="middle" fontSize="13" fontWeight="700" fill="#fff" fontFamily="'Jost',sans-serif">?</text></>,
+  side:<><rect x="3" y="3" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"/><rect x="12" y="3" width="7" height="16" fill="currentColor"/></>,
+  win:<path d="M9 4H4v14h14v-5M12 4h6v6M18 4l-8 8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>,
+  fit:<path d="M4 9V4h5M18 13v5h-5M4 4l6 6M18 18l-6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>,
+  hand:<path d="M8 11V5a1.5 1.5 0 0 1 3 0v5m0-1V4a1.5 1.5 0 0 1 3 0v6m0-4a1.5 1.5 0 0 1 3 0v8a5 5 0 0 1-5 5h-1a5 5 0 0 1-4-2l-3-5a1.5 1.5 0 0 1 2.500-1.500L8 13" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>,
+};
+function PtIcon({n,size=18}){ return <svg width={size} height={size} viewBox="0 0 22 22" style={{display:"block"}}>{PT_ICON[n]}</svg>; }
+
+const PLAN_VIEW_DEF={grid:true,gridCm:100,service:false,snap:false,snapCm:50,panCtl:true,zoomCtl:true,names:true,nums:false,guests:true,meals:false};
+
+function SeatingCanvas({ boda, onPatch, store, lsId, nav }) {
+  const lsKey=lsId||boda.id;
+  const savedPlan=boda.plan||{};
+  const [seating,setSeatingState]=useState(()=>(boda.seating||[]).map((t,i)=>({x:80+(i%4)*170,y:60+Math.floor(i/4)*160,...t})));
+  const [guests,setGuestsState]=useState(boda.guests||[]);
+  const seatingRef=useRef(seating); const guestsRef=useRef(guests);
+  const setSeating=s=>{ const n=typeof s==="function"?s(seatingRef.current):s; seatingRef.current=n; setSeatingState(n); };
+  const setGuests=g=>{ guestsRef.current=g; setGuestsState(g); };
   /* dónde se guarda este plano: por defecto en los campos principales de la boda */
   const st=store||{
-    seating:async s=>{ onPatch({seating:s}); await apiSaveNotes(boda.id,{...boda,seating:s}); },
-    guests:async g=>{ onPatch({guests:g}); await apiSaveNotes(boda.id,{...boda,guests:g}); },
+    seating:async s=>{ onPatch({seating:s}); await apiUpdateBoda(boda.id,{seating:s}); },
+    guests:async g=>{ onPatch({guests:g}); await apiPatchGuestTables(boda.id,g); touchBodaBase(boda.id,{guests:g}); },
     plan:async(p,extra={})=>{ onPatch({plan:p,...extra}); await apiUpdateBoda(boda.id,{plan:p,...extra}); },
   };
-  const lsKey=lsId||boda.id;
-  const [seating,setSeating]=useState(()=>(boda.seating||[]).map((t,i)=>({x:80+(i%4)*170,y:60+Math.floor(i/4)*160,...t})));
-  const [guests,setGuests]=useState(boda.guests||[]);
+  const stRef=useRef(st); stRef.current=st;
+  /* todas las escrituras van en fila, para que una no pise a la otra */
+  const queue=useRef(Promise.resolve());
+  const enqueue=fn=>{ const run=()=>Promise.resolve().then(fn).catch(()=>{}); queue.current=queue.current.then(run,run); return queue.current; };
+  const saveTimer=useRef(null);
+  function saveNow(){ if(saveTimer.current){ clearTimeout(saveTimer.current); saveTimer.current=null; } const s=seatingRef.current; return enqueue(()=>stRef.current.seating(s)); }
+  function saveSoon(){ if(saveTimer.current) clearTimeout(saveTimer.current); saveTimer.current=setTimeout(()=>{ saveTimer.current=null; saveNow(); },500); }
+  const saveGuestsNow=g=>enqueue(()=>stRef.current.guests(g));
+  useEffect(()=>()=>{ if(saveTimer.current){ clearTimeout(saveTimer.current); const s=seatingRef.current; stRef.current.seating(s).catch(()=>{}); } },[]);
+
   const [floorUrl,setFloorUrl]=useState(()=>{ try{return boda.floorUrl||localStorage.getItem("tt_floor_"+lsKey)||"";}catch{return boda.floorUrl||"";} });
-  const [showNew,setShowNew]=useState(false);
-  const [showFloor,setShowFloor]=useState(false);
-  const [saving,setSaving]=useState(false);
-  const [selected,setSelected]=useState(null);
+  const [bgNat,setBgNat]=useState(null);
+  const [selIds,setSelIds]=useState([]);
   const [pendingGuest,setPendingGuest]=useState(null);
-  const [drag,setDrag]=useState(null);
-  const [showGrid,setShowGrid]=useState(true);
-  const [gridScale,setGridScale]=useState(100); // cm per grid square
+  const [view,setView]=useState({...PLAN_VIEW_DEF,...(savedPlan.view||{})});
   /* Escala única del plano: px de lienzo por metro real. Todo (mesas, elementos,
      cuadrícula, líneas de medida) se dibuja con esta escala. Se guarda en la boda. */
-  const savedPlan=boda.plan||{};
   const [pxPerM,setPxPerM]=useState(()=>{ if(Number(savedPlan.pxPerM)>0) return Number(savedPlan.pxPerM); try{const v=Number(localStorage.getItem("tt_tvscale_"+lsKey));return v?v*100:50;}catch{return 50;} });
   const [calibrated,setCalibrated]=useState(!!savedPlan.calibrated);
   const [bgScale,setBgScale]=useState(()=>{ if(Number(savedPlan.bgScale)>0) return Number(savedPlan.bgScale); try{const v=Number(localStorage.getItem("tt_bgscale_"+lsKey));return v||1;}catch{return 1;} });
+  const [bgLocked,setBgLocked]=useState(savedPlan.bgLocked!==false);
+  const [bgOpacity,setBgOpacity]=useState(Number(savedPlan.bgOpacity)>0?Number(savedPlan.bgOpacity):0.55);
   const [unit,setUnit]=useState(savedPlan.unit==="ft"?"ft":"m");
   const [measures,setMeasures]=useState(()=>Array.isArray(savedPlan.measures)?savedPlan.measures:[]);
-  const [drawLine,setDrawLine]=useState(null);   // línea en curso (medir / calibrar)
-  const [calibLine,setCalibLine]=useState(null); // línea de calibración esperando su medida real
+  const [drawLine,setDrawLine]=useState(null);   // línea en curso (medir / definir escala)
+  const [calibLine,setCalibLine]=useState(null); // línea de escala esperando su medida real
   const [calibVal,setCalibVal]=useState("");
   const [calibUnit,setCalibUnit]=useState(savedPlan.unit==="ft"?"ft":"m");
-  const [bgOff,setBgOff]=useState({x:Number(savedPlan.bgX)||0,y:Number(savedPlan.bgY)||0}); // posición de la imagen en el lienzo
+  const [bgOff,setBgOffState]=useState({x:Number(savedPlan.bgX)||0,y:Number(savedPlan.bgY)||0}); // posición de la imagen en el lienzo
+  const bgOffRef=useRef(bgOff); const setBgOff=o=>{ bgOffRef.current=o; setBgOffState(o); };
   const tableVizScale=pxPerM/100;
   const planRef=useRef(null);
-  planRef.current={...savedPlan,pxPerM,calibrated,bgScale,unit,measures,bgX:bgOff.x,bgY:bgOff.y};
+  planRef.current={...savedPlan,pxPerM,calibrated,bgScale,unit,measures,bgX:bgOff.x,bgY:bgOff.y,view,bgLocked,bgOpacity};
   const canvasRef=useRef(null);
   const scrollRef=useRef(null);
-  const seatingRef=useRef(seating);
-  seatingRef.current=seating;
   const [zoom,setZoom]=useState(1);
-  const [panDrag,setPanDrag]=useState(null);
+  const [mode,setMode]=useState("layout");      // "layout" (plano) | "seating" (asientos)
+  const [tool,setTool]=useState("none");        // "none" | "measure" | "calibrate" | "pan"
+  const [topTab,setTopTab]=useState("shape");   // shape | style | canvas
+  const [botTab,setBotTab]=useState("library"); // library | venues | guests
+  const [sideOpen,setSideOpen]=useState(true);
+  const [menu,setMenu]=useState(null);          // insert | align | order | plan | help
+  const [libQ,setLibQ]=useState("");
+  const [guestQ,setGuestQ]=useState("");
+  const [guestAll,setGuestAll]=useState(false);
+  const [marquee,setMarquee]=useState(null);
+  const [busy,setBusy]=useState(null);
+  const [space,setSpace]=useState(false);
+  const spaceRef=useRef(false);
+  const gest=useRef(null);
+  const noClick=useRef(false);
+  const clip=useRef([]);
+  const hist=useRef({undo:[],redo:[]});
+  const lastSnap=useRef({key:"",t:0});
+  const [,bump]=useState(0);
+  const keyH=useRef(null);
 
-  const BLANK={name:"",type:"mesa",shape:"Redonda",seats:8,size:"",w:"",h:"",rotation:0};
-  const [blank,setBlank]=useState(BLANK);
-  const [canvasMode,setCanvasMode]=useState("move"); // "move" | "pan" | "measure" | "calibrate"
-  const [presetCat,setPresetCat]=useState("mesas");
+  const clampZ=z=>Math.round(Math.max(0.3,Math.min(4,z))*10)/10;
+  const clampN=(a,b,v)=>Math.max(a,Math.min(b,v));
+  const s=tableVizScale;
+  const W0=bgNat?Math.min(1100,780*bgNat.w/bgNat.h):1100, H0=bgNat?W0*bgNat.h/bgNat.w:780;
+  const bgW=W0*bgScale, bgH=H0*bgScale;
+  const bgSel=selIds[0]==="__bg";
+  const lineMode=tool==="measure"||tool==="calibrate";
+  const uLbl=unit==="ft"?"ft":"m";
+  const cmToU=cm=>Number((unit==="ft"?cm/30.48:cm/100).toFixed(2));
+  const uToCm=v=>unit==="ft"?v*30.48:v*100;
+  const pxToU=px=>cmToU(px/pxPerM*100);
+  const uToPx=v=>uToCm(v)/100*pxPerM;
 
-  async function saveSeating(s){ setSeating(s); await st.seating(s); }
-  async function saveGuests(g){ setGuests(g); await st.guests(g); }
-  /* Guarda la escala/medidas del plano (y opcionalmente otros campos) en una sola escritura */
-  async function persistPlan(over={},extra={}){
-    const p={...planRef.current,...over};
-    try{ await st.plan(p,extra); }catch{}
+  /* ── Historial (deshacer / rehacer) ── */
+  const assignOf=g=>{ const a={}; g.forEach(x=>{ if(x.tableId) a[x.id]=x.tableId; }); return a; };
+  function snap(key){
+    const now=Date.now();
+    if(key&&lastSnap.current.key===key&&now-lastSnap.current.t<1500){ lastSnap.current.t=now; return; }
+    lastSnap.current={key:key||"",t:now};
+    const h=hist.current; h.undo.push({seating:seatingRef.current,assign:assignOf(guestsRef.current)});
+    if(h.undo.length>80) h.undo.shift(); h.redo=[]; bump(n=>n+1);
   }
+  function restore(sn){
+    const g0=guestsRef.current;
+    const g=g0.map(x=>(x.tableId||"")===(sn.assign[x.id]||"")?x:{...x,tableId:sn.assign[x.id]||""});
+    const gch=g.some((x,i)=>x!==g0[i]);
+    setSeating(sn.seating); if(gch) setGuests(g);
+    setSelIds(ids=>ids.filter(id=>sn.seating.some(t=>t.id===id)));
+    saveNow(); if(gch) saveGuestsNow(g);
+  }
+  function undo(){ const h=hist.current; if(!h.undo.length) return; const sn=h.undo.pop(); h.redo.push({seating:seatingRef.current,assign:assignOf(guestsRef.current)}); lastSnap.current={key:"",t:0}; bump(n=>n+1); restore(sn); }
+  function redo(){ const h=hist.current; if(!h.redo.length) return; const sn=h.redo.pop(); h.undo.push({seating:seatingRef.current,assign:assignOf(guestsRef.current)}); lastSnap.current={key:"",t:0}; bump(n=>n+1); restore(sn); }
+
+  /* Guarda la escala/medidas/preferencias del plano (y opcionalmente otros campos) en una sola escritura */
+  function persistPlan(over={},extra={}){ const p={...planRef.current,...over}; planRef.current=p; return enqueue(()=>stRef.current.plan(p,extra)); }
+  function setV(patch){ const v={...view,...patch}; setView(v); persistPlan({view:v}); }
   /* escala real en pantalla del lienzo (zoom propio + cualquier zoom de la página) */
   function canvasPt(e){ const r=canvasRef.current.getBoundingClientRect(); const z=r.width/1100||1; return {x:(e.clientX-r.left)/z,y:(e.clientY-r.top)/z}; }
   function applyCalibration(){
@@ -2697,112 +2949,246 @@ function SeatingCanvas({ boda, onPatch, store, lsId }) {
     const meters=calibUnit==="ft"?val*FT_IN_M:val;
     const lenPx=Math.hypot(calibLine.x2-calibLine.x1,calibLine.y2-calibLine.y1);
     const next=Math.max(2,Math.min(2000,lenPx/meters));
-    setPxPerM(next); setCalibrated(true); setCalibLine(null); setCalibVal(""); setCanvasMode("move");
+    setPxPerM(next); setCalibrated(true); setCalibLine(null); setCalibVal(""); setTool("none");
     persistPlan({pxPerM:next,calibrated:true});
   }
-  /* Zoom de la imagen del plano. Si ya está calibrado, todo lo demás crece con ella
-     para que las medidas sigan siendo reales. */
-  function changeBgScale(v){
-    const k=v/bgScale; setBgScale(v);
-    if(calibrated&&k>0&&k!==1){
-      setPxPerM(p=>p*k);
-      setSeating(prev=>prev.map(t=>({...t,x:(t.x||0)*k,y:(t.y||0)*k})));
-      setMeasures(prev=>prev.map(m=>({...m,x1:m.x1*k,y1:m.y1*k,x2:m.x2*k,y2:m.y2*k})));
-      setBgOff(o=>({x:o.x*k,y:o.y*k}));
+
+  /* ── Geometría ── */
+  const localCenter=t=>{ const b=vizBox(t); return [(b.x+b.w/2)*s,(b.y+b.h/2)*s]; };
+  const worldCenter=t=>{ const [lx,ly]=localCenter(t); const [ox,oy]=rotv(lx,ly,t.rotation||0); return {x:(t.x||0)+ox,y:(t.y||0)+oy}; };
+  const rotAround=(t,r,c)=>{ const [lx,ly]=localCenter(t); const [ox,oy]=rotv(lx,ly,r); return {...t,rotation:r,x:c.x-ox,y:c.y-oy}; };
+  const aabb=t=>{ const b=vizBox(t), c=worldCenter(t), a=(t.rotation||0)*Math.PI/180; const hw=(Math.abs(Math.cos(a))*b.w+Math.abs(Math.sin(a))*b.h)/2*s, hh=(Math.abs(Math.sin(a))*b.w+Math.abs(Math.cos(a))*b.h)/2*s; return {x0:c.x-hw,y0:c.y-hh,x1:c.x+hw,y1:c.y+hh,cx:c.x,cy:c.y}; };
+  const sizeLabel=n=>isMesaEl(n)&&n.shape==="Redonda"?`Ø ${n.w||""} cm`:`${n.w||""}×${n.h||""} cm`;
+
+  /* ── Cambios sobre elementos ── */
+  function patchEls(ids,fn,key){
+    snap(key);
+    setSeating(prev=>prev.map(t=>ids.includes(t.id)?fn(t):t));
+    saveSoon();
+  }
+  const elIds=selIds.filter(i=>i!=="__bg");
+  function updateSel(patch,key){
+    patchEls(elIds,t=>{ const n={...t,...patch}; if("w" in patch||"h" in patch||"shape" in patch) n.size=sizeLabel(n); return n; },key||("f:"+Object.keys(patch).join(",")));
+  }
+  function setRotation(r){ const rr=((Math.round(r)%360)+360)%360; patchEls(elIds,t=>rotAround(t,rr,worldCenter(t)),"rot"); }
+  function rotateBy(d){ patchEls(elIds,t=>rotAround(t,(((t.rotation||0)+d)%360+360)%360,worldCenter(t)),"rotby"); }
+  function setCer(patch){ patchEls(elIds,t=>{ if(!t.cer) return t; const cer={...t.cer,...patch}; const g=genCeremony(cer); return {...t,cer,chairs:g.chairs,chairSize:g.chairSize,w:String(g.w),h:String(g.h),size:`${g.w}×${g.h} cm`}; },"cer"); }
+  function deleteSel(){
+    if(!elIds.length) return; snap();
+    const next=seatingRef.current.filter(t=>!elIds.includes(t.id));
+    const g0=guestsRef.current, g=g0.map(x=>elIds.includes(x.tableId)?{...x,tableId:""}:x), gch=g.some((x,i)=>x!==g0[i]);
+    setSeating(next); if(gch) setGuests(g); setSelIds([]);
+    saveNow(); if(gch) saveGuestsNow(g);
+  }
+  function viewCenter(){ const el=scrollRef.current; if(!el) return {x:550,y:390}; return {x:clampN(40,1060,(el.scrollLeft+el.clientWidth/2)/zoom),y:clampN(40,740,(el.scrollTop+el.clientHeight/2)/zoom)}; }
+  function placeAt(t,at){ const [lx,ly]=localCenter(t); const [ox,oy]=rotv(lx,ly,t.rotation||0); return {...t,x:clampN(0,1080,at.x-ox),y:clampN(0,760,at.y-oy)}; }
+  function addEls(list){ snap(); const next=[...seatingRef.current,...list]; setSeating(next); setSelIds(list.map(t=>t.id)); setTopTab("shape"); saveNow(); }
+  function insertItem(it,at){
+    let t;
+    if(it.k==="mesa"){
+      const n=seatingRef.current.filter(isMesaEl).length+1;
+      t={id:uid(),type:"mesa",name:it.seats>0?`Mesa ${n}`:it.n,shape:it.shape,seats:it.seats,w:String(it.w),h:String(it.h),rotation:0};
+    }else if(it.k==="cer"){
+      const g=genCeremony(it.cer);
+      t={id:uid(),type:"sillas",name:it.n,seats:0,shape:"",cer:it.cer,chairs:g.chairs,chairSize:g.chairSize,w:String(g.w),h:String(g.h),rotation:0};
+    }else{
+      t={id:uid(),type:it.type,name:it.n,seats:0,shape:"",w:String(it.w),h:String(it.h),rotation:0,...(it.emoji?{emoji:it.emoji}:{}),...(it.fontSize?{fontSize:it.fontSize}:{})};
     }
+    t.size=sizeLabel(t);
+    addEls([placeAt(t,at||viewCenter())]);
+    if(mode!=="layout") setMode("layout");
   }
-  function commitBgScale(){ if(calibrated) persistPlan({}, {seating:seatingRef.current}); else persistPlan(); }
-  function updateSel(patch){
-    const u=seatingRef.current.map(t=>{
-      if(t.id!==selected) return t;
-      const n={...t,...patch};
-      const round=(!n.type||n.type==="mesa")&&n.shape==="Redonda";
-      n.size=round?`Ø ${n.w||""} cm`:`${n.w||""}×${n.h||""} cm`;
-      return n;
+  function duplicateSel(){ const src=seatingRef.current.filter(t=>elIds.includes(t.id)); if(!src.length) return; const d=0.3*pxPerM; addEls(src.map(t=>({...t,id:uid(),x:(t.x||0)+d,y:(t.y||0)+d,locked:false}))); }
+  function copySel(){ clip.current=seatingRef.current.filter(t=>elIds.includes(t.id)); }
+  function pasteClip(){ if(!clip.current.length) return; const d=0.3*pxPerM; addEls(clip.current.map(t=>({...t,id:uid(),x:(t.x||0)+d,y:(t.y||0)+d,locked:false}))); }
+  function alignSel(how){
+    const els=seatingRef.current.filter(t=>elIds.includes(t.id)&&!t.locked); if(els.length<2) return;
+    const bx=els.map(t=>({t,b:aabb(t)}));
+    const X0=Math.min(...bx.map(o=>o.b.x0)), X1=Math.max(...bx.map(o=>o.b.x1)), Y0=Math.min(...bx.map(o=>o.b.y0)), Y1=Math.max(...bx.map(o=>o.b.y1));
+    const mv={};
+    if(how==="dh"||how==="dv"){
+      const ax=how==="dh"?"cx":"cy"; const sorted=[...bx].sort((a,b)=>a.b[ax]-b.b[ax]); const a0=sorted[0].b[ax], a1=sorted[sorted.length-1].b[ax];
+      sorted.forEach((o,i)=>{ const target=a0+(a1-a0)*i/(sorted.length-1); mv[o.t.id]=how==="dh"?[target-o.b.cx,0]:[0,target-o.b.cy]; });
+    }else bx.forEach(o=>{
+      const b=o.b;
+      mv[o.t.id]=how==="l"?[X0-b.x0,0]:how==="r"?[X1-b.x1,0]:how==="c"?[(X0+X1)/2-b.cx,0]:how==="t"?[0,Y0-b.y0]:how==="b"?[0,Y1-b.y1]:[0,(Y0+Y1)/2-b.cy];
     });
-    setSeating(u); saveSeating(u).catch(()=>{});
+    patchEls(Object.keys(mv),t=>({...t,x:(t.x||0)+mv[t.id][0],y:(t.y||0)+mv[t.id][1]}));
   }
+  function orderSel(how){
+    if(!elIds.length) return; snap();
+    const all=seatingRef.current, sel=all.filter(t=>elIds.includes(t.id)), rest=all.filter(t=>!elIds.includes(t.id));
+    let next;
+    if(how==="front") next=[...rest,...sel];
+    else if(how==="back") next=[...sel,...rest];
+    else{
+      next=[...all]; const idx=next.map((t,i)=>elIds.includes(t.id)?i:-1).filter(i=>i>=0);
+      if(how==="fwd"){ for(let k=idx.length-1;k>=0;k--){ const i=idx[k]; if(i<next.length-1&&!elIds.includes(next[i+1].id)){ [next[i],next[i+1]]=[next[i+1],next[i]]; } } }
+      else{ for(let k=0;k<idx.length;k++){ const i=idx[k]; if(i>0&&!elIds.includes(next[i-1].id)){ [next[i],next[i-1]]=[next[i-1],next[i]]; } } }
+    }
+    setSeating(next); saveNow();
+  }
+  function assignGuest(gId,tId){ snap(); const u=guestsRef.current.map(g=>g.id===gId?{...g,tableId:tId}:g); setGuests(u); saveGuestsNow(u); }
 
-  async function addTable(){
-    if((!blank.type||blank.type==="mesa")&&!blank.name.trim()) return; setSaving(true);
-    const placed=seatingRef.current;
-    const newT={...blank,id:uid(),x:80+(placed.length%4)*170,y:60+Math.floor(placed.length/4)*160};
-    try{await saveSeating([...placed,newT]);setBlank(BLANK);setShowNew(false);}catch(e){alert(e.message);}
-    setSaving(false);
+  /* ── Gestos del ratón ── */
+  function insideBg(p){ return p.x>=bgOff.x&&p.x<=bgOff.x+bgW&&p.y>=bgOff.y&&p.y<=bgOff.y+bgH; }
+  function onElDown(e,t){
+    if(e.button!==0||tool!=="none"||spaceRef.current) return;   // medir / mover lienzo: lo maneja el lienzo
+    if(mode==="seating"){ e.stopPropagation(); return; }
+    if(t.locked) return;                                        // bloqueado: solo con doble clic
+    e.stopPropagation(); e.preventDefault(); noClick.current=false;
+    if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
+    setMenu(null);
+    if(e.shiftKey){ setSelIds(ids=>ids.includes(t.id)?ids.filter(i=>i!==t.id):[...ids.filter(i=>i!=="__bg"),t.id]); return; }
+    const ids=selIds.includes(t.id)?elIds:[t.id];
+    if(!selIds.includes(t.id)) setSelIds([t.id]);
+    const orig={}; seatingRef.current.forEach(x=>{ if(ids.includes(x.id)&&!x.locked) orig[x.id]={x:x.x||0,y:x.y||0}; });
+    gest.current={kind:"move",start:canvasPt(e),orig,lead:t.id,moved:false}; setBusy("move");
   }
-  async function delTable(id){
-    try{
-      await saveSeating(seatingRef.current.filter(t=>t.id!==id));
-      await saveGuests(guests.map(g=>g.tableId===id?{...g,tableId:""}:g));
-      setSelected(null);
-    }catch{}
+  function onHandleDown(e,t,hx,hy){
+    if(e.button!==0) return; e.stopPropagation(); e.preventDefault();
+    gest.current={kind:"resize",start:canvasPt(e),t0:t,b0:vizBox(t),hx,hy,moved:false}; setBusy("resize");
   }
-  async function assignGuest(gId,tId){ const u=guests.map(g=>g.id===gId?{...g,tableId:tId}:g); try{await saveGuests(u);}catch{} }
-
-  function onTblDown(e,tbl){
-    if(canvasMode!=="move") return; // pan / medir / calibrar: no arrastrar elementos
-    e.preventDefault(); e.stopPropagation();
-    if(!canvasRef.current) return;
+  function onRotDown(e,t){
+    if(e.button!==0) return; e.stopPropagation(); e.preventDefault();
+    gest.current={kind:"rotate",id:t.id,c:worldCenter(t),moved:false}; setBusy("rotate");
+  }
+  function onCanvasDown(e){
+    noClick.current=false;
+    if(e.button===1||(e.button===0&&(tool==="pan"||spaceRef.current))){
+      e.preventDefault(); const el=scrollRef.current;
+      gest.current={kind:"pan",sx:e.clientX,sy:e.clientY,sl:el.scrollLeft,st:el.scrollTop,moved:false}; setBusy("pan"); return;
+    }
+    if(e.button!==0) return;
+    e.preventDefault();
+    if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
     const p=canvasPt(e);
-    setDrag({id:tbl.id,ox:p.x-tbl.x,oy:p.y-tbl.y});
+    if(lineMode){ setCalibLine(null); const line={x1:p.x,y1:p.y,x2:p.x,y2:p.y}; gest.current={kind:"line",line}; setDrawLine(line); return; }
+    if(mode==="layout"&&bgSel&&!bgLocked&&floorUrl&&insideBg(p)){ gest.current={kind:"bg",start:p,o:{...bgOffRef.current},moved:false}; setBusy("move"); return; }
+    gest.current={kind:"marquee",start:p,box:null};
   }
   function onCanvasMove(e){
-    if(drawLine&&canvasRef.current){
-      let {x,y}=canvasPt(e);
-      if(e.shiftKey){ if(Math.abs(x-drawLine.x1)>Math.abs(y-drawLine.y1)) y=drawLine.y1; else x=drawLine.x1; }
-      setDrawLine(d=>d&&({...d,x2:x,y2:y}));
+    const g=gest.current; if(!g) return;
+    if(g.kind==="pan"){ g.moved=true; const el=scrollRef.current; el.scrollLeft=g.sl-(e.clientX-g.sx); el.scrollTop=g.st-(e.clientY-g.sy); return; }
+    const p=canvasPt(e);
+    if(g.kind==="line"){
+      let {x,y}=p; if(e.shiftKey){ if(Math.abs(x-g.line.x1)>Math.abs(y-g.line.y1)) y=g.line.y1; else x=g.line.x1; }
+      g.line={...g.line,x2:x,y2:y}; setDrawLine(g.line); return;
+    }
+    if(g.kind==="marquee"){ g.box={x1:g.start.x,y1:g.start.y,x2:p.x,y2:p.y}; if(Math.hypot(p.x-g.start.x,p.y-g.start.y)>4) setMarquee(g.box); return; }
+    const dx=p.x-g.start?.x, dy=p.y-g.start?.y;
+    if(g.kind==="move"){
+      if(!g.moved){ if(Math.hypot(dx,dy)<3) return; g.moved=true; snap(); }
+      let ddx=dx, ddy=dy; const o=g.orig[g.lead];
+      if(o){
+        let nx=o.x+dx, ny=o.y+dy;
+        if(view.snap&&!e.ctrlKey&&!e.altKey){ const st2=(view.snapCm||50)/100*pxPerM; nx=Math.round(nx/st2)*st2; ny=Math.round(ny/st2)*st2; }
+        nx=clampN(0,1080,nx); ny=clampN(0,760,ny); ddx=nx-o.x; ddy=ny-o.y;
+      }
+      setSeating(prev=>prev.map(t=>g.orig[t.id]?{...t,x:g.orig[t.id].x+ddx,y:g.orig[t.id].y+ddy}:t));
       return;
     }
-    if(panDrag&&scrollRef.current){
-      scrollRef.current.scrollLeft=panDrag.sl-(e.clientX-panDrag.sx);
-      scrollRef.current.scrollTop=panDrag.st-(e.clientY-panDrag.sy);
+    if(g.kind==="bg"){ if(!g.moved&&Math.hypot(dx,dy)<3) return; g.moved=true; setBgOff({x:g.o.x+dx,y:g.o.y+dy}); return; }
+    if(g.kind==="resize"){
+      if(!g.moved){ if(Math.hypot(dx,dy)<2) return; g.moved=true; snap(); }
+      const t0=g.t0, b0=g.b0, [lx,ly]=rotv(dx,dy,-(t0.rotation||0)); const cx=lx/s, cy=ly/s;
+      let w1=b0.ew, h1=b0.eh;
+      if(b0.round){ const d=g.hx&&g.hy?(g.hx*cx+g.hy*cy)/2:g.hx?g.hx*cx:g.hy*cy; w1=h1=clampN(50,400,Math.round(b0.ew+d)); }
+      else{
+        if(g.hx) w1=Math.round(b0.ew+g.hx*cx); if(g.hy) h1=Math.round(b0.eh+g.hy*cy);
+        if(isMesaEl(t0)){ w1=clampN(60,1200,w1); h1=clampN(40,300,h1); } else { w1=clampN(20,3000,w1); h1=clampN(20,3000,h1); }
+      }
+      const n={...t0,w:String(w1),h:String(h1)}; n.size=sizeLabel(n);
+      if(t0.type==="sillas"&&Array.isArray(t0.chairs)) n.chairs=t0.chairs.map(c=>({x:c.x*w1/b0.ew,y:c.y*h1/b0.eh}));
+      const b1=vizBox(n); const shx=g.hx<0?-(b1.w-b0.w):0, shy=g.hy<0?-(b1.h-b0.h):0;
+      const [wx,wy]=rotv(shx*s,shy*s,t0.rotation||0);
+      n.x=(t0.x||0)+wx; n.y=(t0.y||0)+wy;
+      setSeating(prev=>prev.map(t=>t.id===t0.id?n:t));
+      return;
     }
-    if(!drag||!canvasRef.current) return;
-    const p=canvasPt(e);
-    const nx=Math.max(0,Math.min(1100-100,p.x-drag.ox));
-    const ny=Math.max(0,Math.min(780-80,p.y-drag.oy));
-    setSeating(prev=>prev.map(t=>t.id===drag.id?{...t,x:nx,y:ny}:t));
+    if(g.kind==="rotate"){
+      if(!g.moved){ g.moved=true; snap(); }
+      let r=Math.round(Math.atan2(p.y-g.c.y,p.x-g.c.x)*180/Math.PI+90); r=((r%360)+360)%360;
+      if(e.shiftKey) r=(Math.round(r/15)*15)%360;
+      setSeating(prev=>prev.map(t=>t.id===g.id?rotAround(t,r,g.c):t));
+    }
   }
-  async function onCanvasUp(){
-    if(drawLine){
-      const d=drawLine; setDrawLine(null);
+  function onCanvasUp(){
+    const g=gest.current; gest.current=null; setBusy(null);
+    if(!g) return;
+    if(g.kind==="line"){
+      const d=g.line; setDrawLine(null); noClick.current=true;
       if(Math.hypot(d.x2-d.x1,d.y2-d.y1)>=6){
-        if(canvasMode==="calibrate"){ setCalibLine(d); setCalibVal(""); }
+        if(tool==="calibrate"){ setCalibLine(d); setCalibVal(""); }
         else { const ms=[...measures,{...d,id:uid()}]; setMeasures(ms); persistPlan({measures:ms}); }
       }
       return;
     }
-    setPanDrag(null);
-    if(!drag) return;
-    setDrag(null);
-    const s=seatingRef.current;
-    try{await st.seating(s);}catch{}
-  }
-
-  function handleWheel(e){
-    if(!e.ctrlKey && !e.metaKey && e.deltaX===0) {
-      // plain vertical scroll — only zoom if the user didn't pin scroll
-      e.preventDefault();
-      const delta=e.deltaY>0?-0.1:0.1;
-      setZoom(z=>Math.round(Math.max(0.3,Math.min(3,z+delta))*10)/10);
+    if(g.kind==="marquee"){
+      setMarquee(null);
+      const m=g.box;
+      if(m&&Math.hypot(m.x2-m.x1,m.y2-m.y1)>4){
+        noClick.current=true;
+        const x0=Math.min(m.x1,m.x2), x1=Math.max(m.x1,m.x2), y0=Math.min(m.y1,m.y2), y1=Math.max(m.y1,m.y2);
+        setSelIds(seatingRef.current.filter(t=>{ if(t.locked) return false; const c=worldCenter(t); return c.x>=x0&&c.x<=x1&&c.y>=y0&&c.y<=y1; }).map(t=>t.id));
+      }
+      return;
     }
+    if(g.kind==="pan"){ if(g.moved) noClick.current=true; return; }
+    if(g.kind==="bg"){ if(g.moved){ noClick.current=true; persistPlan({bgX:bgOffRef.current.x,bgY:bgOffRef.current.y}); } return; }
+    if(g.moved){ noClick.current=true; saveNow(); }   // el clic que sigue al arrastre no debe deseleccionar
   }
+  function fitView(){ const el=scrollRef.current; if(!el) return; setZoom(clampZ(Math.floor(Math.min(el.clientWidth/1100,el.clientHeight/780)*10)/10)); el.scrollLeft=0; el.scrollTop=0; }
+  function toggleMeasure(){ setCalibLine(null); setDrawLine(null); setTool(t=>t==="measure"?"none":"measure"); }
+  function startCalibrate(){ setCalibLine(null); setDrawLine(null); setTool("calibrate"); setMenu(null); }
 
-  async function rotateSelected(deg){
-    const s=seatingRef.current.map(t=>t.id===selected?{...t,rotation:((t.rotation||0)+deg+360)%360}:t);
-    setSeating(s);
-    try{await st.seating(s);}catch{}
-  }
+  /* Ctrl/⌘ + rueda = zoom (la rueda sola desplaza el plano, como en AislePlanner) */
+  useEffect(()=>{
+    const el=scrollRef.current; if(!el) return;
+    const h=e=>{ if(e.ctrlKey||e.metaKey){ e.preventDefault(); setZoom(z=>clampZ(z+(e.deltaY>0?-0.1:0.1))); } };
+    el.addEventListener("wheel",h,{passive:false}); return ()=>el.removeEventListener("wheel",h);
+  },[]);
+  /* Atajos de teclado */
+  keyH.current=e=>{
+    const ae=document.activeElement; const typing=ae&&(/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)||ae.isContentEditable);
+    if(e.type==="keyup"){ if(e.code==="Space"){ spaceRef.current=false; setSpace(false); } return; }
+    if(typing) return;
+    const mod=e.metaKey||e.ctrlKey, c=e.code;
+    if(c==="Space"){ e.preventDefault(); if(!spaceRef.current){ spaceRef.current=true; setSpace(true); } return; }
+    if(mod&&c==="KeyZ"){ e.preventDefault(); if(e.shiftKey) redo(); else undo(); return; }
+    if(mod&&c==="KeyY"){ e.preventDefault(); redo(); return; }
+    if(mod&&e.shiftKey&&c==="KeyM"){ e.preventDefault(); toggleMeasure(); return; }
+    if(mod&&e.shiftKey&&c==="KeyG"){ e.preventDefault(); setV({grid:!view.grid}); return; }
+    if(mod&&e.shiftKey&&c==="KeyS"){ e.preventDefault(); setV({service:!view.service}); return; }
+    if(mod&&e.shiftKey&&c==="KeyL"){ e.preventDefault(); setV(e.altKey?{names:!view.names}:{nums:!view.nums}); return; }
+    if(mod&&e.shiftKey&&c==="Digit1"){ e.preventDefault(); setSideOpen(v=>!v); return; }
+    if(mod&&(c==="Equal"||c==="NumpadAdd")){ e.preventDefault(); setZoom(z=>clampZ(z+0.1)); return; }
+    if(mod&&(c==="Minus"||c==="NumpadSubtract")){ e.preventDefault(); setZoom(z=>clampZ(z-0.1)); return; }
+    if(mod&&c==="Digit0"){ e.preventDefault(); fitView(); return; }
+    if(c==="Escape"){ if(tool!=="none"){ setTool("none"); setCalibLine(null); setDrawLine(null); } else setSelIds([]); setPendingGuest(null); setMenu(null); return; }
+    if(mode!=="layout") return;
+    if(mod&&c==="KeyD"){ e.preventDefault(); duplicateSel(); return; }
+    if(mod&&c==="KeyC"){ copySel(); return; }
+    if(mod&&c==="KeyV"){ if(clip.current.length){ e.preventDefault(); pasteClip(); } return; }
+    if((c==="Delete"||c==="Backspace")&&elIds.length){ e.preventDefault(); deleteSel(); return; }
+    if(/^Arrow/.test(c)&&elIds.length){
+      e.preventDefault();
+      const d=(e.shiftKey?10:1)/100*pxPerM, dx=c==="ArrowLeft"?-d:c==="ArrowRight"?d:0, dy=c==="ArrowUp"?-d:c==="ArrowDown"?d:0;
+      patchEls(elIds,t=>t.locked?t:{...t,x:(t.x||0)+dx,y:(t.y||0)+dy},"nudge");
+    }
+  };
+  useEffect(()=>{ const h=e=>keyH.current&&keyH.current(e); window.addEventListener("keydown",h); window.addEventListener("keyup",h); return ()=>{ window.removeEventListener("keydown",h); window.removeEventListener("keyup",h); }; },[]);
 
+  /* ── Imagen del plano ── */
   function setFloor(u){
-    setFloorUrl(u);
+    setFloorUrl(u); setBgNat(null);
     try{ if(u) localStorage.setItem("tt_floor_"+lsKey,u); else localStorage.removeItem("tt_floor_"+lsKey); }catch{}
-    /* imagen nueva = escala sin calibrar */
-    setCalibrated(false); setBgOff({x:0,y:0});
-    if(!u||u.startsWith("/")||u.startsWith("http")) persistPlan({calibrated:false,bgX:0,bgY:0},{floorUrl:u});
+    /* imagen nueva = escala sin definir */
+    setCalibrated(false); setBgOff({x:0,y:0}); setBgScale(1); if(!u) setSelIds(ids=>ids.filter(i=>i!=="__bg"));
+    if(!u||u.startsWith("/")||u.startsWith("http")) persistPlan({calibrated:false,bgX:0,bgY:0,bgScale:1},{floorUrl:u});
   }
   async function handleFloorFile(e){
-    const file=e.target.files[0]; if(!file) return;
+    const file=e.target.files[0]; if(!file) return; e.target.value="";
     try{
       /* se sube a Storage para que todo el equipo vea el mismo plano */
       const ext=(file.name.split(".").pop()||"jpg").toLowerCase();
@@ -2816,540 +3202,605 @@ function SeatingCanvas({ boda, onPatch, store, lsId }) {
       reader.onload=ev=>setFloor(ev.target.result);
       reader.readAsDataURL(file);
     }
+    setMenu(null);
   }
-  function clearFloor(){ setFloor(""); }
+  /* Tamaño real de la imagen: escribir su ancho fija la escala del plano (px por metro) */
+  function setBgWidthU(v){ const m=uToCm(v)/100; if(!(m>0)) return; const next=clampN(2,2000,bgW/m); setPxPerM(next); setCalibrated(true); persistPlan({pxPerM:next,calibrated:true}); }
 
+  /* ── Derivados ── */
+  const tables=seating.filter(isMesaEl);
   const assigned=guests.filter(g=>g.tableId&&seating.find(t=>t.id===g.tableId));
   const unassigned=guests.filter(g=>!g.tableId||!seating.find(t=>t.id===g.tableId));
-  const selTable=selected?seating.find(t=>t.id===selected):null;
+  const selTable=selIds.length===1&&!bgSel?seating.find(t=>t.id===selIds[0])||null:null;
   const selGuests=selTable?guests.filter(g=>g.tableId===selTable.id):[];
   const pendingName=pendingGuest?guests.find(g=>g.id===pendingGuest)?.name:"";
-
-  const BTN_SM={background:"transparent",color:R.muted,border:`1px solid ${R.border}`,borderRadius:8,padding:"5px 12px",fontSize:11,cursor:"pointer",fontFamily:"'Jost',sans-serif"};
-
-  const lineMode=canvasMode==="measure"||canvasMode==="calibrate";
-  const gridPx=(gridScale/100)*pxPerM;          // px reales por cuadro
-  const gridOn=showGrid&&gridPx>=6;
+  const seatCount=seating.reduce((a,t)=>a+(isMesaEl(t)?(t.seats||0):t.type==="sillas"?(t.chairs||[]).length:0),0);
+  const gridPx=((view.gridCm||100)/100)*pxPerM;          // px reales por cuadro
+  const gridOn=view.grid&&gridPx>=6;
   /* barra de escala: la longitud "redonda" que quede entre ~40 y ~200 px */
   const barSteps=unit==="ft"?[1,2,5,10,20,50,100]:[0.5,1,2,5,10,20,50];
   const barUnitM=unit==="ft"?FT_IN_M:1;
-  const barVal=barSteps.find(v=>v*barUnitM*pxPerM>=40)||barSteps[barSteps.length-1];
-  const barPx=Math.min(400,barVal*barUnitM*pxPerM);
-  const barLabel=`${barVal} ${unit}`;
-  const dimRow=t=>{
-    const round=(!t.type||t.type==="mesa")&&t.shape==="Redonda";
-    const DI={width:52,fontSize:11,border:`1px solid ${R.border}`,borderRadius:5,padding:"3px 5px",fontFamily:"'Jost',sans-serif",textAlign:"center"};
-    return (
-      <div onClick={e=>e.stopPropagation()} style={{padding:"8px 12px",borderBottom:`1px solid ${R.border}`,background:R.cream}}>
-        <div style={{display:"flex",alignItems:"center",gap:5}}>
-          <span style={{fontSize:9,color:R.muted,textTransform:"uppercase",letterSpacing:".06em",flex:1}}>{round?"Diámetro":"Ancho × Alto"} · cm</span>
-          <input type="number" min={10} max={3000} value={t.w||""} onChange={e=>updateSel({w:e.target.value})} style={DI}/>
-          {!round&&<><span style={{fontSize:10,color:R.muted}}>×</span><input type="number" min={10} max={3000} value={t.h||""} onChange={e=>updateSel({h:e.target.value})} style={DI}/></>}
+  const barVal=barSteps.find(v=>v*barUnitM*pxPerM*zoom>=36)||barSteps[barSteps.length-1];
+  const barPx=Math.min(220,barVal*barUnitM*pxPerM*zoom);
+  const lenLabel=px=>{ const m=px/pxPerM; return unit==="ft"?`${(m/FT_IN_M).toFixed(2)}ft`:`${m.toFixed(2)}m`; };
+  const GOLD=R.gold, GOLDD=R.accent;
+  const tbBtn=(on,dis)=>({background:on?GOLD:"transparent",color:dis?"rgba(26,24,20,.22)":on?"#fff":GOLDD,border:"none",borderRadius:3,width:30,height:28,display:"inline-flex",alignItems:"center",justifyContent:"center",cursor:dis?"default":"pointer",padding:0});
+  const tabBtn=on=>({flex:1,background:on?GOLD:R.white,color:on?"#fff":"#a8a29e",border:"none",borderRight:`1px solid ${R.border}`,padding:"9px 0",fontSize:10,letterSpacing:".14em",cursor:"pointer",fontFamily:"'Jost',sans-serif",fontWeight:500});
+  const menuBox={position:"absolute",top:"calc(100% + 4px)",background:R.white,border:`1px solid ${R.border}`,boxShadow:"0 8px 24px rgba(0,0,0,.14)",borderRadius:4,padding:"4px 0",zIndex:300,minWidth:190};
+  const menuItem=dis=>({display:"block",width:"100%",textAlign:"left",background:"none",border:"none",padding:"7px 14px",fontSize:12,color:dis?"#c4bfb8":R.text,cursor:dis?"default":"pointer",fontFamily:"'Jost',sans-serif",whiteSpace:"nowrap"});
+  const ROW={display:"flex",alignItems:"center",gap:8,marginBottom:8};
+  const LBL={width:66,flexShrink:0,textAlign:"right",fontSize:11,color:R.text2,fontFamily:"'Jost',sans-serif"};
+  const CAP={fontSize:9,color:R.muted,textAlign:"center",marginTop:2,fontFamily:"'Jost',sans-serif"};
+  const TXT={border:`1px solid ${R.border}`,borderRadius:3,padding:"4px 7px",fontSize:11,fontFamily:"'Jost',sans-serif",color:R.text,background:R.white,outline:"none",boxSizing:"border-box",height:26,minWidth:0};
+  const BTN_SM={background:"transparent",color:R.text2,border:`1px solid ${R.border}`,borderRadius:3,padding:"5px 10px",fontSize:11,cursor:"pointer",fontFamily:"'Jost',sans-serif"};
+  const chk=(on,label,onChange,hint)=>(
+    <label style={{display:"flex",alignItems:"flex-start",gap:7,fontSize:11,color:R.text,cursor:"pointer",fontFamily:"'Jost',sans-serif",lineHeight:1.35}}>
+      <input type="checkbox" checked={!!on} onChange={e=>onChange(e.target.checked)} style={{accentColor:GOLD,margin:"1px 0 0",width:14,height:14,flexShrink:0}}/>
+      <span>{label}{hint&&<span style={{display:"block",fontSize:9.5,color:R.muted}}>{hint}</span>}</span>
+    </label>
+  );
+  const curPlanName=nav?(nav.list.find(p=>p.id===nav.active)||nav.list[0]).name:"Plano";
+  const libFiltered=AP_LIBRARY.map(([cat,items])=>[cat,items.filter(it=>!libQ.trim()||(it.n+" "+cat).toLowerCase().includes(libQ.trim().toLowerCase()))]).filter(([,items])=>items.length);
+  const guestList=(guestAll?guests:unassigned).filter(g=>!guestQ.trim()||(g.name||"").toLowerCase().includes(guestQ.trim().toLowerCase()));
+  const hs=7/(s*zoom||1);   // tamaño de las agarraderas en unidades locales (constante en pantalla)
+
+  /* ── Panel FORMA ── */
+  function shapePanel(){
+    if(bgSel&&floorUrl) return(
+      <div>
+        <p style={{fontSize:10,letterSpacing:".1em",color:R.muted,margin:"0 0 10px",textTransform:"uppercase"}}>Imagen del plano</p>
+        <div style={ROW}><span style={LBL}>Posición</span>
+          <div><PlanNum value={pxToU(bgOff.x)} suffix={uLbl} disabled={bgLocked} onCommit={v=>{ const o={x:uToPx(v),y:bgOffRef.current.y}; setBgOff(o); persistPlan({bgX:o.x,bgY:o.y}); }}/><div style={CAP}>X</div></div>
+          <div><PlanNum value={pxToU(bgOff.y)} suffix={uLbl} disabled={bgLocked} onCommit={v=>{ const o={x:bgOffRef.current.x,y:uToPx(v)}; setBgOff(o); persistPlan({bgX:o.x,bgY:o.y}); }}/><div style={CAP}>Y</div></div>
         </div>
-        {Number(t.w)>0&&<p style={{fontSize:9,color:R.gold,margin:"4px 0 0",textAlign:"right"}}>
-          {round?`Ø ${fmtCm(t.w,"m")} · ${fmtCm(t.w,"ft")}`:`${fmtCm(t.w,"m")} × ${fmtCm(t.h,"m")} · ${fmtCm(t.w,"ft")} × ${fmtCm(t.h,"ft")}`}
-        </p>}
+        <div style={ROW}><span style={LBL}>Tamaño</span>
+          <div><PlanNum value={pxToU(bgW)} suffix={uLbl} min={0.1} onCommit={setBgWidthU}/><div style={CAP}>Ancho</div></div>
+          <div><PlanNum value={pxToU(bgH)} suffix={uLbl} min={0.1} onCommit={v=>setBgWidthU(v*bgW/bgH)}/><div style={CAP}>Alto</div></div>
+        </div>
+        <div style={{...ROW,alignItems:"flex-start"}}><span style={LBL}>Bloqueada</span>
+          {chk(bgLocked,"",v=>{ setBgLocked(v); persistPlan({bgLocked:v}); },"Los objetos bloqueados solo se seleccionan con doble clic")}
+        </div>
+        <div style={ROW}><span style={LBL}>Opacidad</span>
+          <input type="range" min={0.15} max={1} step={0.05} value={bgOpacity} onChange={e=>setBgOpacity(Number(e.target.value))} onPointerUp={()=>persistPlan()} onKeyUp={()=>persistPlan()} style={{flex:1,accentColor:GOLD}}/>
+        </div>
+        <button onClick={startCalibrate} style={{...BTN_SM,width:"100%",background:GOLD,borderColor:GOLD,color:"#fff",letterSpacing:".08em",marginBottom:6}}>DEFINIR ESCALA DE LA IMAGEN</button>
+        <p style={{fontSize:10,color:calibrated?"#166534":R.muted,margin:"0 0 8px",lineHeight:1.4}}>{calibrated?"✓ Escala definida: las medidas del plano son reales.":"Dibuja una línea sobre una medida conocida (una pared, una puerta) y escribe cuánto mide."}</p>
+        <div style={{display:"flex",gap:6}}>
+          <label style={{...BTN_SM,flex:1,textAlign:"center"}}>Cambiar imagen<input type="file" accept="image/*" onChange={handleFloorFile} style={{display:"none"}}/></label>
+          <button onClick={()=>setFloor("")} style={{...BTN_SM,color:"#b91c1c"}}>Quitar</button>
+        </div>
       </div>
+    );
+    if(selIds.length>1) return(
+      <div>
+        <p style={{fontSize:12,color:R.text,margin:"0 0 8px"}}><strong>{selIds.length}</strong> objetos seleccionados</p>
+        <p style={{fontSize:10.5,color:R.muted,margin:"0 0 10px",lineHeight:1.4}}>Arrastra uno para moverlos todos. Usa Alinear y Ordenar en la barra de arriba.</p>
+        <div style={{display:"flex",gap:6}}>
+          <button onClick={duplicateSel} style={{...BTN_SM,flex:1}}>Duplicar</button>
+          <button onClick={deleteSel} style={{...BTN_SM,flex:1,color:"#b91c1c"}}>Borrar</button>
+        </div>
+      </div>
+    );
+    if(selTable){
+      const t=selTable, b=vizBox(t), mesa=isMesaEl(t), round=mesa&&t.shape==="Redonda";
+      if(mode==="seating"&&mesa) return(
+        <div>
+          <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:17,fontStyle:"italic",color:R.text,margin:"0 0 2px"}}>{t.name}</p>
+          <p style={{fontSize:10,color:R.muted,margin:"0 0 8px",letterSpacing:".06em",textTransform:"uppercase"}}>{selGuests.length}/{t.seats||0} puestos</p>
+          {selGuests.map(g=>(
+            <div key={g.id} style={{marginBottom:4,background:R.cream,borderRadius:4,padding:"4px 8px",border:`1px solid ${R.border}`}}>
+              <div style={{display:"flex",alignItems:"center",gap:6}}>
+                <span style={{flex:1,fontSize:11,color:R.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{g.name}</span>
+                <button onClick={()=>assignGuest(g.id,"")} title="Quitar de esta mesa" style={{background:"none",border:"none",color:R.muted,cursor:"pointer",fontSize:13,lineHeight:1,flexShrink:0}}>×</button>
+              </div>
+              {tables.length>1&&(
+                <select defaultValue="" onChange={e=>{ if(e.target.value){ assignGuest(g.id,e.target.value); e.target.value=""; } }}
+                  style={{fontSize:9,border:`1px dashed ${R.border}`,borderRadius:3,padding:"2px 4px",background:"transparent",color:R.muted,fontFamily:"'Jost',sans-serif",cursor:"pointer",width:"100%",marginTop:3}}>
+                  <option value="">Mover a otra mesa…</option>
+                  {tables.filter(x=>x.id!==t.id).map(x=>{ const filled=guests.filter(y=>y.tableId===x.id).length; return <option key={x.id} value={x.id} disabled={filled>=(x.seats||0)}>{x.name} ({filled}/{x.seats||0})</option>; })}
+                </select>
+              )}
+            </div>
+          ))}
+          {selGuests.length>=(t.seats||0)?<p style={{fontSize:10,color:"#dc2626",margin:"8px 0 0",fontWeight:600,textAlign:"center"}}>Mesa completa</p>
+            :<p style={{fontSize:10,color:R.muted,margin:"8px 0 0",lineHeight:1.4}}>Arrastra invitados desde la pestaña INVITADOS hasta esta mesa, o haz clic en un invitado y luego en la mesa.</p>}
+        </div>
+      );
+      return(
+        <div>
+          <div style={ROW}><span style={LBL}>{t.type==="texto"?"Texto":"Nombre"}</span>
+            {t.type==="texto"
+              ?<textarea value={t.name||""} onChange={e=>updateSel({name:e.target.value},"name")} rows={2} style={{...TXT,flex:1,height:"auto",resize:"vertical"}}/>
+              :<input value={t.name||""} onChange={e=>updateSel({name:e.target.value},"name")} style={{...TXT,flex:1}}/>}
+          </div>
+          {mesa&&<div style={ROW}><span style={LBL}>Forma</span>
+            <select value={t.shape||"Redonda"} onChange={e=>updateSel({shape:e.target.value})} style={{...TXT,flex:1,cursor:"pointer"}}>{TABLE_SHAPES.map(x=><option key={x}>{x}</option>)}</select>
+          </div>}
+          <div style={ROW}><span style={LBL}>Posición</span>
+            <div><PlanNum value={pxToU(t.x||0)} suffix={uLbl} disabled={t.locked} onCommit={v=>updateSel({x:uToPx(v)})}/><div style={CAP}>X</div></div>
+            <div><PlanNum value={pxToU(t.y||0)} suffix={uLbl} disabled={t.locked} onCommit={v=>updateSel({y:uToPx(v)})}/><div style={CAP}>Y</div></div>
+          </div>
+          <div style={ROW}><span style={LBL}>Tamaño</span>
+            {round
+              ?<div><PlanNum value={cmToU(b.ew)} suffix={uLbl} min={0.1} onCommit={v=>{ const d=String(Math.round(uToCm(v))); updateSel({w:d,h:d}); }}/><div style={CAP}>Diámetro</div></div>
+              :<>
+                <div><PlanNum value={cmToU(b.ew)} suffix={uLbl} min={0.1} onCommit={v=>updateSel({w:String(Math.round(uToCm(v)))})}/><div style={CAP}>Largo</div></div>
+                <div><PlanNum value={cmToU(b.eh)} suffix={uLbl} min={0.1} onCommit={v=>updateSel({h:String(Math.round(uToCm(v)))})}/><div style={CAP}>Ancho</div></div>
+              </>}
+          </div>
+          {mesa&&<div style={ROW}><span style={LBL}>Sillas</span>
+            <div><PlanNum value={t.seats||0} min={0} onCommit={v=>updateSel({seats:clampN(0,60,Math.round(v))})}/><div style={CAP}>Cantidad</div></div>
+            <div style={{fontSize:10,color:R.muted,alignSelf:"flex-start",paddingTop:6}}>{selGuests.length} sentados</div>
+          </div>}
+          {t.type==="sillas"&&t.cer&&<>
+            <div style={ROW}><span style={LBL}>Sillas</span>
+              <div><PlanNum value={t.cer.perSide} min={1} onCommit={v=>setCer({perSide:v})}/><div style={CAP}>{t.cer.aisle>0?"Por lado":"Por fila"}</div></div>
+              <div><PlanNum value={t.cer.rows} min={1} onCommit={v=>setCer({rows:v})}/><div style={CAP}>Filas</div></div>
+            </div>
+            <div style={ROW}><span style={LBL}>Pasillo</span>
+              <div><PlanNum value={cmToU(t.cer.aisle)} suffix={uLbl} min={0} onCommit={v=>setCer({aisle:Math.round(uToCm(v))})}/><div style={CAP}>Ancho</div></div>
+              <div><PlanNum value={cmToU(t.cer.step)} suffix={uLbl} min={0.4} onCommit={v=>setCer({step:Math.round(uToCm(v))})}/><div style={CAP}>Entre filas</div></div>
+            </div>
+            <div style={ROW}><span style={LBL}>Curva</span>
+              <div><PlanNum value={Math.round((t.cer.curv||0)*100)} suffix="%" min={0} onCommit={v=>setCer({curv:clampN(0,1,v/100)})}/><div style={CAP}>Curvatura</div></div>
+              <div><PlanNum value={t.cer.angle||0} suffix="°" min={0} onCommit={v=>setCer({angle:clampN(0,45,v)})}/><div style={CAP}>Ángulo</div></div>
+            </div>
+          </>}
+          <div style={ROW}><span style={LBL}>Rotar</span>
+            <div><PlanNum value={Math.round(t.rotation||0)} suffix="°" disabled={t.locked} onCommit={setRotation}/><div style={CAP}>Ángulo</div></div>
+            <div style={{display:"flex",gap:4,alignSelf:"flex-start"}}>
+              <button onClick={()=>rotateBy(-90)} disabled={t.locked} title="Girar 90° a la izquierda" style={{...BTN_SM,padding:"3px 8px",height:26}}>↺</button>
+              <button onClick={()=>rotateBy(90)} disabled={t.locked} title="Girar 90° a la derecha" style={{...BTN_SM,padding:"3px 8px",height:26}}>↻</button>
+            </div>
+          </div>
+          <div style={{...ROW,alignItems:"flex-start"}}><span style={LBL}>Bloqueado</span>
+            {chk(t.locked,"",v=>updateSel({locked:v}),"Los objetos bloqueados solo se seleccionan con doble clic")}
+          </div>
+          <div style={{display:"flex",gap:6,marginTop:4}}>
+            <button onClick={duplicateSel} style={{...BTN_SM,flex:1}}>Duplicar</button>
+            <button onClick={deleteSel} style={{...BTN_SM,flex:1,color:"#b91c1c"}}>Borrar</button>
+          </div>
+        </div>
+      );
+    }
+    return(
+      <div style={{display:"flex",flexDirection:"column",gap:8}}>
+        {chk(view.names,"Mostrar nombres de mesa",v=>setV({names:v}))}
+        {chk(view.nums,"Mostrar números de silla",v=>setV({nums:v}))}
+        {chk(view.guests,"Mostrar nombres de invitados",v=>setV({guests:v}))}
+        {chk(view.meals,"Mostrar comidas",v=>setV({meals:v}))}
+        <p style={{fontSize:10,color:R.muted,margin:"4px 0 0",lineHeight:1.45}}>Haz clic en un objeto para ver su posición, tamaño y rotación.{floorUrl?" Doble clic sobre la imagen del plano para moverla o definir su escala.":""}</p>
+      </div>
+    );
+  }
+  /* ── Panel ESTILO ── */
+  function stylePanel(){
+    const els=seating.filter(t=>elIds.includes(t.id));
+    if(!els.length) return <p style={{fontSize:11,color:R.muted,margin:0,lineHeight:1.45}}>Selecciona un texto o una forma para cambiar su letra y sus colores.</p>;
+    const t=els[0], styl=els.every(x=>["texto","rect","elipse"].includes(x.type));
+    if(!styl) return <p style={{fontSize:11,color:R.muted,margin:0,lineHeight:1.45}}>Este objeto usa el estilo de la biblioteca. Los textos y las formas (rectángulo, elipse) sí permiten cambiar letra y colores.</p>;
+    const col=(label,key,def)=>(
+      <div style={ROW}><span style={LBL}>{label}</span>
+        <input type="color" value={t[key]||def} onChange={e=>updateSel({[key]:e.target.value},"col"+key)} style={{width:34,height:26,padding:0,border:`1px solid ${R.border}`,borderRadius:3,background:R.white,cursor:"pointer"}}/>
+        {t[key]&&<button onClick={()=>updateSel({[key]:""})} style={{...BTN_SM,padding:"3px 8px"}}>Quitar</button>}
+      </div>
+    );
+    return(
+      <div>
+        <div style={ROW}><span style={LBL}>Letra</span>
+          <div><PlanNum value={Number(t.fontSize)||(t.type==="texto"?36:24)} suffix="cm" min={4} onCommit={v=>updateSel({fontSize:clampN(4,400,Math.round(v))})}/><div style={CAP}>Tamaño</div></div>
+          <label style={{display:"flex",alignItems:"center",gap:5,fontSize:11,alignSelf:"flex-start",paddingTop:5,cursor:"pointer"}}><input type="checkbox" checked={!!t.bold} onChange={e=>updateSel({bold:e.target.checked})} style={{accentColor:GOLD}}/>Negrita</label>
+        </div>
+        {col("Texto","color","#1a1814")}
+        {t.type!=="texto"&&col("Relleno","fill","#ffffff")}
+        {t.type!=="texto"&&col("Línea","stroke","#6b7280")}
+      </div>
+    );
+  }
+  /* ── Panel LIENZO ── */
+  function canvasPanel(){
+    return(
+      <div>
+        <div style={ROW}><span style={LBL}>Unidades</span>
+          <select value={unit} onChange={e=>{ const u=e.target.value; setUnit(u); setCalibUnit(u); const v={...view,gridCm:u==="ft"?152.4:100,snapCm:u==="ft"?30.48:50}; setView(v); persistPlan({unit:u,view:v}); }} style={{...TXT,flex:1,cursor:"pointer"}}>
+            <option value="ft">Pies</option><option value="m">Metros</option>
+          </select>
+        </div>
+        <div style={{...ROW,alignItems:"flex-start"}}><span style={{...LBL,paddingTop:1}}>Cuadrícula</span>
+          <div style={{flex:1}}>
+            {chk(view.grid,"Mostrar cuadrícula",v=>setV({grid:v}))}
+            <div style={{display:"flex",alignItems:"center",gap:6,marginTop:6}}>
+              <select value={view.gridCm} onChange={e=>setV({gridCm:Number(e.target.value)})} style={{...TXT,width:86,cursor:"pointer"}}>
+                {(GRID_OPTS[unit].some(o=>o[0]===view.gridCm)?GRID_OPTS[unit]:[...GRID_OPTS[unit],[view.gridCm,`${view.gridCm} cm`]]).map(([v,l])=><option key={v} value={v}>{l}</option>)}
+              </select>
+              <span style={{fontSize:11,color:R.text2}}>Espaciado</span>
+            </div>
+          </div>
+        </div>
+        <div style={{...ROW,alignItems:"flex-start"}}><span style={{...LBL,paddingTop:1}}>Servicio</span>
+          {chk(view.service,"Mostrar áreas de servicio",v=>setV({service:v}),"75 cm alrededor de cada mesa")}
+        </div>
+        <div style={{...ROW,alignItems:"flex-start"}}><span style={{...LBL,paddingTop:1}}>Ajuste</span>
+          {chk(view.snap,`Ajustar a incrementos de ${unit==="ft"?"1 ft":"50 cm"}`,v=>setV({snap:v,snapCm:unit==="ft"?30.48:50}),"Mantén Ctrl para desactivarlo un momento")}
+        </div>
+        <div style={{...ROW,alignItems:"flex-start"}}><span style={{...LBL,paddingTop:1}}>Controles</span>
+          <div style={{display:"flex",flexDirection:"column",gap:6}}>
+            {chk(view.panCtl,"Mostrar control de mover",v=>setV({panCtl:v}))}
+            {chk(view.zoomCtl,"Mostrar control de zoom",v=>setV({zoomCtl:v}))}
+          </div>
+        </div>
+        <div style={{...ROW,alignItems:"flex-start",marginBottom:0}}><span style={{...LBL,paddingTop:1}}>Escala</span>
+          <div style={{flex:1}}>
+            {calibrated
+              ?<p style={{fontSize:11,color:"#166534",margin:"0 0 6px"}}>✓ Escala definida <button onClick={()=>{ setCalibrated(false); persistPlan({calibrated:false}); }} title="Quitar la escala y ajustar a mano" style={{background:"none",border:"none",color:"#166534",cursor:"pointer",fontSize:12,padding:0}}>×</button></p>
+              :<div style={{marginBottom:6}}>
+                <input type="range" min={10} max={200} step={1} value={Math.min(200,Math.max(10,pxPerM))} onChange={e=>setPxPerM(Number(e.target.value))} onPointerUp={()=>persistPlan()} onKeyUp={()=>persistPlan()} style={{width:"100%",accentColor:GOLD}} title="Tamaño de mesas y elementos sobre el plano"/>
+                <p style={{fontSize:9.5,color:R.muted,margin:0}}>Sin definir: las medidas son aproximadas.</p>
+              </div>}
+            <button onClick={startCalibrate} style={{...BTN_SM,width:"100%"}}>Definir escala con una línea</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const selBox=t=>{
+    const b=vizBox(t), lock=!!t.locked, lay=mode==="layout";
+    const H=(hx,hy,cur)=>(
+      <div key={`${hx}${hy}`} onMouseDown={e=>onHandleDown(e,t,hx,hy)}
+        style={{position:"absolute",left:b.x+b.w*(hx+1)/2-hs/2,top:b.y+b.h*(hy+1)/2-hs/2,width:hs,height:hs,background:"#fff",border:`${1/(s*zoom)}px solid ${GOLDD}`,boxSizing:"border-box",cursor:cur,zIndex:3}}/>
+    );
+    return(
+      <>
+        <div style={{position:"absolute",left:b.x,top:b.y,width:b.w,height:b.h,border:`${1.5/(s*zoom)}px solid ${GOLD}`,boxSizing:"border-box",pointerEvents:"none",zIndex:2}}/>
+        {lay&&!lock&&selIds.length===1&&<>
+          {H(-1,-1,"nwse-resize")}{H(1,1,"nwse-resize")}{H(1,-1,"nesw-resize")}{H(-1,1,"nesw-resize")}
+          {!vizBox(t).round&&<>{H(0,-1,"ns-resize")}{H(0,1,"ns-resize")}{H(-1,0,"ew-resize")}{H(1,0,"ew-resize")}</>}
+          <div style={{position:"absolute",left:b.x+b.w/2-0.5/(s*zoom),top:b.y-22/(s*zoom),width:1/(s*zoom),height:22/(s*zoom),background:GOLD,pointerEvents:"none",zIndex:2}}/>
+          <div onMouseDown={e=>onRotDown(e,t)} title="Arrastra para girar (Shift = de 15° en 15°)"
+            style={{position:"absolute",left:b.x+b.w/2-hs/2,top:b.y-22/(s*zoom)-hs,width:hs,height:hs,borderRadius:"50%",background:GOLD,cursor:"grab",zIndex:3}}/>
+        </>}
+      </>
     );
   };
 
   return (
-    <div>
-      {/* Toolbar */}
-      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12,flexWrap:"wrap"}}>
-        <span style={{fontSize:11,color:R.muted,letterSpacing:".03em"}}>{(n=>`${n} mesa${n!==1?"s":""}`)(seating.filter(t=>!t.type||t.type==="mesa").length)} · {assigned.length}/{guests.length} asignados</span>
-        <div style={{flex:1}}/>
-        {/* Grid toggle + scale */}
-        <button onClick={()=>setShowGrid(v=>!v)} style={{...BTN_SM,background:showGrid?R.light:"transparent",borderColor:showGrid?R.accent:R.border,color:showGrid?R.accent:R.muted}}>
-          # Cuadrícula
-        </button>
-        {showGrid&&(
-          <select value={gridScale} onChange={e=>setGridScale(Number(e.target.value))}
-            style={{fontSize:11,border:`1px solid ${R.border}`,borderRadius:6,padding:"4px 8px",background:R.card,color:R.text,fontFamily:"'Jost',sans-serif",cursor:"pointer"}}>
-            {GRID_OPTS[unit].map(([v,l])=><option key={v} value={v}>1 cuadro = {l}</option>)}
-          </select>
-        )}
-        {/* Unidad */}
-        <div style={{display:"flex",alignItems:"center",background:R.light,borderRadius:8,border:`1px solid ${R.border}`,overflow:"hidden"}} title="Unidad de medida">
-          {["m","ft"].map(u=>(
-            <button key={u} onClick={()=>{ if(u===unit) return; setUnit(u); setCalibUnit(u); setGridScale(u==="ft"?152.4:100); persistPlan({unit:u}); }}
-              style={{...BTN_SM,border:"none",borderRadius:0,padding:"5px 9px",background:unit===u?R.accent:"transparent",color:unit===u?"#fff":R.muted}}>{u}</button>
+    <div onMouseDown={e=>{ if(menu&&!e.target.closest("[data-menu]")) setMenu(null); }}>
+      {/* ── Barra superior (mismo orden que AislePlanner) ── */}
+      <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8,position:"relative",minHeight:34,background:R.white,border:`1px solid ${R.border}`,padding:"3px 8px"}}>
+        <div style={{display:"flex",alignItems:"center",gap:4,flex:1,minWidth:0}}>
+          <div style={{position:"relative"}} data-menu="1">
+            <button onClick={()=>setMenu(m=>m==="insert"?null:"insert")} style={{background:GOLD,color:"#fff",border:"none",borderRadius:3,padding:"7px 13px",fontSize:11,letterSpacing:".13em",cursor:"pointer",fontFamily:"'Jost',sans-serif",fontWeight:500}} title="Insertar un objeto en el plano">INSERTAR</button>
+            {menu==="insert"&&(
+              <div style={{...menuBox,left:0}}>
+                {[["Mesa redonda",libT("Mesa","Redonda",152,152,10)],["Mesa rectangular",libT("Mesa","Rectangular",244,76,8)],["Texto",{...libE("Texto","texto",220,50),fontSize:36}],["Rectángulo",libE("","rect",200,120)],["Elipse",libE("","elipse",200,120)],["Pista de baile",libE("Pista de baile","pista",300,300)],["Fila de sillas",libC("Fila de sillas",{perSide:10,rows:1,aisle:0,step:91,curv:0,angle:0})]].map(([l,it])=>(
+                  <button key={l} style={menuItem()} onClick={()=>{ insertItem(it); setMenu(null); }}>{l}</button>
+                ))}
+                <div style={{height:1,background:R.border,margin:"4px 0"}}/>
+                <label style={{...menuItem(),boxSizing:"border-box"}}>Imagen del plano…<input type="file" accept="image/*" onChange={handleFloorFile} style={{display:"none"}}/></label>
+                <button style={menuItem()} onClick={()=>{ setBotTab("library"); setSideOpen(true); setMenu(null); }}>Más objetos en la Biblioteca →</button>
+              </div>
+            )}
+          </div>
+          <button onClick={undo} disabled={!hist.current.undo.length} style={tbBtn(false,!hist.current.undo.length)} title="Deshacer (⌘Z)"><PtIcon n="undo"/></button>
+          <button onClick={redo} disabled={!hist.current.redo.length} style={tbBtn(false,!hist.current.redo.length)} title="Rehacer (⇧⌘Z)"><PtIcon n="redo"/></button>
+          <button onClick={deleteSel} disabled={!elIds.length||mode!=="layout"} style={tbBtn(false,!elIds.length||mode!=="layout")} title="Borrar selección (Supr)"><PtIcon n="trash"/></button>
+          <div style={{position:"relative"}} data-menu="1">
+            <button onClick={()=>elIds.length>1&&setMenu(m=>m==="align"?null:"align")} style={tbBtn(menu==="align",elIds.length<2)} title="Opciones de alineación (selecciona dos o más objetos)"><PtIcon n="align"/></button>
+            {menu==="align"&&(
+              <div style={{...menuBox,left:0}}>
+                {[["l","Alinear a la izquierda"],["c","Centrar horizontalmente"],["r","Alinear a la derecha"],["t","Alinear arriba"],["m","Centrar verticalmente"],["b","Alinear abajo"],["dh","Distribuir horizontalmente"],["dv","Distribuir verticalmente"]].map(([k,l])=>(
+                  <button key={k} style={menuItem((k==="dh"||k==="dv")&&elIds.length<3)} disabled={(k==="dh"||k==="dv")&&elIds.length<3} onClick={()=>{ alignSel(k); setMenu(null); }}>{l}</button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div style={{position:"relative"}} data-menu="1">
+            <button onClick={()=>elIds.length&&setMenu(m=>m==="order"?null:"order")} style={tbBtn(menu==="order",!elIds.length)} title="Opciones de orden (qué queda encima)"><PtIcon n="order"/></button>
+            {menu==="order"&&(
+              <div style={{...menuBox,left:0}}>
+                {[["front","Traer al frente"],["fwd","Traer adelante"],["bwd","Enviar atrás"],["back","Enviar al fondo"]].map(([k,l])=>(
+                  <button key={k} style={menuItem()} onClick={()=>{ orderSel(k); setMenu(null); }}>{l}</button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button onClick={toggleMeasure} style={tbBtn(tool==="measure")} title="Medir (⇧⌘M): arrastra sobre el plano para medir una distancia"><PtIcon n="ruler"/></button>
+        </div>
+        {/* centro: plano ▾ : PLANO | ASIENTOS */}
+        <div style={{display:"flex",alignItems:"center",gap:10,fontFamily:"'Jost',sans-serif",fontSize:11,letterSpacing:".16em"}}>
+          <div style={{position:"relative"}} data-menu="1">
+            <button onClick={()=>nav&&setMenu(m=>m==="plan"?null:"plan")} style={{background:"none",border:"none",borderBottom:`1px solid ${R.text}`,padding:"2px 0",fontSize:11,letterSpacing:".16em",color:R.text,cursor:nav?"pointer":"default",fontFamily:"'Jost',sans-serif",textTransform:"uppercase"}} title="Cambiar de plano">{curPlanName} {nav&&<span style={{fontSize:8}}>▼</span>}</button>
+            {menu==="plan"&&nav&&(
+              <div style={{...menuBox,left:"50%",transform:"translateX(-50%)",letterSpacing:0}}>
+                {nav.list.map(p=><button key={p.id} style={{...menuItem(),fontWeight:p.id===nav.active?600:400}} onClick={()=>{ setMenu(null); nav.onPick(p.id); }}>{p.id===nav.active?"✓ ":"   "}{p.name}</button>)}
+                <div style={{height:1,background:R.border,margin:"4px 0"}}/>
+                <button style={menuItem()} onClick={()=>{ setMenu(null); nav.onNew(); }}>+ Nuevo plano…</button>
+                <button style={menuItem()} onClick={()=>{ setMenu(null); nav.onRename(); }}>Cambiar nombre…</button>
+                {nav.active!=="main"&&<button style={{...menuItem(),color:"#b91c1c"}} onClick={()=>{ setMenu(null); nav.onDelete(); }}>Eliminar este plano</button>}
+              </div>
+            )}
+          </div>
+          <span style={{color:R.text}}>:</span>
+          {[["layout","PLANO"],["seating","ASIENTOS"]].map(([k,l])=>(
+            <button key={k} onClick={()=>{ setMode(k); setPendingGuest(null); if(k==="seating"){ setBotTab("guests"); setTool("none"); } else setBotTab("library"); }}
+              style={{background:"none",border:"none",borderBottom:`1px solid ${mode===k?R.text:"transparent"}`,padding:"2px 0",fontSize:11,letterSpacing:".16em",color:mode===k?R.text:GOLD,cursor:"pointer",fontFamily:"'Jost',sans-serif"}}
+              title={k==="layout"?"Mover, girar y dimensionar los objetos del plano":"Sentar invitados en las mesas"}>{l}</button>
           ))}
         </div>
-        {/* Escala real */}
-        {calibrated?(
-          <span style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:10,color:"#166534",background:"#dcfce7",border:"1px solid #bbf7d0",borderRadius:99,padding:"3px 9px",fontFamily:"'Jost',sans-serif",whiteSpace:"nowrap"}} title={`1 m = ${pxPerM.toFixed(1)} px`}>
-            ✓ Escala calibrada
-            <button onClick={()=>{setCalibrated(false);persistPlan({calibrated:false});}} title="Quitar calibración y ajustar a mano" style={{background:"none",border:"none",color:"#166534",cursor:"pointer",fontSize:12,lineHeight:1,padding:0}}>×</button>
-          </span>
-        ):(
-          <div style={{display:"flex",alignItems:"center",gap:4}}>
-            <span style={{fontSize:10,color:R.textMuted,fontFamily:"'Jost',sans-serif",whiteSpace:"nowrap"}}>Escala (sin calibrar)</span>
-            <input type="range" min={10} max={200} step={1} value={Math.min(200,Math.max(10,pxPerM))}
-              onChange={e=>setPxPerM(Number(e.target.value))}
-              onPointerUp={()=>persistPlan()} onKeyUp={()=>persistPlan()}
-              style={{width:70,cursor:"pointer",accentColor:R.gold}}
-              title="Tamaño de mesas y elementos. Para medidas reales usa Calibrar."/>
+        <div style={{display:"flex",alignItems:"center",gap:4,flex:1,justifyContent:"flex-end"}}>
+          <div style={{position:"relative"}} data-menu="1">
+            <button onClick={()=>setMenu(m=>m==="help"?null:"help")} style={tbBtn(menu==="help")} title="Ayuda del plano"><PtIcon n="help"/></button>
+            {menu==="help"&&(
+              <div style={{...menuBox,right:0,width:330,padding:"12px 14px",fontSize:11,lineHeight:1.55,color:R.text2,fontFamily:"'Jost',sans-serif"}}>
+                <p style={{margin:"0 0 6px",fontWeight:600,color:R.text}}>Cómo se usa (igual que en AislePlanner)</p>
+                <p style={{margin:"0 0 5px"}}><strong>Medir:</strong> botón de la regla (⇧⌘M) y arrastra sobre el plano. Shift = línea recta.</p>
+                <p style={{margin:"0 0 5px"}}><strong>Escala del plano:</strong> doble clic en la imagen → “Definir escala de la imagen” → dibuja una línea sobre una medida conocida y escribe cuánto mide.</p>
+                <p style={{margin:"0 0 5px"}}><strong>Agregar:</strong> arrastra o haz clic en un objeto de la BIBLIOTECA, o usa INSERTAR.</p>
+                <p style={{margin:"0 0 5px"}}><strong>Seleccionar:</strong> clic; Shift+clic o arrastra un recuadro para varios. Los bloqueados, con doble clic.</p>
+                <p style={{margin:"0 0 5px"}}><strong>Mover / tamaño / girar:</strong> arrastra el objeto, los cuadritos de las esquinas o el punto de arriba. Flechas = mover fino.</p>
+                <p style={{margin:"0 0 5px"}}><strong>Zoom:</strong> Ctrl/⌘ + rueda, ⌘+ y ⌘−. <strong>Mover el plano:</strong> rueda, botón central o barra espaciadora + arrastrar.</p>
+                <p style={{margin:0}}><strong>Atajos:</strong> ⌘Z deshacer · ⇧⌘Z rehacer · Supr borrar · ⌘D duplicar · ⇧⌘G cuadrícula · ⇧⌘S áreas de servicio · ⇧⌘1 panel.</p>
+              </div>
+            )}
           </div>
-        )}
-        <button onClick={()=>{ setCalibLine(null); setDrawLine(null); setCanvasMode(m=>m==="calibrate"?"move":"calibrate"); }}
-          style={{...BTN_SM,background:canvasMode==="calibrate"?R.accent:"transparent",borderColor:canvasMode==="calibrate"?R.accent:R.border,color:canvasMode==="calibrate"?"#fff":R.muted}}
-          title="Dibuja una línea sobre una medida conocida del plano">📐 Calibrar</button>
-        {floorUrl&&(
-          <div style={{display:"flex",alignItems:"center",gap:4}}>
-            <span style={{fontSize:10,color:R.textMuted,fontFamily:"'Jost',sans-serif",whiteSpace:"nowrap"}}>Plano {Math.round(bgScale*100)}%</span>
-            <input type="range" min={0.2} max={4} step={0.05} value={bgScale}
-              onChange={e=>changeBgScale(Number(e.target.value))}
-              onPointerUp={commitBgScale} onKeyUp={commitBgScale}
-              style={{width:70,cursor:"pointer",accentColor:R.gold}}
-              title={calibrated?"Zoom del plano (mesas y medidas crecen con él)":"Zoom del plano de fondo"}/>
-          </div>
-        )}
-        <button onClick={()=>setShowFloor(v=>!v)} style={BTN_SM}>Plano</button>
-        <button onClick={()=>{
-          const url=`${window.location.origin}/?mode=bodas-mesas&id=${boda.id}`;
-          window.open(url,"_blank","width=1200,height=800");
-        }} style={BTN_SM} title="Abrir en ventana grande">⤢ Ventana</button>
-        <div style={{display:"flex",alignItems:"center",background:R.light,borderRadius:8,border:`1px solid ${R.border}`,overflow:"hidden"}}>
-          <button onClick={()=>setZoom(z=>Math.max(0.3,Math.round((z-0.1)*10)/10))} style={{...BTN_SM,border:"none",borderRadius:0,padding:"5px 9px"}}>−</button>
-          <button onClick={()=>setZoom(1)} style={{...BTN_SM,border:"none",borderRadius:0,padding:"5px 4px",minWidth:42,fontSize:10,textAlign:"center"}}>{Math.round(zoom*100)}%</button>
-          <button onClick={()=>setZoom(z=>Math.min(3,Math.round((z+0.1)*10)/10))} style={{...BTN_SM,border:"none",borderRadius:0,padding:"5px 9px"}}>+</button>
+          <button onClick={()=>setSideOpen(v=>!v)} style={tbBtn(false)} title="Mostrar u ocultar el panel (⇧⌘1)"><PtIcon n="side"/></button>
+          <button onClick={()=>window.open(`${window.location.origin}/?mode=bodas-mesas&id=${boda.id}`,"_blank","width=1300,height=850")} style={{...tbBtn(true),width:32}} title="Abrir en ventana grande"><PtIcon n="win"/></button>
         </div>
-        {/* Mode toggle */}
-        <div style={{display:"flex",alignItems:"center",background:R.light,borderRadius:8,border:`1px solid ${R.border}`,overflow:"hidden"}}>
-          {[["move","🖱 Mover"],["pan","✋ Pan"],["measure","📏 Medir"]].map(([v,l])=>(
-            <button key={v} onClick={()=>{setCanvasMode(v);setCalibLine(null);setDrawLine(null);}} style={{...BTN_SM,border:"none",borderRadius:0,padding:"5px 10px",background:canvasMode===v?R.accent:"transparent",color:canvasMode===v?"#fff":R.muted}}>{l}</button>
-          ))}
-        </div>
-        <button onClick={()=>{setShowNew(v=>!v);setSelected(null);setPendingGuest(null);}}
-          style={{background:R.accent,color:"#fff",border:"none",borderRadius:2,padding:"6px 16px",fontSize:12,cursor:"pointer",fontFamily:"'Jost',sans-serif",fontWeight:600,letterSpacing:".04em"}}>+ Mesa</button>
       </div>
 
-      {/* Medir / Calibrar */}
-      {canvasMode==="measure"&&(
-        <div style={{background:R.light,border:`1px solid ${R.border}`,borderRadius:12,padding:"9px 14px",marginBottom:12,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",fontSize:11,color:R.text2,fontFamily:"'Jost',sans-serif"}}>
-          <span>📏 Arrastra sobre el plano para dibujar una línea de medida (m y ft). <strong>Shift</strong> = línea recta.{!calibrated&&" La escala aún no está calibrada: las medidas son aproximadas."}</span>
+      {/* Medir / definir escala */}
+      {tool==="measure"&&(
+        <div style={{background:R.light,border:`1px solid ${R.border}`,padding:"7px 12px",marginBottom:8,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",fontSize:11,color:R.text2,fontFamily:"'Jost',sans-serif"}}>
+          <span>📏 Arrastra sobre el plano para medir. <strong>Shift</strong> = línea recta.{!calibrated&&" La escala aún no está definida: las medidas son aproximadas."}</span>
           <div style={{flex:1}}/>
-          {measures.length>0&&<button onClick={()=>{setMeasures([]);persistPlan({measures:[]});}} style={{...BTN_SM,color:"#dc2626"}}>Borrar las {measures.length} líneas</button>}
-          <button onClick={()=>setCanvasMode("move")} style={BTN_SM}>Listo</button>
+          {measures.length>0&&<button onClick={()=>{ setMeasures([]); persistPlan({measures:[]}); }} style={{...BTN_SM,color:"#dc2626"}}>Borrar medidas ({measures.length})</button>}
+          <button onClick={()=>setTool("none")} style={BTN_SM}>Listo</button>
         </div>
       )}
-      {canvasMode==="calibrate"&&(
-        <div style={{background:"#fffbeb",border:"1px solid #fde68a",borderRadius:12,padding:"9px 14px",marginBottom:12,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",fontSize:11,color:R.text2,fontFamily:"'Jost',sans-serif"}}>
+      {tool==="calibrate"&&(
+        <div style={{background:"#fffbeb",border:"1px solid #fde68a",padding:"7px 12px",marginBottom:8,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center",fontSize:11,color:R.text2,fontFamily:"'Jost',sans-serif"}}>
           {!calibLine?(
             <span>📐 <strong>Paso 1.</strong> Dibuja una línea sobre algo cuya medida real conozcas (una pared, una puerta, una cota del plano). <strong>Shift</strong> = línea recta.</span>
           ):(
             <>
               <span>📐 <strong>Paso 2.</strong> ¿Cuánto mide esa línea en la vida real?</span>
-              <input autoFocus value={calibVal} onChange={e=>setCalibVal(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")applyCalibration();}}
-                inputMode="decimal" placeholder={calibUnit==="ft"?"ej. 16.5":"ej. 5.07"}
-                style={{width:80,fontSize:12,border:`1px solid ${R.border}`,borderRadius:6,padding:"4px 8px",fontFamily:"'Jost',sans-serif"}}/>
-              <select value={calibUnit} onChange={e=>setCalibUnit(e.target.value)}
-                style={{fontSize:11,border:`1px solid ${R.border}`,borderRadius:6,padding:"4px 6px",background:R.card,color:R.text,fontFamily:"'Jost',sans-serif"}}>
+              <input autoFocus value={calibVal} onChange={e=>setCalibVal(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter") applyCalibration(); }}
+                inputMode="decimal" placeholder={calibUnit==="ft"?"ej. 16.5":"ej. 5.07"} style={{...TXT,width:80}}/>
+              <select value={calibUnit} onChange={e=>setCalibUnit(e.target.value)} style={{...TXT,cursor:"pointer"}}>
                 <option value="m">metros</option><option value="ft">pies (ft)</option>
               </select>
               <button onClick={applyCalibration} disabled={!(parseFloat(String(calibVal).replace(",","."))>0)}
-                style={{background:R.accent,color:"#fff",border:"none",borderRadius:8,padding:"5px 14px",fontSize:11,cursor:"pointer",fontFamily:"'Jost',sans-serif",opacity:parseFloat(String(calibVal).replace(",","."))>0?1:.5}}>Aplicar escala</button>
+                style={{...BTN_SM,background:GOLD,borderColor:GOLD,color:"#fff",opacity:parseFloat(String(calibVal).replace(",","."))>0?1:.5}}>Aplicar escala</button>
             </>
           )}
           <div style={{flex:1}}/>
-          <button onClick={()=>{setCanvasMode("move");setCalibLine(null);}} style={BTN_SM}>Cancelar</button>
+          <button onClick={()=>{ setTool("none"); setCalibLine(null); }} style={BTN_SM}>Cancelar</button>
         </div>
       )}
 
-      {/* Floor plan upload */}
-      {showFloor&&(
-        <div style={{background:R.light,border:`1px solid ${R.border}`,borderRadius:12,padding:"12px 16px",marginBottom:12,display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
-          <span style={{fontSize:11,color:R.muted,fontWeight:600}}>Plano del salón:</span>
-          {/* Predefined venue selector */}
-          <select
-            defaultValue=""
-            onChange={e=>{
-              if(!e.target.value) return;
-              setFloor(e.target.value);
-              e.target.value="";
-            }}
-            style={{fontSize:11,border:`1px solid ${R.border}`,borderRadius:6,padding:"4px 8px",background:R.card,color:R.text,fontFamily:"'Jost',sans-serif",cursor:"pointer"}}
-          >
-            <option value="">Venues guardados…</option>
-            {Object.entries(VENUE_FLOORS).map(([venue,plans])=>
-              plans.length===1
-                ? <option key={venue} value={plans[0].url}>{venue}</option>
-                : <optgroup key={venue} label={venue}>
-                    {plans.map(p=><option key={p.url} value={p.url}>{p.label}</option>)}
-                  </optgroup>
-            )}
-          </select>
-          <label style={{...BTN_SM,color:R.accent,cursor:"pointer"}}>
-            Subir imagen
-            <input type="file" accept="image/*" onChange={handleFloorFile} style={{display:"none"}} />
-          </label>
-          {floorUrl&&<button onClick={clearFloor} style={{background:"none",border:"none",color:"#dc2626",cursor:"pointer",fontSize:11,fontFamily:"'Jost',sans-serif"}}>Quitar</button>}
-          <button onClick={()=>setShowFloor(false)} style={{background:"none",border:"none",color:R.muted,cursor:"pointer",fontSize:11,marginLeft:"auto",fontFamily:"'Jost',sans-serif"}}>Cerrar</button>
-        </div>
-      )}
-
-      {/* New table form */}
-      {showNew&&(
-        <div style={{background:R.light,border:`1px solid ${R.border}`,borderRadius:12,padding:14,marginBottom:12}}>
-          <div style={{display:"grid",gridTemplateColumns:"100px 1fr 1fr 68px",gap:8,marginBottom:8}}>
-            <select style={INP_SM} value={blank.type||"mesa"} onChange={e=>setBlank(p=>({...p,type:e.target.value}))}>
-              {ELEMENT_TYPES.map(et=><option key={et.v} value={et.v}>{et.l}</option>)}
-            </select>
-            <input style={INP_SM} value={blank.name} onChange={e=>setBlank(p=>({...p,name:e.target.value}))} placeholder={!blank.type||blank.type==="mesa"?"Nombre de la mesa *":"Nombre (opcional)"} autoFocus />
-            {(!blank.type||blank.type==="mesa")&&<select style={INP_SM} value={blank.shape} onChange={e=>setBlank(p=>({...p,shape:e.target.value}))}>{TABLE_SHAPES.map(s=><option key={s}>{s}</option>)}</select>}
-            {(!blank.type||blank.type==="mesa")&&<input type="number" style={INP_SM} value={blank.seats} onChange={e=>setBlank(p=>({...p,seats:Math.max(1,parseInt(e.target.value)||8)}))} min={1} max={40} placeholder="Sillas" />}
-          </div>
-          <div style={{display:"grid",gridTemplateColumns:"1fr 68px 68px",gap:8,marginBottom:10}}>
-            <input style={INP_SM} value={blank.size||""} onChange={e=>setBlank(p=>({...p,size:e.target.value}))} placeholder={!blank.type||blank.type==="mesa"?"Medida libre (ej. Ø150 cm)":"Medida (ej. 200×60 cm)"} />
-            <input type="number" style={INP_SM} value={blank.w||""} onChange={e=>setBlank(p=>({...p,w:e.target.value}))} placeholder="Ancho cm" min={0}/>
-            <input type="number" style={INP_SM} value={blank.h||""} onChange={e=>setBlank(p=>({...p,h:e.target.value}))} placeholder="Alto cm" min={0}/>
-          </div>
-          <div style={{display:"flex",gap:8}}>
-            <button onClick={addTable} disabled={saving||((!blank.type||blank.type==="mesa")&&!blank.name.trim())} style={{background:R.accent,color:"#fff",border:"none",borderRadius:8,padding:"6px 16px",fontSize:12,cursor:"pointer",opacity:(saving||((!blank.type||blank.type==="mesa")&&!blank.name.trim()))?.5:1,fontFamily:"'Jost',sans-serif"}}>{saving?"Guardando…":blank.type&&blank.type!=="mesa"?"Agregar elemento":"Crear mesa"}</button>
-            <button onClick={()=>setShowNew(false)} style={BTN_SM}>Cancelar</button>
-          </div>
-        </div>
-      )}
-
-      {/* ── CANVAS + SIDE PANEL ── */}
-      <div style={{display:"flex",gap:14,alignItems:"stretch",height:"calc(100vh - 220px)"}}>
-
-        {/* Canvas */}
-        <div ref={scrollRef} onWheel={handleWheel} style={{flex:1,overflow:"auto",border:`1px solid ${R.border}`,borderRadius:0,height:"100%",minHeight:400}}>
-        {/* Spacer establishes scroll area at scaled size */}
+      {/* ── LIENZO + PANEL ── */}
+      <div style={{display:"flex",gap:0,alignItems:"stretch",height:"calc(100vh - 215px)",minHeight:440,border:`1px solid ${R.border}`,background:R.white}}>
+        <div style={{flex:1,position:"relative",minWidth:0}}>
+        <div ref={scrollRef} style={{position:"absolute",inset:0,overflow:"auto",background:"#f3f1ed"}}>
+        {/* el espaciador da el área de desplazamiento a la escala actual */}
         <div style={{width:1100*zoom,height:780*zoom,position:"relative",flexShrink:0}}>
         <div
           ref={canvasRef}
           style={{
             position:"absolute",top:0,left:0,width:1100,height:780,
             transform:`scale(${zoom})`,transformOrigin:"0 0",
-            background:"#FAF8F5",
+            background:"#fff",
             backgroundImage:gridOn?`repeating-linear-gradient(0deg,transparent,transparent ${gridPx-1}px,rgba(0,0,0,.07) ${gridPx-1}px,rgba(0,0,0,.07) ${gridPx}px),repeating-linear-gradient(90deg,transparent,transparent ${gridPx-1}px,rgba(0,0,0,.07) ${gridPx-1}px,rgba(0,0,0,.07) ${gridPx}px)`:"none",
             backgroundSize:gridOn?`${gridPx}px ${gridPx}px`:"auto",
-            cursor:lineMode?"crosshair":drag?"grabbing":panDrag?"grabbing":"grab",userSelect:"none",flexShrink:0,
+            cursor:lineMode?"crosshair":busy==="pan"?"grabbing":(tool==="pan"||space)?"grab":busy==="move"?"grabbing":"default",userSelect:"none",flexShrink:0,
           }}
-          onMouseDown={e=>{
-            if(drag) return;
-            e.preventDefault();
-            if(lineMode){ const p=canvasPt(e); setCalibLine(null); setDrawLine({x1:p.x,y1:p.y,x2:p.x,y2:p.y}); return; }
-            if(canvasMode==="pan"||!e.target.closest("[data-tbl]")) setPanDrag({sx:e.clientX,sy:e.clientY,sl:scrollRef.current?.scrollLeft||0,st:scrollRef.current?.scrollTop||0});
-          }}
+          onMouseDown={onCanvasDown}
           onMouseMove={onCanvasMove}
           onMouseUp={onCanvasUp}
           onMouseLeave={onCanvasUp}
-          onClick={()=>{ setSelected(null); if(!drag) setPendingGuest(null); }}
+          onClick={()=>{ if(noClick.current){ noClick.current=false; return; } setSelIds([]); setPendingGuest(null); }}
+          onDoubleClick={e=>{ if(mode==="layout"&&tool==="none"&&floorUrl&&insideBg(canvasPt(e))){ setSelIds(["__bg"]); setTopTab("shape"); setSideOpen(true); } }}
+          onDragOver={e=>{ if(e.dataTransfer.types.includes("text/tt-lib")) e.preventDefault(); }}
+          onDrop={e=>{ const k=e.dataTransfer.getData("text/tt-lib"); if(!k) return; e.preventDefault(); const [ci,ii]=k.split(":").map(Number); const it=AP_LIBRARY[ci]&&AP_LIBRARY[ci][1][ii]; if(it) insertItem(it,canvasPt(e)); }}
         >
-          {/* Grid scale label */}
-          {/* Barra de escala */}
-          <div style={{position:"absolute",bottom:8,right:10,display:"flex",flexDirection:"column",alignItems:"flex-end",gap:2,pointerEvents:"none",userSelect:"none",zIndex:40}}>
-            <span style={{fontSize:9,color:"rgba(0,0,0,.45)",fontFamily:"'Jost',sans-serif",letterSpacing:".05em"}}>{barLabel}{calibrated?"":" (aprox.)"}</span>
-            <div style={{width:barPx,height:5,borderLeft:"1.5px solid rgba(0,0,0,.45)",borderRight:"1.5px solid rgba(0,0,0,.45)",borderBottom:"1.5px solid rgba(0,0,0,.45)"}}/>
-          </div>
+          {/* Imagen del plano */}
+          {floorUrl&&<img src={floorUrl} alt="" draggable={false} onLoad={e=>setBgNat({w:e.target.naturalWidth||1100,h:e.target.naturalHeight||780})}
+            style={{position:"absolute",top:bgOff.y,left:bgOff.x,width:"100%",height:"100%",objectFit:"contain",objectPosition:"top left",transform:`scale(${bgScale})`,transformOrigin:"top left",opacity:bgOpacity,pointerEvents:"none"}}/>}
+          {floorUrl&&bgSel&&<div style={{position:"absolute",left:bgOff.x,top:bgOff.y,width:bgW,height:bgH,border:`${1.5/zoom}px solid ${GOLD}`,boxSizing:"border-box",pointerEvents:"none",cursor:"move"}}/>}
 
-          {/* Default room SVG sketch */}
-          {!floorUrl&&!calibrated&&<div style={{position:"absolute",inset:0,pointerEvents:"none",opacity:.22}} dangerouslySetInnerHTML={{__html:DEFAULT_FLOOR_SVG}}/>}
-
-          {/* Custom floor plan */}
-          {floorUrl&&<img src={floorUrl} alt="" style={{position:"absolute",top:bgOff.y,left:bgOff.x,width:"100%",height:"100%",objectFit:"contain",objectPosition:"top left",transform:`scale(${bgScale})`,transformOrigin:"top left",opacity:.28,pointerEvents:"none"}}/>}
-
-          {/* Pending guest banner */}
+          {/* Invitado pendiente de sentar */}
           {pendingGuest&&(
             <div style={{position:"absolute",top:14,left:"50%",transform:"translateX(-50%)",background:"rgba(26,8,18,.88)",backdropFilter:"blur(8px)",borderRadius:10,padding:"9px 18px",display:"flex",gap:12,alignItems:"center",zIndex:100,border:`1px solid ${R.gold}`,boxShadow:"0 4px 20px rgba(0,0,0,.25)"}}>
               <div style={{width:6,height:6,borderRadius:"50%",background:R.gold,flexShrink:0}}/>
-              <span style={{fontSize:12,color:R.white,fontFamily:"'Jost',sans-serif"}}>Haz clic en una mesa para asignar a <strong style={{color:R.gold}}>{pendingName}</strong></span>
+              <span style={{fontSize:12,color:R.white,fontFamily:"'Jost',sans-serif"}}>Haz clic en una mesa para sentar a <strong style={{color:R.gold}}>{pendingName}</strong></span>
               <button onClick={e=>{e.stopPropagation();setPendingGuest(null);}} style={{background:"none",border:"none",color:"rgba(255,255,255,.5)",cursor:"pointer",fontSize:16,lineHeight:1,padding:0,marginLeft:4}}>×</button>
             </div>
           )}
 
-          {/* Empty room hint */}
-          {seating.length===0&&(
-            <div style={{position:"absolute",bottom:48,left:0,right:0,textAlign:"center"}}>
-              <p style={{fontSize:12,color:R.muted,margin:"0 0 10px",fontFamily:"'Jost',sans-serif",letterSpacing:".03em"}}>Agrega mesas · Arrástralas para acomodar el salón</p>
-              <button onClick={e=>{e.stopPropagation();setShowNew(true);setSelected(null);setPendingGuest(null);}}
-                style={{background:R.accent,color:"#fff",border:"none",borderRadius:8,padding:"8px 22px",fontSize:13,cursor:"pointer",fontFamily:"'Jost',sans-serif",fontWeight:600,letterSpacing:".03em",boxShadow:"0 2px 12px rgba(0,0,0,.15)"}}>+ Agregar primera mesa</button>
+          {/* Plano vacío */}
+          {seating.length===0&&!floorUrl&&(
+            <div style={{position:"absolute",top:"42%",left:0,right:0,textAlign:"center",pointerEvents:"none"}}>
+              <p style={{fontSize:13,color:R.muted,margin:0,fontFamily:"'Jost',sans-serif",letterSpacing:".03em"}}>Arrastra mesas y objetos desde la BIBLIOTECA · En VENUES eliges el plano del lugar</p>
             </div>
           )}
 
-          {/* Tables */}
+          {/* Objetos */}
           {seating.map(tbl=>{
+            const mesa=isMesaEl(tbl);
             const tG=guests.filter(g=>g.tableId===tbl.id);
-            const isSel=selected===tbl.id;
-            const isFull=tG.length>=tbl.seats;
-            const highlight=pendingGuest&&!isFull;
+            const isSel=selIds.includes(tbl.id);
+            const isFull=mesa&&tG.length>=(tbl.seats||0);
+            const highlight=pendingGuest&&mesa&&!isFull;
+            const b=view.service&&mesa?vizBox(tbl):null;
             return (
               <div key={tbl.id}
                 data-tbl="1"
-                style={{position:"absolute",left:tbl.x||50,top:tbl.y||50,cursor:lineMode?"crosshair":canvasMode==="pan"?"default":drag?.id===tbl.id?"grabbing":"grab",zIndex:isSel?10:1,
+                style={{position:"absolute",left:tbl.x||0,top:tbl.y||0,cursor:lineMode?"crosshair":(tool==="pan"||space)?"inherit":mode==="seating"?(mesa?"pointer":"default"):tbl.locked?"default":"move",
                   transform:`${tbl.rotation?`rotate(${tbl.rotation}deg) `:""}scale(${tableVizScale})`,transformOrigin:"top left",
-                  filter:isSel?"drop-shadow(0 6px 16px rgba(190,18,60,.35))":highlight?"drop-shadow(0 4px 12px rgba(201,169,110,.5))":"drop-shadow(0 2px 6px rgba(0,0,0,.12))",
-                  transition:"filter .15s"}}
-                onMouseDown={e=>onTblDown(e,tbl)}
+                  filter:highlight?"drop-shadow(0 4px 12px rgba(201,169,110,.6))":"none"}}
+                onMouseDown={e=>onElDown(e,tbl)}
+                onDoubleClick={e=>{ e.stopPropagation(); if(mode==="layout"&&tool==="none"){ setSelIds([tbl.id]); setTopTab("shape"); setSideOpen(true); } }}
+                onDragOver={e=>{ if(mesa&&e.dataTransfer.types.includes("text/tt-guest")) e.preventDefault(); }}
+                onDrop={e=>{ const gid=e.dataTransfer.getData("text/tt-guest"); if(!gid||!mesa) return; e.preventDefault(); e.stopPropagation(); if(!isFull){ assignGuest(gid,tbl.id); setSelIds([tbl.id]); } }}
                 onClick={e=>{
                   e.stopPropagation();
-                  if(lineMode) return;
-                  if(pendingGuest){
-                    if(!isFull){ assignGuest(pendingGuest,tbl.id); setPendingGuest(null); setSelected(tbl.id); }
-                  } else {
-                    setSelected(isSel?null:tbl.id);
-                  }
+                  if(lineMode||tool==="pan") return;
+                  if(pendingGuest){ if(mesa&&!isFull){ assignGuest(pendingGuest,tbl.id); setPendingGuest(null); setSelIds([tbl.id]); } return; }
+                  if(mode==="seating"){ if(mesa){ setSelIds([tbl.id]); setTopTab("shape"); } }
                 }}>
-                <TableViz table={tbl} tGuests={tG} isSelected={isSel}/>
+                {b&&b.tb&&<div style={{position:"absolute",left:b.tb.x-75,top:b.tb.y-75,width:b.tb.w+150,height:b.tb.h+150,borderRadius:b.round?"50%":75,border:"2px dashed rgba(196,162,114,.75)",background:"rgba(196,162,114,.07)",boxSizing:"border-box",pointerEvents:"none"}}/>}
+                <TableViz table={tbl} tGuests={tG} isSelected={false} opts={view}/>
+                {isSel&&selBox(tbl)}
               </div>
             );
           })}
 
-          {/* Líneas de medida / calibración */}
+          {/* Recuadro de selección */}
+          {marquee&&<div style={{position:"absolute",left:Math.min(marquee.x1,marquee.x2),top:Math.min(marquee.y1,marquee.y2),width:Math.abs(marquee.x2-marquee.x1),height:Math.abs(marquee.y2-marquee.y1),border:`${1/zoom}px dashed ${GOLDD}`,background:"rgba(196,162,114,.12)",pointerEvents:"none",zIndex:60}}/>}
+
+          {/* Líneas de medida / escala */}
           <svg width={1100} height={780} style={{position:"absolute",top:0,left:0,overflow:"visible",pointerEvents:"none",zIndex:50}}>
-            {[...measures.map(m=>({...m,kind:"m"})),...(drawLine?[{...drawLine,id:"_draw",kind:canvasMode==="calibrate"?"c":"m"}]:[]),...(calibLine?[{...calibLine,id:"_calib",kind:"c"}]:[])].map(m=>{
+            {[...measures.map(m=>({...m,kind:"m"})),...(drawLine?[{...drawLine,id:"_draw",kind:tool==="calibrate"?"c":"m"}]:[]),...(calibLine?[{...calibLine,id:"_calib",kind:"c"}]:[])].map(m=>{
               const dx=m.x2-m.x1, dy=m.y2-m.y1, len=Math.hypot(dx,dy); if(len<1) return null;
-              const col=m.kind==="c"?"#d97706":"#be123c";
-              const nx=-dy/len*6, ny=dx/len*6;
-              const mx=(m.x1+m.x2)/2, my=(m.y1+m.y2)/2;
-              const label=m.kind==="c"?(calibLine&&m.id==="_calib"?"línea de referencia":"…"):fmtLen(len/pxPerM,unit);
-              const lw=label.length*5.6+14;
+              const col=m.kind==="c"?"#d97706":GOLDD;
+              const k=1/zoom, nx=-dy/len*5*k, ny=dx/len*5*k, ux=dx/len, uy=dy/len;
+              const label=m.kind==="c"?(m.id==="_calib"?"línea de referencia":""):lenLabel(len);
+              const right=ux>=0, lx=m.x2+ux*8*k, ly=m.y2+uy*8*k;
               return (
                 <g key={m.id}>
-                  <line x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke="#fff" strokeWidth={4} strokeLinecap="round" opacity={.7}/>
-                  <line x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke={col} strokeWidth={1.6} strokeDasharray={m.kind==="c"?"6,4":"none"}/>
-                  <line x1={m.x1-nx} y1={m.y1-ny} x2={m.x1+nx} y2={m.y1+ny} stroke={col} strokeWidth={1.6}/>
-                  <line x1={m.x2-nx} y1={m.y2-ny} x2={m.x2+nx} y2={m.y2+ny} stroke={col} strokeWidth={1.6}/>
-                  <rect x={mx-lw/2} y={my-9} width={lw} height={18} rx={9} fill="#fff" stroke={col} strokeWidth={1}/>
-                  <text x={mx} y={my+3.5} textAnchor="middle" fontSize={10} fontFamily="'Jost',sans-serif" fontWeight="600" fill={col}>{label}</text>
+                  <line x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke="#fff" strokeWidth={4*k} strokeLinecap="round" opacity={.7}/>
+                  <line x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke={col} strokeWidth={1.6*k} strokeDasharray={m.kind==="c"?`${6*k},${4*k}`:"none"}/>
+                  <line x1={m.x1-nx} y1={m.y1-ny} x2={m.x1+nx} y2={m.y1+ny} stroke={col} strokeWidth={1.6*k}/>
+                  <line x1={m.x2-nx} y1={m.y2-ny} x2={m.x2+nx} y2={m.y2+ny} stroke={col} strokeWidth={1.6*k}/>
+                  {label&&<text x={lx} y={ly+4*k} textAnchor={right?"start":"end"} fontSize={13*k} fontFamily="'Jost',sans-serif" fontWeight="700" fill={col} stroke="#fff" strokeWidth={3*k} paintOrder="stroke">{label}</text>}
                   {m.kind==="m"&&m.id!=="_draw"&&(
                     <g style={{pointerEvents:"auto",cursor:"pointer"}}
                       onMouseDown={e=>e.stopPropagation()}
-                      onClick={e=>{e.stopPropagation();const ms=measures.filter(x=>x.id!==m.id);setMeasures(ms);persistPlan({measures:ms});}}>
+                      onClick={e=>{ e.stopPropagation(); const ms=measures.filter(x=>x.id!==m.id); setMeasures(ms); persistPlan({measures:ms}); }}>
                       <title>Borrar esta medida</title>
-                      <circle cx={mx+lw/2+9} cy={my} r={7} fill="#fff" stroke={col} strokeWidth={1}/>
-                      <text x={mx+lw/2+9} y={my+3.5} textAnchor="middle" fontSize={10} fill={col}>×</text>
+                      <circle cx={m.x1-ux*12*k} cy={m.y1-uy*12*k} r={7*k} fill="#fff" stroke={col} strokeWidth={1*k}/>
+                      <text x={m.x1-ux*12*k} y={m.y1-uy*12*k+3.5*k} textAnchor="middle" fontSize={10*k} fill={col}>×</text>
                     </g>
                   )}
                 </g>
               );
             })}
           </svg>
-
-          {/* Legend */}
-          <div style={{position:"absolute",bottom:12,left:12,display:"flex",gap:6}}>
-            {[["#4ade80","Libre"],["#f59e0b","+70%"],["#ef4444","Llena"],["#d1d5db","Vacía"]].map(([c,l])=>(
-              <div key={l} style={{display:"flex",alignItems:"center",gap:4,background:"rgba(255,255,255,.85)",backdropFilter:"blur(4px)",borderRadius:99,padding:"2px 9px",border:"1px solid rgba(0,0,0,.06)"}}>
-                <div style={{width:7,height:7,borderRadius:"50%",background:c}}/>
-                <span style={{fontSize:9,color:R.muted,fontFamily:"'Jost',sans-serif"}}>{l}</span>
-              </div>
-            ))}
-          </div>
         </div>
-        </div>{/* spacer */}
+        </div>{/* espaciador */}
         </div>
 
-        {/* Side panel */}
-        <div style={{width:230,flexShrink:0,display:"flex",flexDirection:"column",gap:8,height:"100%",minHeight:0,overflowY:"auto"}}>
-          {selTable?(
-            selTable.type&&selTable.type!=="mesa"?(
-            <div style={{background:R.white,border:`1px solid ${R.border}`,borderRadius:0,overflow:"hidden"}}>
-              <div style={{background:R.dark,padding:"12px 16px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-                <div>
-                  <p style={{fontSize:9,color:R.gold,margin:"0 0 2px",textTransform:"uppercase",letterSpacing:".07em"}}>{ELEMENT_TYPES.find(t=>t.v===selTable.type)?.l||selTable.type}</p>
-                  <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:15,fontWeight:400,fontStyle:"italic",color:R.white,margin:0}}>{selTable.name||"(sin nombre)"}</p>
-                  {(selTable.w||selTable.h)&&<p style={{fontSize:9,color:R.gold,margin:"3px 0 0"}}>{selTable.w&&selTable.h?`${selTable.w}×${selTable.h} cm`:selTable.w?`${selTable.w} cm`:""}</p>}
-                </div>
-                <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end"}}>
-                  <div style={{display:"flex",gap:4}}>
-                    <button onClick={()=>rotateSelected(-15)} title="Rotar ←15°" style={{background:"rgba(255,255,255,.1)",border:"1px solid rgba(255,255,255,.18)",color:"#fff",cursor:"pointer",fontSize:13,borderRadius:5,padding:"2px 7px"}}>↺</button>
-                    <button onClick={()=>rotateSelected(15)}  title="Rotar →15°" style={{background:"rgba(255,255,255,.1)",border:"1px solid rgba(255,255,255,.18)",color:"#fff",cursor:"pointer",fontSize:13,borderRadius:5,padding:"2px 7px"}}>↻</button>
-                  </div>
-                  <button onClick={()=>delTable(selTable.id)} style={{background:"rgba(255,255,255,.08)",border:"1px solid rgba(255,255,255,.15)",color:"rgba(255,255,255,.55)",cursor:"pointer",fontSize:11,borderRadius:6,padding:"3px 7px",fontFamily:"'Jost',sans-serif"}}>Borrar</button>
-                </div>
-              </div>
-              {dimRow(selTable)}
+        {/* Estado (igual que la línea de AislePlanner) */}
+        <div style={{position:"absolute",left:10,bottom:8,display:"flex",gap:10,alignItems:"center",background:"rgba(255,255,255,.9)",border:`1px solid ${R.border}`,padding:"4px 10px",fontSize:10.5,color:R.text2,fontFamily:"'Jost',sans-serif",pointerEvents:"none"}}>
+          <span style={{display:"inline-flex",alignItems:"center",gap:5}} title={calibrated?"Escala del plano":"Escala aproximada: aún no se ha definido"}><i style={{display:"inline-block",width:barPx,height:5,borderLeft:"1.5px solid rgba(0,0,0,.5)",borderRight:"1.5px solid rgba(0,0,0,.5)",borderBottom:"1.5px solid rgba(0,0,0,.5)"}}/>{barVal} {uLbl}{calibrated?"":" aprox."}</span>
+          <span><strong>{tables.length}</strong> Mesas</span><span><strong>{seatCount}</strong> Puestos</span><span><strong>{guests.length}</strong> Invitados</span><span><strong>{assigned.length}</strong> Sentados</span>
+          {mode==="seating"&&[["#4ade80","Libre"],["#f59e0b","+70%"],["#ef4444","Llena"]].map(([c,l])=><span key={l} style={{display:"inline-flex",alignItems:"center",gap:3}}><i style={{width:7,height:7,borderRadius:"50%",background:c,display:"inline-block"}}/>{l}</span>)}
+        </div>
+        {/* Controles de zoom y de mover (abajo a la derecha) */}
+        <div style={{position:"absolute",right:12,bottom:10,display:"flex",flexDirection:"column",gap:6,alignItems:"center"}}>
+          {view.panCtl&&<button onClick={()=>setTool(t=>t==="pan"?"none":"pan")} title="Mover el plano: arrastra con este botón activo, con el botón central del ratón o con la barra espaciadora"
+            style={{width:26,height:26,background:tool==="pan"?GOLD:"#fff",color:tool==="pan"?"#fff":GOLDD,border:`1px solid ${tool==="pan"?GOLD:R.border}`,cursor:"pointer",padding:0,display:"flex",alignItems:"center",justifyContent:"center"}}><PtIcon n="hand" size={16}/></button>}
+          {view.zoomCtl&&<>
+            <button onClick={fitView} title="Ajustar a la pantalla (⌘0)" style={{width:26,height:26,background:"#fff",color:GOLDD,border:`1px solid ${R.border}`,cursor:"pointer",padding:0,display:"flex",alignItems:"center",justifyContent:"center"}}><PtIcon n="fit" size={15}/></button>
+            <div style={{display:"flex",flexDirection:"column",border:`1px solid ${R.border}`,background:"#fff"}}>
+              <button onClick={()=>setZoom(z=>clampZ(z+0.1))} title="Acercar (⌘+ / Ctrl+rueda)" style={{width:24,height:24,background:"none",border:"none",borderBottom:`1px solid ${R.border}`,color:GOLDD,cursor:"pointer",fontSize:16,lineHeight:1,padding:0}}>+</button>
+              <button onClick={()=>setZoom(z=>clampZ(z-0.1))} title="Alejar (⌘−)" style={{width:24,height:24,background:"none",border:"none",color:GOLDD,cursor:"pointer",fontSize:16,lineHeight:1,padding:0}}>−</button>
             </div>
-            ):(
-            <div style={{background:R.white,border:`1px solid ${R.border}`,borderRadius:0,overflow:"hidden"}}>
-              <div style={{background:R.dark,padding:"12px 16px",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-                <div>
-                  <p style={{fontFamily:"'Cormorant Garamond',serif",fontSize:16,fontWeight:400,fontStyle:"italic",color:R.white,margin:0}}>{selTable.name}</p>
-                  <p style={{fontSize:9,color:R.gold,margin:"2px 0 0",textTransform:"uppercase",letterSpacing:".07em",display:"flex",alignItems:"center",gap:6}}>
-                    {selTable.shape} · {selGuests.length}/
-                    <input type="number" min={1} max={40} value={selTable.seats}
-                      onClick={e=>e.stopPropagation()}
-                      onChange={e=>{const v=Math.max(1,parseInt(e.target.value)||1);const u=seating.map(t=>t.id===selTable.id?{...t,seats:v}:t);setSeating(u);saveSeating(u);}}
-                      style={{width:36,background:"rgba(255,255,255,.12)",border:"1px solid rgba(196,162,114,.4)",borderRadius:4,color:R.gold,fontSize:9,padding:"1px 4px",fontFamily:"'Jost',sans-serif",textAlign:"center"}} />
-                    puestos{selTable.size?` · ${selTable.size}`:""}
-                  </p>
-                </div>
-                <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end"}}>
-                  <div style={{display:"flex",gap:4}}>
-                    <button onClick={()=>rotateSelected(-15)} title="Rotar ←15°" style={{background:"rgba(255,255,255,.1)",border:"1px solid rgba(255,255,255,.18)",color:"#fff",cursor:"pointer",fontSize:13,borderRadius:5,padding:"2px 7px"}}>↺</button>
-                    <button onClick={()=>rotateSelected(15)}  title="Rotar →15°" style={{background:"rgba(255,255,255,.1)",border:"1px solid rgba(255,255,255,.18)",color:"#fff",cursor:"pointer",fontSize:13,borderRadius:5,padding:"2px 7px"}}>↻</button>
-                  </div>
-                  <button onClick={()=>delTable(selTable.id)} style={{background:"rgba(255,255,255,.08)",border:"1px solid rgba(255,255,255,.15)",color:"rgba(255,255,255,.55)",cursor:"pointer",fontSize:11,borderRadius:6,padding:"3px 7px",fontFamily:"'Jost',sans-serif"}}>Borrar</button>
-                </div>
-              </div>
-              {dimRow(selTable)}
-              <div style={{padding:"10px 12px",maxHeight:340,overflowY:"auto"}}>
-                {selGuests.map(g=>(
-                  <div key={g.id} style={{marginBottom:5,background:R.cream,borderRadius:8,padding:"5px 10px",border:`1px solid ${R.border}`}}>
-                    <div style={{display:"flex",alignItems:"center",gap:6}}>
-                      <span style={{flex:1,fontSize:11,color:R.text,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{g.name}</span>
-                      <button onClick={()=>assignGuest(g.id,"")} title="Quitar de esta mesa" style={{background:"none",border:"none",color:R.muted,cursor:"pointer",fontSize:13,lineHeight:1,flexShrink:0}}>×</button>
-                    </div>
-                    {seating.filter(t=>t.id!==selTable.id).length>0&&(
-                      <select defaultValue="" onChange={e=>{if(e.target.value){assignGuest(g.id,e.target.value);e.target.value="";}}}
-                        style={{fontSize:9,border:`1px dashed ${R.border}`,borderRadius:5,padding:"2px 4px",background:"transparent",color:R.muted,fontFamily:"'Jost',sans-serif",cursor:"pointer",width:"100%",marginTop:3}}>
-                        <option value="">Mover a otra mesa…</option>
-                        {seating.filter(t=>t.id!==selTable.id).map(t=>{
-                          const filled=guests.filter(x=>x.tableId===t.id).length;
-                          return <option key={t.id} value={t.id} disabled={filled>=t.seats}>{t.name} ({filled}/{t.seats})</option>;
-                        })}
-                      </select>
-                    )}
+            <span style={{fontSize:9,color:R.muted,fontFamily:"'Jost',sans-serif"}}>{Math.round(zoom*100)}%</span>
+          </>}
+        </div>
+        </div>
+
+        {/* ── Panel derecho ── */}
+        {sideOpen&&(
+        <div style={{width:264,flexShrink:0,display:"flex",flexDirection:"column",height:"100%",minHeight:0,borderLeft:`1px solid ${R.border}`,background:R.white}}>
+          <div style={{display:"flex",borderBottom:`1px solid ${R.border}`,flexShrink:0}}>
+            {[["shape","FORMA"],["style","ESTILO"],["canvas","LIENZO"]].map(([k,l])=><button key={k} onClick={()=>setTopTab(k)} style={tabBtn(topTab===k)}>{l}</button>)}
+          </div>
+          <div style={{padding:"12px 12px 10px",overflowY:"auto",flex:"0 1 auto",maxHeight:"52%",minHeight:92,borderBottom:`1px solid ${R.border}`}}>
+            {topTab==="shape"?shapePanel():topTab==="style"?stylePanel():canvasPanel()}
+          </div>
+          <div style={{display:"flex",borderBottom:`1px solid ${R.border}`,flexShrink:0}}>
+            {[["library","BIBLIOTECA"],["venues","VENUES"],["guests","INVITADOS"]].map(([k,l])=><button key={k} onClick={()=>setBotTab(k)} style={tabBtn(botTab===k)}>{l}</button>)}
+          </div>
+          <div style={{flex:1,minHeight:0,overflowY:"auto"}}>
+            {botTab==="library"&&(
+              <div>
+                <div style={{padding:"6px 8px"}}><input value={libQ} onChange={e=>setLibQ(e.target.value)} placeholder="Buscar en la biblioteca" style={{...TXT,width:"100%"}}/></div>
+                {libFiltered.map(([cat,items])=>(
+                  <div key={cat}>
+                    <p style={{margin:0,padding:"9px 12px",fontSize:10,letterSpacing:".13em",color:R.text,background:R.cream,borderTop:`1px solid ${R.border}`,borderBottom:`1px solid ${R.border}`,fontFamily:"'Jost',sans-serif"}}>{cat}</p>
+                    {items.map(it=>{
+                      const ci=AP_LIBRARY.findIndex(c=>c[0]===cat), ii=AP_LIBRARY[ci][1].indexOf(it);
+                      return(
+                        <div key={it.n+ii} draggable onDragStart={e=>{ e.dataTransfer.setData("text/tt-lib",`${ci}:${ii}`); e.dataTransfer.effectAllowed="copy"; }}
+                          onClick={()=>insertItem(it)} title="Haz clic o arrastra al plano"
+                          style={{display:"flex",alignItems:"center",gap:10,padding:"5px 12px",cursor:"grab",borderBottom:`1px solid rgba(26,24,20,.05)`}}
+                          onMouseEnter={e=>{e.currentTarget.style.background=R.light;}} onMouseLeave={e=>{e.currentTarget.style.background="transparent";}}>
+                          <div style={{width:34,height:28,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,transform:"scale(.7)"}}>
+                            <LibIcon r={it.k==="mesa"?{shape:it.shape==="Redonda"?"Redonda":"Rectangular",seats:Math.min(it.seats||0,10)}:it.k==="cer"?{elType:"silla"}:{elType:["rect","elipse","texto"].includes(it.type)?"otro":it.type,emoji:it.emoji||ELEMENT_ICONS[it.type]||"▭"}}/>
+                          </div>
+                          <span style={{fontSize:12,color:R.text2,fontFamily:"'Jost',sans-serif",flex:1}}>{it.n}</span>
+                          <span style={{fontSize:9,color:"#b8b2aa"}}>{it.k==="cer"?"":`${it.w}×${it.h}`}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 ))}
-                {selGuests.length>=selTable.seats?(
-                  <p style={{fontSize:10,color:"#dc2626",margin:"8px 0 0",fontWeight:600,textAlign:"center"}}>Mesa completa</p>
-                ):unassigned.length>0?(
-                  <div style={{marginTop:6}}>
-                    <p style={{fontSize:10,color:R.muted,margin:"0 0 6px",letterSpacing:".03em"}}>Agregar a esta mesa:</p>
-                    {unassigned.slice(0,8).map(g=>(
-                      <button key={g.id} onClick={()=>assignGuest(g.id,selTable.id)}
-                        style={{width:"100%",textAlign:"left",background:"none",border:`1px dashed ${R.border}`,borderRadius:7,padding:"4px 10px",fontSize:11,color:R.text2,cursor:"pointer",marginBottom:3,fontFamily:"'Jost',sans-serif",transition:"all .12s"}}
-                        onMouseEnter={e=>{e.currentTarget.style.background=R.light;e.currentTarget.style.borderColor=R.accent;}}
-                        onMouseLeave={e=>{e.currentTarget.style.background="none";e.currentTarget.style.borderColor=R.border;}}>
-                        {g.name}
+                {!libFiltered.length&&<p style={{fontSize:11,color:R.muted,padding:"12px",margin:0}}>Nada con ese nombre.</p>}
+              </div>
+            )}
+            {botTab==="venues"&&(
+              <div>
+                <div style={{padding:"8px 10px",display:"flex",gap:6,borderBottom:`1px solid ${R.border}`}}>
+                  <label style={{...BTN_SM,flex:1,textAlign:"center",background:GOLD,borderColor:GOLD,color:"#fff"}}>Subir plano<input type="file" accept="image/*" onChange={handleFloorFile} style={{display:"none"}}/></label>
+                  {floorUrl&&<button onClick={()=>setFloor("")} style={{...BTN_SM,color:"#b91c1c"}}>Quitar</button>}
+                </div>
+                {Object.entries(VENUE_FLOORS).map(([venue,plans])=>(
+                  <div key={venue}>
+                    <p style={{margin:0,padding:"9px 12px",fontSize:10,letterSpacing:".1em",color:R.text,background:R.cream,borderBottom:`1px solid ${R.border}`,fontFamily:"'Jost',sans-serif",textTransform:"uppercase"}}>{venue}</p>
+                    {plans.map(p=>(
+                      <button key={p.url} onClick={()=>setFloor(p.url)} title="Usar este plano de fondo"
+                        style={{display:"flex",alignItems:"center",gap:10,width:"100%",textAlign:"left",background:floorUrl===p.url?R.light:"none",border:"none",borderBottom:`1px solid rgba(26,24,20,.05)`,padding:"6px 12px",cursor:"pointer",fontFamily:"'Jost',sans-serif"}}>
+                        <img src={p.url} alt="" loading="lazy" style={{width:44,height:32,objectFit:"cover",border:`1px solid ${R.border}`,flexShrink:0}}/>
+                        <span style={{fontSize:12,color:R.text2,flex:1}}>{p.label}</span>
+                        {floorUrl===p.url&&<span style={{fontSize:11,color:GOLDD}}>✓</span>}
                       </button>
                     ))}
-                    {unassigned.length>8&&<p style={{fontSize:10,color:R.muted,margin:"4px 0 0",textAlign:"center"}}>+{unassigned.length-8} más</p>}
                   </div>
-                ):null}
+                ))}
               </div>
-            </div>
-            )
-          ):(
-            <>
-              {/* Sin mesa */}
-              <div style={{background:R.white,border:`1px solid ${R.border}`,borderRadius:0,overflow:"hidden",flexShrink:0}}>
-                <div style={{padding:"10px 14px",borderBottom:`1px solid ${R.border}`,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-                  <p style={{fontSize:11,fontWeight:600,color:R.text,margin:0}}>Sin mesa <span style={{color:R.muted,fontWeight:400}}>({unassigned.length})</span></p>
-                  {pendingGuest&&<button onClick={()=>setPendingGuest(null)} style={{background:"none",border:"none",color:R.muted,cursor:"pointer",fontSize:11,fontFamily:"'Jost',sans-serif"}}>Cancelar</button>}
+            )}
+            {botTab==="guests"&&(
+              <div>
+                <div style={{padding:"6px 8px",display:"flex",gap:6,alignItems:"center"}}>
+                  <input value={guestQ} onChange={e=>setGuestQ(e.target.value)} placeholder="Buscar invitado" style={{...TXT,flex:1}}/>
+                  {pendingGuest&&<button onClick={()=>setPendingGuest(null)} style={{...BTN_SM,padding:"3px 8px"}}>Cancelar</button>}
                 </div>
-                <div style={{padding:"8px 10px",maxHeight:160,overflowY:"auto"}}>
-                  {pendingGuest&&(
-                    <div style={{background:"rgba(201,169,110,.1)",border:`1px solid rgba(201,169,110,.4)`,borderRadius:8,padding:"7px 10px",marginBottom:8,fontSize:11,color:R.text2,fontStyle:"italic"}}>
-                      Haz clic en una mesa para asignar
-                    </div>
-                  )}
-                  {unassigned.length===0?(
-                    <p style={{fontSize:11,color:R.muted,fontStyle:"italic",margin:0,textAlign:"center",padding:"8px 0"}}>Todos asignados</p>
-                  ):unassigned.map(g=>{
-                    const isActive=pendingGuest===g.id;
-                    return (
-                      <button key={g.id} onClick={()=>setPendingGuest(isActive?null:g.id)}
-                        style={{width:"100%",textAlign:"left",background:isActive?R.gold:"transparent",border:`1px solid ${isActive?R.gold:R.border}`,borderRadius:9,padding:"5px 10px",fontSize:11,color:isActive?R.dark:R.text,cursor:"pointer",marginBottom:3,fontFamily:"'Jost',sans-serif",fontWeight:isActive?600:400,display:"flex",alignItems:"center",gap:6}}
-                        onMouseEnter={e=>{if(!isActive){e.currentTarget.style.background=R.cream;e.currentTarget.style.borderColor=R.muted;}}}
-                        onMouseLeave={e=>{if(!isActive){e.currentTarget.style.background="transparent";e.currentTarget.style.borderColor=R.border;}}}>
-                        {isActive&&<span style={{fontSize:12}}>→</span>}
-                        <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{g.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              {/* Presets visuales */}
-              <div style={{background:R.white,border:`1px solid ${R.border}`,borderRadius:0,overflow:"hidden",flex:1,display:"flex",flexDirection:"column",minHeight:0}}>
-                <div style={{padding:"8px 10px",borderBottom:`1px solid ${R.border}`,display:"flex",alignItems:"center",gap:3,flexWrap:"wrap"}}>
-                  <span style={{fontSize:11,fontWeight:600,color:R.text,flex:1,minWidth:"fit-content"}}>Elementos</span>
-                  {[["mesas","Mesa"],["sillas","Silla"],["venue","Venue"],["arcos","Arcos"],["musicos","Músicos"],["deco","Deco"],["plantas","Plantas"]].map(([cat,lbl])=>(
-                    <button key={cat} onClick={()=>setPresetCat(cat)}
-                      style={{background:presetCat===cat?R.accent:"transparent",color:presetCat===cat?"#fff":R.muted,border:`1px solid ${presetCat===cat?R.accent:R.border}`,borderRadius:6,padding:"2px 7px",fontSize:9,cursor:"pointer",fontFamily:"'Jost',sans-serif"}}>{lbl}</button>
+                <div style={{display:"flex",borderTop:`1px solid ${R.border}`,borderBottom:`1px solid ${R.border}`}}>
+                  {[[false,`Sin mesa (${unassigned.length})`],[true,`Todos (${guests.length})`]].map(([k,l])=>(
+                    <button key={String(k)} onClick={()=>setGuestAll(k)} style={{flex:1,background:guestAll===k?R.cream:"none",border:"none",padding:"6px 0",fontSize:10.5,color:guestAll===k?R.text:R.muted,cursor:"pointer",fontFamily:"'Jost',sans-serif",fontWeight:guestAll===k?600:400}}>{l}</button>
                   ))}
                 </div>
-                <div style={{overflowY:"auto",padding:"6px",flex:1}}>
-                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:5}}>
-                    {[
-                      {cat:"mesas",emoji:"⭕",tipo:"Redonda",   shape:"Redonda",    medida:"Ø 120 cm", seats:8,  w:120,h:120,sillas:"6–8"},
-                      {cat:"mesas",emoji:"⭕",tipo:"Redonda",   shape:"Redonda",    medida:"Ø 150 cm", seats:10, w:150,h:150,sillas:"8–10"},
-                      {cat:"mesas",emoji:"⭕",tipo:"Redonda",   shape:"Redonda",    medida:"Ø 180 cm", seats:12, w:180,h:180,sillas:"10–12"},
-                      {cat:"mesas",emoji:"▬",tipo:"Rect.",      shape:"Rectangular",medida:"180×75 cm",seats:8,  w:180,h:75, sillas:"6–8"},
-                      {cat:"mesas",emoji:"▬",tipo:"Rect.",      shape:"Rectangular",medida:"240×75 cm",seats:10, w:240,h:75, sillas:"8–10"},
-                      {cat:"mesas",emoji:"▬",tipo:"Rect.",      shape:"Rectangular",medida:"300×75 cm",seats:12, w:300,h:75, sillas:"10–12"},
-                      {cat:"mesas",emoji:"▬",tipo:"Imperial",   shape:"Rectangular",medida:"400×100 cm",seats:16,w:400,h:100,sillas:"14+"},
-                      {cat:"mesas",emoji:"💑",tipo:"Sweetheart",shape:"Redonda",    medida:"90×75 cm", seats:2,  w:90,h:75,  sillas:"2"},
-                      {cat:"mesas",emoji:"👑",tipo:"Cabecera",  shape:"Rectangular",medida:"300×75 cm",seats:10, w:300,h:75, sillas:"8–10"},
-                      {cat:"sillas",emoji:"🪑",tipo:"Tiffany",  elType:"decoracion",medida:"45×45 cm", seats:0,  w:45,h:45,  sillas:"1 pers"},
-                      {cat:"sillas",emoji:"🪑",tipo:"Crossback", elType:"decoracion",medida:"50×50 cm", seats:0,  w:50,h:50,  sillas:"1 pers"},
-                      {cat:"sillas",emoji:"🪑",tipo:"Ghost",    elType:"decoracion",medida:"45×90 cm", seats:0,  w:45,h:90,  sillas:"1 pers"},
-                      {cat:"sillas",emoji:"🛋",tipo:"Sofá 2P",  elType:"decoracion",medida:"140×80 cm",seats:0,  w:140,h:80, sillas:"2 pers"},
-                      {cat:"venue",emoji:"🍸",tipo:"Barra",     elType:"barra",     medida:"200×60 cm",seats:0,  w:200,h:60},
-                      {cat:"venue",emoji:"🍸",tipo:"Barra Gde", elType:"barra",     medida:"300×60 cm",seats:0,  w:300,h:60},
-                      {cat:"venue",emoji:"🎧",tipo:"DJ Booth",  elType:"dj",        medida:"150×75 cm",seats:0,  w:150,h:75},
-                      {cat:"venue",emoji:"💃",tipo:"Pista 3×3", elType:"pista",     medida:"300×300 cm",seats:0, w:300,h:300},
-                      {cat:"venue",emoji:"💃",tipo:"Pista 4×4", elType:"pista",     medida:"400×400 cm",seats:0, w:400,h:400},
-                      {cat:"venue",emoji:"💃",tipo:"Pista 6×6", elType:"pista",     medida:"600×600 cm",seats:0, w:600,h:600},
-                      {cat:"venue",emoji:"🎤",tipo:"Escenario", elType:"otro",      medida:"300×200 cm",seats:0, w:300,h:200},
-                      {cat:"venue",emoji:"🎂",tipo:"Pastel",    elType:"otro",      medida:"90×60 cm",  seats:0, w:90,h:60},
-                      {cat:"deco", emoji:"🌸",tipo:"Centro",    elType:"decoracion",medida:"60×60 cm",  seats:0, w:60,h:60},
-                      {cat:"deco", emoji:"🌸",tipo:"Columna",   elType:"decoracion",medida:"30×180 cm", seats:0, w:30,h:180},
-                      {cat:"deco", emoji:"🌿",tipo:"Arco",      elType:"decoracion",medida:"200×220 cm",seats:0, w:200,h:220},
-                      {cat:"deco", emoji:"🕯",tipo:"Candelabro",elType:"decoracion",medida:"30×30 cm",  seats:0, w:30,h:30},
-                      {cat:"deco", emoji:"🏺",tipo:"Jarrón",    elType:"decoracion",medida:"40×40 cm",  seats:0, w:40,h:40},
-                      /* ── ARCOS ── */
-                      {cat:"arcos",emoji:"🏛",tipo:"Huppa 2 patas",elType:"arco",medida:"200×220 cm",seats:0,w:200,h:220},
-                      {cat:"arcos",emoji:"🏛",tipo:"Huppa 3",      elType:"arco",medida:"250×240 cm",seats:0,w:250,h:240},
-                      {cat:"arcos",emoji:"🏛",tipo:"Huppa 2",      elType:"arco",medida:"180×200 cm",seats:0,w:180,h:200},
-                      {cat:"arcos",emoji:"⬡", tipo:"Hexágono",     elType:"arco",medida:"200×200 cm",seats:0,w:200,h:200},
-                      {cat:"arcos",emoji:"🌿",tipo:"Arco flores",  elType:"arco",medida:"150×200 cm",seats:0,w:150,h:200},
-                      /* ── MÚSICOS ── */
-                      {cat:"musicos",emoji:"🎻",tipo:"Chelo",       elType:"musico",medida:"80×80 cm", seats:0,w:80,h:80},
-                      {cat:"musicos",emoji:"🎷",tipo:"Sax",         elType:"musico",medida:"80×80 cm", seats:0,w:80,h:80},
-                      {cat:"musicos",emoji:"🎹",tipo:"Pianista",    elType:"musico",medida:"150×80 cm",seats:0,w:150,h:80},
-                      {cat:"musicos",emoji:"🎻",tipo:"Violinista",  elType:"musico",medida:"80×80 cm", seats:0,w:80,h:80},
-                      {cat:"musicos",emoji:"🎸",tipo:"Guitarrista", elType:"musico",medida:"80×80 cm", seats:0,w:80,h:80},
-                      {cat:"musicos",emoji:"🎵",tipo:"Banda",       elType:"musico",medida:"300×100 cm",seats:0,w:300,h:100},
-                      /* ── PLANTAS ── */
-                      {cat:"plantas",emoji:"🌿",tipo:"Palmera",     elType:"planta",medida:"80×80 cm", seats:0,w:80,h:80},
-                      {cat:"plantas",emoji:"🪴",tipo:"Jardinera",   elType:"planta",medida:"120×40 cm",seats:0,w:120,h:40},
-                      {cat:"plantas",emoji:"🌱",tipo:"Planta peq.", elType:"planta",medida:"40×40 cm", seats:0,w:40,h:40},
-                      {cat:"plantas",emoji:"🌲",tipo:"Árbol",       elType:"planta",medida:"100×100 cm",seats:0,w:100,h:100},
-                      {cat:"plantas",emoji:"🌾",tipo:"Hedge",       elType:"planta",medida:"200×40 cm",seats:0,w:200,h:40},
-                      /* ── DECO extras ── */
-                      {cat:"deco",emoji:"📸",tipo:"Fotocabina",    elType:"decoracion",medida:"120×120 cm",seats:0,w:120,h:120},
-                      {cat:"deco",emoji:"🔄",tipo:"360°",          elType:"decoracion",medida:"150×150 cm",seats:0,w:150,h:150},
-                      {cat:"deco",emoji:"📞",tipo:"Tel. vintage",  elType:"decoracion",medida:"30×20 cm",  seats:0,w:30,h:20},
-                      {cat:"deco",emoji:"📖",tipo:"Guest Book",    elType:"decoracion",medida:"60×40 cm",  seats:0,w:60,h:40},
-                      {cat:"deco",emoji:"🛖",tipo:"London Cabina", elType:"decoracion",medida:"120×80 cm", seats:0,w:120,h:80},
-                      {cat:"deco",emoji:"🛋",tipo:"Divan",         elType:"decoracion",medida:"180×80 cm", seats:0,w:180,h:80},
-                      {cat:"deco",emoji:"🤿",tipo:"Cigar bar",     elType:"decoracion",medida:"120×60 cm", seats:0,w:120,h:60},
-                      {cat:"deco",emoji:"🥥",tipo:"Cocos",         elType:"decoracion",medida:"40×40 cm",  seats:0,w:40,h:40},
-                      {cat:"deco",emoji:"🎂",tipo:"Cake table",    elType:"decoracion",medida:"90×60 cm",  seats:0,w:90,h:60},
-                      /* ── VENUE extras ── */
-                      {cat:"venue",emoji:"🚪",tipo:"Puerta doble", elType:"puerta",    medida:"180×20 cm", seats:0,w:180,h:20},
-                      {cat:"venue",emoji:"🚪",tipo:"Puerta",       elType:"puerta",    medida:"90×20 cm",  seats:0,w:90,h:20},
-                      {cat:"venue",emoji:"🪜",tipo:"Escalera",     elType:"otro",      medida:"120×60 cm", seats:0,w:120,h:60},
-                    ].filter(r=>r.cat===presetCat).map((r,i)=>(
-                      <button key={i}
-                        onClick={()=>{
-                          const fill=r.elType
-                            ?{type:r.elType,name:r.tipo,w:String(r.w),h:String(r.h),seats:0,shape:"",size:r.medida,emoji:r.emoji}
-                            :{type:"mesa",shape:r.shape||"Redonda",seats:r.seats,size:r.medida,w:String(r.w),h:String(r.h),name:""};
-                          setBlank(p=>({...p,...fill})); setShowNew(true); setSelected(null);
-                        }}
-                        style={{background:R.cream,border:`1px solid ${R.border}`,borderRadius:8,padding:"7px 5px",cursor:"pointer",textAlign:"center",fontFamily:"'Jost',sans-serif",transition:"border-color .12s,background .12s"}}
-                        onMouseEnter={e=>{e.currentTarget.style.borderColor=R.accent;e.currentTarget.style.background=R.white;}}
-                        onMouseLeave={e=>{e.currentTarget.style.borderColor=R.border;e.currentTarget.style.background=R.cream;}}
-                      >
-                        <div style={{display:"flex",justifyContent:"center",alignItems:"center",marginBottom:3,height:34}}><LibIcon r={r}/></div>
-                        <p style={{margin:0,fontSize:8,letterSpacing:".04em",textTransform:"uppercase",color:R.muted,lineHeight:1.3}}>{r.tipo}</p>
-                        <p style={{margin:"2px 0 0",fontSize:9,fontWeight:600,color:R.text}}>{r.medida}</p>
-                        {r.sillas&&<p style={{margin:"1px 0 0",fontSize:8,color:R.muted}}>{r.sillas}</p>}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                {guestList.length===0&&<p style={{fontSize:11,color:R.muted,fontStyle:"italic",margin:0,textAlign:"center",padding:"14px 8px"}}>{guests.length===0?"Esta boda aún no tiene invitados.":guestAll?"Nadie con ese nombre.":"Todos los invitados están sentados."}</p>}
+                {guestList.map(g=>{
+                  const isActive=pendingGuest===g.id; const tb=g.tableId&&seating.find(t=>t.id===g.tableId);
+                  return(
+                    <div key={g.id} draggable onDragStart={e=>{ e.dataTransfer.setData("text/tt-guest",g.id); e.dataTransfer.effectAllowed="move"; }}
+                      onClick={()=>setPendingGuest(isActive?null:g.id)} title="Arrástralo a una mesa, o haz clic aquí y luego en la mesa"
+                      style={{display:"flex",alignItems:"center",gap:6,padding:"6px 12px",cursor:"grab",borderBottom:`1px solid rgba(26,24,20,.05)`,background:isActive?GOLD:"transparent",color:isActive?"#fff":R.text}}>
+                      <span style={{fontSize:12,flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",fontFamily:"'Jost',sans-serif"}}>{g.name}</span>
+                      {tb&&<span style={{fontSize:9.5,color:isActive?"#fff":R.muted,whiteSpace:"nowrap",maxWidth:86,overflow:"hidden",textOverflow:"ellipsis"}}>{tb.name}</span>}
+                      {tb&&<button onClick={e=>{ e.stopPropagation(); assignGuest(g.id,""); }} title="Quitar de su mesa" style={{background:"none",border:"none",color:isActive?"#fff":R.muted,cursor:"pointer",fontSize:13,lineHeight:1,padding:0}}>×</button>}
+                    </div>
+                  );
+                })}
               </div>
-            </>
-          )}
+            )}
+          </div>
         </div>
+        )}
       </div>
 
     </div>
