@@ -151,7 +151,8 @@ tr:hover td{background:var(--sand)}
 .file-thumb img{width:100%;height:100%;object-fit:cover}
 .file-info{padding:10px;font-size:11px;color:var(--ink3);flex:1}
 .file-name{font-size:12px;font-weight:600;color:var(--ink);word-break:break-all;margin-bottom:2px}
-.file-actions{display:flex;gap:6px;padding:0 10px 10px}
+.file-actions{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}
+.file-copy{margin-top:6px;color:var(--ink2);white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .file-actions a{text-decoration:none}
 
 /* TAG PILLS */
@@ -428,6 +429,21 @@ tr:hover td{background:var(--sand)}
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeContentModal()">Cancelar</button>
       <button class="btn btn-primary" onclick="saveContentItem()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODAL: ARCHIVO ══════════ -->
+<div class="modal-bg" id="modal-file">
+  <div class="modal">
+    <div class="modal-title" id="mf-name" style="word-break:break-all"></div>
+    <div class="field" style="margin-bottom:6px"><label>Copy de la publicación</label><textarea id="mf-copy" style="min-height:120px" placeholder="El texto que va con la publicación…"></textarea></div>
+    <button class="btn btn-ghost btn-sm" style="margin-bottom:14px" onclick="copyText(document.getElementById('mf-copy').value, this)">📋 Copiar copy</button>
+    <div class="field" style="margin-bottom:12px"><label>Comentarios</label><textarea id="mf-comments" placeholder="Notas para el equipo…"></textarea></div>
+    <div class="field"><label>Fecha de publicación</label><input type="date" id="mf-date"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeFileModal()">Cancelar</button>
+      <button class="btn btn-primary" id="mf-save" onclick="saveFileMeta()">Guardar</button>
     </div>
   </div>
 </div>
@@ -998,6 +1014,7 @@ async function renderCal() {
   const totalCells = Math.ceil((startDow + last.getDate()) / 7) * 7;
 
   const items = await getCalItems();
+  const fileMeta = Object.entries((await loadMktData()).contentMeta || {});
   const today = new Date(); today.setHours(0,0,0,0);
 
   let html = '';
@@ -1012,6 +1029,7 @@ async function renderCal() {
     html += `<div class="${cls}" onclick="openContentModal('${dateStr}',null)">
       <div class="cal-day-num">${date.getDate()}</div>
       ${dayItems.map(it=>`<div class="cal-item ${it.status}" onclick="event.stopPropagation();openContentModal('${dateStr}','${it.id}')" title="${esc(it.title)}">${esc(it.title.slice(0,22))}${it.title.length>22?'…':''}</div>`).join('')}
+      ${fileMeta.filter(([,m]) => m.date === dateStr).map(([path,m]) => `<div class="cal-item planned" data-path="${esc(path)}" onclick="event.stopPropagation();openFromCal(this.dataset.path)" title="${esc(m.name)}" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">📎 ${esc(m.name)}</div>`).join('')}
     </div>`;
   }
   document.getElementById('cal-days').innerHTML = html;
@@ -1163,6 +1181,8 @@ async function renderMetrics() {
 let ctCreds = null;
 let ctFiles = [];
 let ctUploading = 0;
+let ctPendingPath = null;
+let ctEditing = null;
 try { ctCreds = JSON.parse(sessionStorage.getItem('tt_content_auth')); } catch {}
 
 const ctHeaders = () => ({ 'x-compass-email': ctCreds.email, 'x-compass-pin': ctCreds.pin });
@@ -1199,7 +1219,13 @@ async function openContent() {
   document.getElementById('content-app').style.display = '';
   if (data.error) { list.innerHTML = `<div class="empty">${esc(data.error)}</div>`; return; }
   ctFiles = data.files.sort((a,b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
+  await refreshMktData();
   renderContent();
+  if (ctPendingPath) {
+    const i = ctFiles.findIndex(f => f.pathname === ctPendingPath);
+    ctPendingPath = null;
+    if (i >= 0) openFileModal(i);
+  }
 }
 
 function ctParts(f) {
@@ -1220,16 +1246,24 @@ function renderContent() {
   const names = new Set([...folders.keys(), ...kickoffs.map(k => k.guestName).filter(Boolean)]);
   document.getElementById('ct-folders').innerHTML = [...names].map(n => `<option value="${esc(n)}">`).join('');
   if (!ctFiles.length) { list.innerHTML = '<div class="empty"><div class="empty-icon">📁</div><div>Todavía no hay archivos.</div></div>'; return; }
+  const meta = _mktData?.contentMeta || {};
   list.innerHTML = [...folders].map(([folder, files]) => `
     <div class="card-title" style="margin:6px 0 8px">${esc(folder)} <span style="font-weight:400;color:var(--ink3)">· ${files.length}</span></div>
     <div class="files">${files.map(f => {
+      const m = meta[f.pathname] || {};
       const isImage = /\.(jpe?g|png|webp|gif)$/i.test(f.name);
       const isVideo = /\.(mp4|mov|m4v|webm)$/i.test(f.name);
       return `<div class="file">
         <a class="file-thumb" href="${esc(f.url)}" target="_blank" rel="noopener">${isImage ? `<img src="${esc(f.url)}" loading="lazy" alt="">` : isVideo ? '🎬' : '🖼'}</a>
-        <div class="file-info"><div class="file-name">${esc(f.name)}</div>${fmtSize(f.size)} · ${new Date(f.uploadedAt).toLocaleDateString('es-CO')}</div>
+        <div class="file-info"><div class="file-name">${esc(f.name)}</div>${fmtSize(f.size)} · ${new Date(f.uploadedAt).toLocaleDateString('es-CO')}
+          ${m.date ? `<div style="margin-top:6px"><span class="chip chip-blue">📅 ${esc(m.date.split('-').reverse().join('/'))}</span></div>` : ''}
+          ${m.copy ? `<div class="file-copy">${esc(m.copy)}</div>` : ''}
+          ${m.comments ? `<div class="file-copy">💬 ${esc(m.comments)}</div>` : ''}
+        </div>
         <div class="file-actions">
           <a class="btn btn-gold btn-sm" href="${esc(f.downloadUrl)}">⬇ Descargar</a>
+          <button class="btn btn-ghost btn-sm" onclick="openFileModal(${f.i})">✏️ Copy y fecha</button>
+          ${m.copy ? `<button class="btn btn-ghost btn-sm" onclick="copyText(_mktData.contentMeta[ctFiles[${f.i}].pathname].copy, this)">📋 Copiar</button>` : ''}
           <button class="btn btn-danger btn-sm" style="margin-left:auto" onclick="deleteContent(${f.i})">Borrar</button>
         </div>
       </div>`;
@@ -1281,7 +1315,65 @@ async function deleteContent(i) {
   if (!confirm(`¿Borrar "${ctParts(f).name}"? No se puede recuperar.`)) return;
   const res = await fetch('/api/content?url=' + encodeURIComponent(f.url), { method: 'DELETE', headers: ctHeaders() });
   if (!res.ok) return alert('No se pudo borrar.');
+  await writeFileMeta(f.pathname, null);
   openContent();
+}
+
+// Re-read before writing: the row is shared, a stale copy would erase what another phone saved
+async function refreshMktData() {
+  const rows = await sbGet(`/rest/v1/kickoffs?id=eq.${MKT_ROW}&select=data`);
+  if (rows) _mktData = rows[0]?.data || {};
+  return !!rows;
+}
+
+async function writeFileMeta(path, value) {
+  if (!(await refreshMktData())) return false;
+  const all = { ...(_mktData.contentMeta || {}) };
+  if (value) all[path] = value; else delete all[path];
+  const data = { ..._mktData, contentMeta: all };
+  const res = await sbUpsert('/rest/v1/kickoffs', { id: MKT_ROW, data });
+  if (res.ok) _mktData = data;
+  return res.ok;
+}
+
+function openFileModal(i) {
+  const f = ctFiles[i];
+  const m = _mktData?.contentMeta?.[f.pathname] || {};
+  ctEditing = { path: f.pathname, name: ctParts(f).name };
+  document.getElementById('mf-name').textContent = ctEditing.name;
+  document.getElementById('mf-copy').value = m.copy || '';
+  document.getElementById('mf-comments').value = m.comments || '';
+  document.getElementById('mf-date').value = m.date || '';
+  document.getElementById('modal-file').classList.add('open');
+}
+function closeFileModal() { document.getElementById('modal-file').classList.remove('open'); }
+
+async function saveFileMeta() {
+  const btn = document.getElementById('mf-save');
+  const value = {
+    name: ctEditing.name,
+    copy: document.getElementById('mf-copy').value.trim(),
+    comments: document.getElementById('mf-comments').value.trim(),
+    date: document.getElementById('mf-date').value,
+  };
+  btn.disabled = true;
+  const ok = await writeFileMeta(ctEditing.path, value.copy || value.comments || value.date ? value : null).catch(() => false);
+  btn.disabled = false;
+  if (!ok) return alert('No se pudo guardar. Revisa la conexión e intenta otra vez.');
+  closeFileModal();
+  renderContent();
+}
+
+function openFromCal(path) {
+  ctPendingPath = path;
+  showTab('content');
+}
+
+async function copyText(text, btn) {
+  const label = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = '✅ Copiado'; }
+  catch { btn.textContent = 'No se pudo copiar'; }
+  setTimeout(() => { btn.textContent = label; }, 1500);
 }
 
 // ─── UTILS ───────────────────────────────────────────
