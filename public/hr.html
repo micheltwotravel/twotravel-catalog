@@ -290,6 +290,26 @@ let _allKickoffs = null;          // cached full kickoff list for clientes tab
 let _clientesMonthOffset = 0;     // month offset from today for clientes timeline
 let _clientesConcierge = 'all';   // filtro por concierge en Clientes ('all' | nombre | '__none')
 let _clientesStays = [];          // estancias dibujadas (para el detalle)
+let _panelDay = null;             // día que resumen las tarjetas de Clientes (null = hoy)
+let _kickoffsLoading = false;
+const HORARIO_DEFAULT = [
+  { team:"Finanzas",           icon:"💼", days:[1,2] },
+  { team:"Community Manager",  icon:"📱", days:[2] },
+  { team:"Project Manager",    icon:"📋", days:[2] },
+  { team:"Logistics",          icon:"🚗", days:[1,2] },
+  { team:"Chef",               icon:"🍽", days:[2] },
+  { team:"Jr Concierge",       icon:"👤", days:[2] },
+  { team:"Julián / Property",  icon:"🏡", days:[2] },
+  { team:"Two Lovers",         icon:"💑", days:[2,3] },
+];
+const CITY_STYLE = {
+  CTG: { color:'#0f7b83', bg:'#dcf0f1', name:'Cartagena' },
+  MDE: { color:'#d9487a', bg:'#fce4ec', name:'Medellín' },
+  '':  { color:'#64748b', bg:'#eceef2', name:'Sin ciudad' },
+};
+const cityStyle = c => CITY_STYLE[c] || CITY_STYLE[''];
+const MONTHS_SHORT_ES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const shortDate = iso => iso ? `${+iso.slice(8,10)} ${MONTHS_SHORT_ES[+iso.slice(5,7)-1]}` : '—';
 // ensure estructura
 if (!cultura.empMonth && !cultura.gallery) cultura = { empMonth: null, gallery: [], posts: [] };
 
@@ -2043,7 +2063,7 @@ const EVT_CARD = {
 };
 let turnosView = 'week';
 let turnosDay = null;        // yyyy-mm-dd de la vista Día (null = hoy)
-let turnosDayTeam = 'all';   // filtro de área en la vista Día
+let turnosDayTeam = 'col';   // por defecto Concierge y Logística de Colombia   // filtro de área en la vista Día
 let turnosMonthOffset = 0;
 let turnosPaint = ''; // shift picked in the template bar
 
@@ -2218,8 +2238,40 @@ function staffAvatarHtml(sv, size, fontSize) {
     : `<div style="width:${size};height:${size};border-radius:50%;background:${c};color:#fff;font-size:${fontSize}px;font-weight:700;display:flex;align-items:center;justify-content:center">${initials(sv.name)}</div>`;
 }
 
-// Vista para captura: tarjeta limpia del día (foto, nombre, área, turno) para pantallazo y WhatsApp
-let _capOnlyAssigned = true;
+// Tarjeta de una persona para un día (foto, nombre, área, fecha y turno)
+function dayCardHtml(sv, d, clickable) {
+  const t = getTurno(sv.id, d), def = shiftDef(t);
+  const x = new Date(d + 'T12:00:00');
+  const dateTxt = `${x.getDate()} de ${MONTHS_LONG[x.getMonth()].toLowerCase()} de ${x.getFullYear()}`;
+  const times = def && !def.off ? String(def.hours||'').split(/\s*[–-]\s*/) : [];
+  const photo = sv.photo
+    ? `<img src="${sv.photo.replace(/"/g,'&quot;')}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">`
+    : `<span style="font-size:40px;font-weight:700;color:#fff">${initials(sv.name)}</span>`;
+  const badge = def
+    ? `<span style="align-self:flex-start;background:${def.bg};color:${def.color};font-size:12px;font-weight:700;border-radius:6px;padding:3px 10px">${def.label}</span>
+       <div style="font-size:12px;font-weight:600;color:#1a1814">${times.length === 2 ? times[0] + ' - ' + times[1] : def.off ? 'Todo el día' : def.hours}</div>
+       ${t?.note ? `<div style="font-size:11px;color:#6b665f;line-height:1.3">${t.note}</div>` : ''}`
+    : `<span style="align-self:flex-start;background:#eceef0;color:#5b6168;font-size:12px;border-radius:6px;padding:3px 10px">Sin asignar</span><div style="color:#8a857d">—</div>`;
+  return `<div ${clickable ? `onclick="openShiftPicker('${sv.id}','${encodeURIComponent(sv.name)}','${d}',event)" title="Toca para asignar o cambiar el turno"` : ''} style="background:#fff;border:1px solid #e3dfd8;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;${clickable ? 'cursor:pointer' : ''}">
+    <div style="aspect-ratio:16/9;background:${TEAM_COLORS[sv.team] || '#8a857d'};display:flex;align-items:center;justify-content:center;overflow:hidden">${photo}</div>
+    <div style="padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px">
+      <div><div style="font-size:14px;font-weight:700;color:#1a1814;line-height:1.2">${sv.name}</div>
+        <div style="font-size:12px;color:#6b665f">${sv.team}</div></div>
+      <div style="font-size:11px;color:#6b665f">${dateTxt}${times.length === 2 ? ` ${times[0]} → ${times[1]}` : ''}</div>
+      ${badge}
+    </div>
+  </div>`;
+}
+
+function dayPeople(d, onlyAssigned) {
+  const teams = getEffectiveTeamOrder([...new Set(turnosStaff().map(x => x.team))]);
+  const inFilter = t => turnosDayTeam === 'all' ? true : turnosDayTeam === 'col' ? /colombia/i.test(t) : t === turnosDayTeam;
+  const people = teams.filter(inFilter).flatMap(t => getSortedTeamMembers(t));
+  return onlyAssigned ? people.filter(sv => shiftDef(getTurno(sv.id, d))) : people;
+}
+
+// Vista para captura: fecha, clientes del día con su concierge y tarjetas del equipo, para pantallazo y WhatsApp
+let _capOnlyAssigned = true, _capClients = true;
 function openCapture() {
   let ov = document.getElementById('captureOverlay');
   if (!ov) {
@@ -2235,60 +2287,40 @@ function closeCapture() { const ov = document.getElementById('captureOverlay'); 
 function paintCapture() {
   const ov = document.getElementById('captureOverlay');
   const d = turnosDay || ymd(new Date());
-  const wd = new Date(d + 'T12:00:00');
-  const dateLong = `${DAY_NAMES_LONG[wd.getDay()]} ${wd.getDate()} de ${MONTHS_LONG[wd.getMonth()].toLowerCase()} de ${wd.getFullYear()}`;
-  const teams = getEffectiveTeamOrder([...new Set(turnosStaff().map(x => x.team))]);
-  let people = teams.filter(t => turnosDayTeam === 'all' || t === turnosDayTeam).flatMap(t => getSortedTeamMembers(t));
-  if (_capOnlyAssigned) people = people.filter(sv => shiftDef(getTurno(sv.id, d)));
-  const cards = people.map(sv => {
-    const t = getTurno(sv.id, d), def = shiftDef(t), tc = TEAM_COLORS[sv.team] || '#6b7280';
-    const photo = sv.photo
-      ? `<img src="${sv.photo.replace(/"/g,'&quot;')}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">`
-      : `<span style="font-size:48px;font-weight:700;color:#fff">${initials(sv.name)}</span>`;
-    const badge = def
-      ? `<div style="border-radius:8px;background:${def.bg};border-left:3px solid ${def.color};padding:7px 10px">
-           <div style="font-size:13px;font-weight:700;color:${def.color}">${def.label}</div>
-           <div style="font-size:12px;color:${def.color};opacity:.9">${def.off ? 'Todo el día' : def.hours}</div>
-           ${t?.note ? `<div style="font-size:10px;color:${def.color};opacity:.85;margin-top:2px">${t.note}</div>` : ''}
-         </div>`
-      : `<div style="border-radius:8px;background:#f1efeb;padding:7px 10px;font-size:12px;color:#7a7570">Sin asignar</div>`;
-    return `<div style="background:#fff;border:1px solid #e3dfd8;border-radius:12px;overflow:hidden;display:flex;flex-direction:column">
-      <div style="aspect-ratio:4/3;background:${tc};display:flex;align-items:center;justify-content:center;overflow:hidden">${photo}</div>
-      <div style="padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px">
-        <div><div style="font-size:15px;font-weight:600;color:#1a1814;line-height:1.2">${sv.name}</div>
-          <div style="font-size:11px;color:#7a7570;margin-top:1px">${sv.team}</div></div>
-        ${badge}
-      </div>
-    </div>`;
-  }).join('');
-  const hol = holidayName(d);
+  const people = dayPeople(d, _capOnlyAssigned);
+  const stays = buildStays(_allKickoffs, parseDateStr(d), parseDateStr(d));
+  const check = (val, on, text) => `<label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" ${val?'checked':''} onchange="${on}=this.checked;paintCapture()"> ${text}</label>`;
   ov.innerHTML = `
     <div style="max-width:1100px;margin:0 auto;padding:14px 16px 40px">
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:12px;color:#5b564f">
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:12px;color:#5b564f">
         <button class="tbtn primary" onclick="closeCapture()">✕ Cerrar</button>
-        <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" ${_capOnlyAssigned?'checked':''} onchange="_capOnlyAssigned=this.checked;paintCapture()"> Solo personas con turno</label>
-        <span style="margin-left:auto">Toma el pantallazo del recuadro blanco (Cmd + Shift + 4) y mándalo al grupo.</span>
+        ${check(_capClients, '_capClients', 'Incluir clientes del día')}
+        ${check(_capOnlyAssigned, '_capOnlyAssigned', 'Solo personas con turno')}
+        <span style="margin-left:auto">Toma el pantallazo del recuadro (Cmd + Shift + 4) y mándalo al grupo.</span>
       </div>
-      <div style="background:#faf8f5;border:1px solid #d9d4cb;border-radius:16px;padding:22px 22px 26px">
-        <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1px solid #e3dfd8;padding-bottom:12px">
-          <span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;letter-spacing:.02em;color:#1a1814">Two Travel</span>
-          <span style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a08f6e">Turnos del día</span>
-          <span style="margin-left:auto;font-size:18px;font-weight:600;color:#1a1814">${dateLong}</span>
-          ${hol ? `<span style="font-size:11px;font-weight:600;color:#b91c1c;background:#fee2e2;border-radius:10px;padding:2px 9px">Festivo · ${hol}</span>` : ''}
+      <div style="background:#faf8f5;border:1px solid #d9d4cb;border-radius:16px;padding:20px">
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #e3dfd8;padding-bottom:12px;margin-bottom:14px">
+          ${bigDateHtml(d)}
+          <span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;color:#1a1814">Two Travel</span>
         </div>
-        ${people.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px">${cards}</div>`
-                        : `<div style="padding:40px;text-align:center;color:#7a7570">Aún no hay turnos asignados para este día.</div>`}
+        ${_capClients ? dayPanelsHtml(stays, d, false) : ''}
+        ${people.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px">${people.map(sv => dayCardHtml(sv, d, false)).join('')}</div>`
+                        : `<div style="padding:30px;text-align:center;color:#7a7570">Aún no hay turnos asignados para este día.</div>`}
       </div>
     </div>`;
 }
 
 function renderTurnosDay() {
   const d = turnosDay || (turnosDay = ymd(new Date()));
-  const today = ymd(new Date());
-  const wd = new Date(d + 'T12:00:00');
-  const title = `${DAY_NAMES_LONG[wd.getDay()]} ${wd.getDate()} de ${MONTHS_LONG[wd.getMonth()].toLowerCase()} de ${wd.getFullYear()}${d === today ? ' · hoy' : ''}`;
   const teams = getEffectiveTeamOrder([...new Set(turnosStaff().map(x => x.team))]);
-  if (turnosDayTeam !== 'all' && !teams.includes(turnosDayTeam)) turnosDayTeam = 'all';
+  if (!['all','col'].includes(turnosDayTeam) && !teams.includes(turnosDayTeam)) turnosDayTeam = 'col';
+  if (!_allKickoffs && !_kickoffsLoading) {
+    _kickoffsLoading = true;
+    fetchAllKickoffs().then(() => {
+      _kickoffsLoading = false;
+      if (_allKickoffs && currentTab === 'turnos' && turnosView === 'day') renderTurnos();
+    });
+  }
 
   document.getElementById('toolbar').innerHTML = `
     ${turnosTabs()}
@@ -2298,52 +2330,31 @@ function renderTurnosDay() {
     <button class="tbtn" onclick="moveTurnos(0)">Hoy</button>
     <button class="tbtn primary" onclick="openCapture()" title="Tarjeta limpia del día para tomar pantallazo y mandarla al grupo">📸 Vista para captura</button>
     <select onchange="turnosDayTeam=this.value;renderTurnos()" style="margin-left:auto;font-family:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:4px;background:var(--white)">
-      <option value="all">Todas las áreas</option>
+      <option value="col"${turnosDayTeam === 'col' ? ' selected' : ''}>Concierge y Logística (Colombia)</option>
+      <option value="all"${turnosDayTeam === 'all' ? ' selected' : ''}>Todas las áreas</option>
       ${teams.map(t => `<option value="${t.replace(/"/g,'&quot;')}"${t === turnosDayTeam ? ' selected' : ''}>${t}</option>`).join('')}
     </select>`;
 
-  const people = teams.filter(t => turnosDayTeam === 'all' || t === turnosDayTeam).flatMap(t => getSortedTeamMembers(t));
+  const people = dayPeople(d, false);
   let working = 0, off = 0, none = 0;
-  const cards = people.map(sv => {
-    const t = getTurno(sv.id, d), def = shiftDef(t);
-    if (!def) none++; else if (def.off) off++; else working++;
-    const tc = TEAM_COLORS[sv.team] || '#6b7280';
-    const enc = encodeURIComponent(sv.name);
-    const photo = sv.photo
-      ? `<img src="${sv.photo.replace(/"/g,'&quot;')}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">`
-      : `<span style="font-size:44px;font-weight:700;color:#fff;letter-spacing:.02em">${initials(sv.name)}</span>`;
-    const badge = def
-      ? `<div style="border-radius:8px;background:${def.bg};border-left:3px solid ${def.color};padding:7px 9px;display:flex;flex-direction:column;gap:2px">
-           <span style="font-size:12px;font-weight:700;color:${def.color};line-height:1.15">${def.label}</span>
-           <span style="font-size:11px;color:${def.color};opacity:.85">${def.hours}</span>
-           ${t?.note ? `<span style="font-size:10px;color:${def.color};opacity:.8;line-height:1.25">${t.note}</span>` : ''}
-         </div>`
-      : `<div style="border-radius:8px;background:var(--sand);padding:7px 9px;font-size:11px;color:var(--ink3)">Sin asignar</div>`;
-    return `<div onclick="openShiftPicker('${sv.id}','${enc}','${d}',event)" title="Toca para asignar o cambiar el turno" style="background:var(--white);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column">
-      <div style="aspect-ratio:4/3;background:${tc};display:flex;align-items:center;justify-content:center;overflow:hidden">${photo}</div>
-      <div style="padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px">
-        <div><div style="font-size:14px;font-weight:600;color:var(--ink);line-height:1.2">${sv.name}</div>
-          <div style="font-size:11px;color:${tc};font-weight:500;margin-top:1px">${sv.team}</div></div>
-        ${badge}
-      </div>
-    </div>`;
-  }).join('');
+  people.forEach(sv => { const def = shiftDef(getTurno(sv.id, d)); if (!def) none++; else if (def.off) off++; else working++; });
 
-  const evs = dayEvents(d);
-  const eventsBox = `<div style="background:var(--white);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:8px;padding:10px 12px;margin-bottom:14px">
-      <div style="font-size:11px;font-weight:600;color:var(--ink2);margin-bottom:4px">🔑 Check-ins / outs / botes del día${_eventsLoading ? ' <span style="color:var(--gold)">⟳</span>' : ''}</div>
-      ${evs.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px">${evs.map((ev,i) => eventCard(ev, d, i)).join('')}</div>`
-                   : `<div style="font-size:11px;color:var(--ink3)">Sin check-ins, check-outs ni botes este día.</div>`}
-    </div>`;
+  _clientesStays = [];
+  const panels = _allKickoffs
+    ? dayPanelsHtml(buildStays(_allKickoffs, parseDateStr(d), parseDateStr(d)), d)
+    : `<div style="padding:14px;color:var(--ink3);font-size:12px"><span style="color:var(--gold)">⟳</span> Cargando clientes…</div>`;
+  // Eventos agregados a mano desde el horario (no son estancias)
+  const extra = dayEvents(d).map((ev, i) => ({ ev, i })).filter(o => o.ev._manual && !o.ev._fromStay);
 
   document.getElementById('content').innerHTML = `
-    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px">
-      <h2 style="margin:0;font-size:20px;font-weight:600;color:${d === today ? 'var(--gold)' : 'var(--ink)'}">${title}</h2>
-      ${holidayName(d)?`<span style="font-size:11px;font-weight:600;color:#b91c1c;background:#fee2e2;border-radius:10px;padding:2px 9px">Festivo · ${holidayName(d)}</span>`:''}
+    <div style="margin-bottom:12px">${bigDateHtml(d)}</div>
+    ${panels}
+    ${extra.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin-bottom:14px">${extra.map(o => eventCard(o.ev, d, o.i)).join('')}</div>` : ''}
+    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+      <h2 style="margin:0;font-size:17px;font-weight:600;color:var(--ink)">Equipo del día</h2>
       <span style="font-size:12px;color:var(--ink3)">${working} trabajando · ${off} con tiempo libre · ${none} sin asignar</span>
     </div>
-    ${eventsBox}
-    ${people.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px">${cards}</div>`
+    ${people.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px">${people.map(sv => dayCardHtml(sv, d, true)).join('')}</div>`
                     : `<div class="empty"><div class="empty-icon">🕐</div>No hay personas en esta área.</div>`}`;
 }
 
@@ -2647,7 +2658,7 @@ function isColombiaTrip(d) {
 
 async function fetchWeekClients(days) {
   try {
-    const res = await fetch(`${SB_URL}/rest/v1/kickoffs?select=data`, {
+    const res = await fetch(`${SB_URL}/rest/v1/kickoffs?select=data&id=not.like.finance_*&id=not.like.hr_*`, {
       headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
     });
     if (!res.ok) return {};
@@ -3031,16 +3042,6 @@ function pagosBankColor(b) {
 // ══════════════════════════════════════════════
 // HORARIO FIJO
 // ══════════════════════════════════════════════
-const HORARIO_DEFAULT = [
-  { team:"Finanzas",           icon:"💼", days:[1,2] },
-  { team:"Community Manager",  icon:"📱", days:[2] },
-  { team:"Project Manager",    icon:"📋", days:[2] },
-  { team:"Logistics",          icon:"🚗", days:[1,2] },
-  { team:"Chef",               icon:"🍽", days:[2] },
-  { team:"Jr Concierge",       icon:"👤", days:[2] },
-  { team:"Julián / Property",  icon:"🏡", days:[2] },
-  { team:"Two Lovers",         icon:"💑", days:[2,3] },
-];
 
 function loadHorario() {
   try {
@@ -3246,7 +3247,7 @@ function renderPagos() {
 async function fetchAllKickoffs() {
   if (_allKickoffs) return _allKickoffs;
   try {
-    const res = await fetch(`${SB_URL}/rest/v1/kickoffs?select=data`, {
+    const res = await fetch(`${SB_URL}/rest/v1/kickoffs?select=data&id=not.like.finance_*&id=not.like.hr_*`, {
       headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
     });
     if (!res.ok) return [];
@@ -3266,229 +3267,229 @@ function clientNights(arrivalDate, departureDate) {
   return Math.round((b - a) / 86400000);
 }
 
+// ── Piezas compartidas: Clientes y vista Día ──────────────────────────
+
+// Estancias (automáticas y manuales) que tocan el rango [rangeStart, rangeEnd]
+function buildStays(kickoffs, rangeStart, rangeEnd) {
+  const from = ymd(rangeStart), to = ymd(rangeEnd);
+  const touches = (a, b, botes) => !(a > rangeEnd || b < rangeStart) || botes.some(x => x >= from && x <= to);
+  const stays = [];
+  (kickoffs || []).forEach(d => {
+    const addStay = (arr, dep) => {
+      if (!arr) return;
+      const a = parseDateStr(arr), b = dep ? parseDateStr(dep) : addDays(a, 1);
+      const allB = kickoffBotes(d);
+      const botes = d.arrivalDate2 ? allB.filter(x => x >= arr && x <= (dep || arr)) : allB;
+      if (!touches(a, b, botes)) return;
+      const raw = (d.city||d.Ciudad||d.destinacion||d.destination||'').toLowerCase();
+      const city = /mde|medell/.test(raw) ? 'MDE' : /ctg|cartagena/.test(raw) ? 'CTG' : '';
+      stays.push({ name: (d.guestName || d.tripName || '').trim() || 'Sin nombre', city, concierge: kickoffConcierge(d), botes,
+        arrivalDate: arr, departureDate: dep, a, b, nights: clientNights(arr, dep), pax: d.pax||d.groupSize||d.guests||d.numberOfGuests||'' });
+    };
+    addStay(d.arrivalDate, d.departureDate);
+    if (d.arrivalDate2) addStay(d.arrivalDate2, d.departureDate2);
+  });
+  manualClientStays.forEach((m, mi) => {
+    const a = parseDateStr(m.arrivalDate), b = m.departureDate ? parseDateStr(m.departureDate) : addDays(a, 1);
+    const botes = [...(m.botes||[])].sort();
+    if (!touches(a, b, botes)) return;
+    stays.push({ name: m.name, city: m.city||'', concierge: m.concierge||'', arrivalDate: m.arrivalDate, departureDate: m.departureDate||m.arrivalDate,
+      a, b, nights: clientNights(m.arrivalDate, m.departureDate), pax: m.pax||'', botes, _manual: true, _mi: mi });
+  });
+  return stays.sort((x, y) => x.a - y.a);
+}
+
+// Foto del concierge de la estancia; si no tiene concierge, las iniciales del cliente
+function stayAvatar(st, size) {
+  const color = cityStyle(st.city).color;
+  if (st.concierge) return conciergeAvatarHtml(st.concierge, color, size, Math.round(size * .28));
+  const ini = st.name.split(' ').slice(0,2).map(w => w[0]||'').join('').toUpperCase();
+  return `<div title="Sin concierge asignado" style="width:${size}px;height:${size}px;border-radius:50%;border:2.5px solid ${color};box-sizing:border-box;flex-shrink:0;background:#fff;color:${color};font-size:${Math.round(size*.28)}px;font-weight:700;display:flex;align-items:center;justify-content:center">${ini}</div>`;
+}
+
+// Las cuatro tarjetas del día: quién llega, quién sale, quién tiene bote y quién está hospedado, con la foto de su concierge
+function dayPanelsHtml(stays, date, clickable = true) {
+  const arriving  = stays.filter(x => x.arrivalDate === date);
+  const departing = stays.filter(x => x.departureDate === date);
+  const boats     = stays.filter(x => (x.botes||[]).includes(date));
+  const hosted    = stays.filter(x => x.arrivalDate <= date && date < (x.departureDate || x.arrivalDate));
+  const isToday = date === ymd(new Date());
+  const who = x => conciergeFirstNames(x.concierge).join(', ');
+  const withWho = x => who(x) ? ` con ${who(x)}` : ' · sin concierge';
+  const item = (x, sub) => {
+    const c = cityStyle(x.city);
+    const i = _clientesStays.push(x) - 1;
+    return `<div ${clickable ? `onclick="showStayDetail(${i})"` : ''} style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #eeece8;${clickable ? 'cursor:pointer' : ''}">
+      ${stayAvatar(x, 40)}
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:600;color:#1a1814;line-height:1.25">${x.name}</div>
+        <div style="font-size:11px;color:#6b665f;line-height:1.35">${sub}</div>
+        <div style="font-size:11px;color:${c.color};font-weight:500">⌂ ${c.name}</div>
+      </div>
+      ${x.nights > 0 ? `<span style="font-size:10px;font-weight:700;color:${c.color};background:${c.bg};border-radius:20px;padding:3px 8px;white-space:nowrap">${x.nights} ${x.nights === 1 ? 'noche' : 'noches'}</span>` : ''}
+    </div>`;
+  };
+  const panel = (list, color, title, hint, empty, body) => `<div style="background:#fff;border:1px solid #e3dfd8;border-radius:14px;padding:12px 14px;min-width:0">
+      <div style="display:flex;align-items:baseline;gap:7px;margin-bottom:6px">
+        <span style="font-size:24px;font-weight:700;color:${color};line-height:1">${list.length}</span>
+        <span style="font-size:13px;font-weight:600;color:#1a1814">${title}</span>
+        <span style="font-size:11px;color:#8a857d">${hint}</span>
+      </div>
+      ${list.length ? body : `<div style="font-size:11px;color:#8a857d;padding:6px 0">${empty}</div>`}
+    </div>`;
+  const hoy = isToday ? 'hoy' : 'este día';
+  const hostedBody = ['CTG','MDE',''].map(city => {
+    const g = hosted.filter(x => x.city === city);
+    return g.length ? `<div style="font-size:11px;font-weight:600;color:${cityStyle(city).color};margin-top:6px">${cityStyle(city).name} · ${g.length}</div>` +
+      g.map(x => item(x, `${x.arrivalDate === date ? (isToday ? 'Llegó hoy' : 'Llega este día') : 'Llegó ' + shortDate(x.arrivalDate)}, sale ${shortDate(x.departureDate)}${withWho(x)}`)).join('') : '';
+  }).join('');
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px;align-items:start">
+    ${panel(arriving, '#059669', 'Llegan', 'Check-in', `Sin check-in ${hoy}`, arriving.map(x => item(x, `Sale ${shortDate(x.departureDate)}${withWho(x)}`)).join(''))}
+    ${panel(departing, '#c2410c', 'Salen', 'Check-out', `Sin check-out ${hoy}`, departing.map(x => item(x, `Llegó ${shortDate(x.arrivalDate)}${withWho(x)}`)).join(''))}
+    ${panel(boats, '#0369a1', '⛵ Día de bote', '', `Sin día de bote ${hoy}`, boats.map(x => item(x, `Sale ${shortDate(x.departureDate)}${withWho(x)}`)).join(''))}
+    ${panel(hosted, '#1a1814', 'Hospedados', '', `Sin huéspedes ${hoy}`, hostedBody)}
+  </div>`;
+}
+
+// Fecha grande ("Miércoles 23 diciembre 2026 · Hoy")
+function bigDateHtml(date) {
+  const x = new Date(date + 'T12:00:00'), hol = holidayName(date);
+  return `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+    <span style="font-size:15px;color:#6b665f">${DAY_NAMES_LONG[x.getDay()]}</span>
+    <span style="font-size:52px;font-weight:700;line-height:1;color:#1a1814">${x.getDate()}</span>
+    <span style="font-size:22px;color:#4a4640">${MONTHS_LONG[x.getMonth()].toLowerCase()} ${x.getFullYear()}</span>
+    ${date === ymd(new Date()) ? '<span style="font-size:12px;font-weight:700;color:var(--gold)">Hoy</span>' : ''}
+    ${hol ? `<span style="font-size:11px;font-weight:600;color:#b91c1c;background:#fee2e2;border-radius:10px;padding:2px 9px">Festivo · ${hol}</span>` : ''}
+  </div>`;
+}
+function movePanelDay(step) {
+  _panelDay = step ? shiftYmd(_panelDay || ymd(new Date()), step) : null;
+  renderClientesTab();
+}
+function setPanelDay(date) {
+  _panelDay = date; renderClientesTab();
+  document.getElementById('clientes-panels')?.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
 function renderClientesTab() {
   const toolbar = document.getElementById('toolbar');
   const content = document.getElementById('content');
+  const today = ymd(new Date());
+  const panelDay = _panelDay || today;
 
-  // date range: 35-day window starting 2 days before today in the current month offset
-  const baseDate = new Date();
-  baseDate.setMonth(baseDate.getMonth() + _clientesMonthOffset);
-  const yr = baseDate.getFullYear(), mo = baseDate.getMonth();
-  const rangeStart = new Date(yr, mo, 1);
-  const daysInMonth = new Date(yr, mo+1, 0).getDate();
-  const rangeEnd = new Date(yr, mo, daysInMonth);
-
-  // Build days array
+  // Ventana corrida de 35 días que arranca 3 días antes de hoy (se mueve de 2 en 2 semanas)
+  const rangeStart = addDays(parseDateStr(today), -3 + _clientesMonthOffset * 14);
   const days = [];
-  for (let d = new Date(rangeStart); d <= rangeEnd; d = addDays(d,1)) days.push(isoDate(d));
-
-  const today = isoDate(new Date());
-  const MONTH_NAMES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-  const monthLabel = `${MONTH_NAMES[mo]} ${yr}`;
+  for (let i = 0; i < 35; i++) days.push(ymd(addDays(rangeStart, i)));
+  const rangeEnd = parseDateStr(days[days.length - 1]);
 
   toolbar.innerHTML = `
-    <button class="tbtn" onclick="_clientesMonthOffset--;_allKickoffs=null;renderClientesTab()">← Anterior</button>
-    <button class="tbtn primary" onclick="_clientesMonthOffset=0;_allKickoffs=null;renderClientesTab()">Hoy</button>
-    <button class="tbtn" onclick="_clientesMonthOffset++;_allKickoffs=null;renderClientesTab()">Siguiente →</button>
-    <span style="margin-left:12px;font-size:13px;font-weight:500;color:var(--ink)">${monthLabel}</span>
+    <button class="tbtn" onclick="_clientesMonthOffset--;renderClientesTab()">← Anterior</button>
+    <button class="tbtn primary" onclick="_clientesMonthOffset=0;_panelDay=null;_allKickoffs=null;renderClientesTab()">Hoy</button>
+    <button class="tbtn" onclick="_clientesMonthOffset++;renderClientesTab()">Siguiente →</button>
+    <span style="margin-left:12px;font-size:13px;font-weight:500;color:var(--ink)">${shortDate(days[0])} – ${shortDate(days[days.length-1])}</span>
     <span title="Aquí solo salen los clientes de Colombia (Cartagena, Medellín…)" style="font-size:11px;color:var(--ink3);border:1px solid var(--border2);border-radius:20px;padding:2px 10px">🇨🇴 Solo Colombia</span>
     <button class="tbtn" onclick="openAddManualStay()" style="margin-left:auto;background:var(--gold);color:#fff;border-color:var(--gold)">+ Cliente manual</button>`;
 
   if (!_allKickoffs) content.innerHTML = `<div style="text-align:center;padding:40px;color:var(--ink3)"><span style="color:var(--gold)">⟳</span> Cargando clientes…</div>`;
 
-  fetchAllKickoffs().then(kickoffs => {
+  Promise.all([fetchAllKickoffs(), loadStaffCloud()]).then(([kickoffs]) => {
     if (currentTab !== 'clientes') return;
+    _clientesStays = [];
+    const stays = buildStays(kickoffs, rangeStart, rangeEnd);
+    let panelStays = buildStays(kickoffs, parseDateStr(panelDay), parseDateStr(panelDay));
 
-    // Build active stays list (clients with stays overlapping this month)
-    const stays = [];
-    kickoffs.forEach(d => {
-      const addStay = (arr, dep, idx) => {
-        if (!arr) return;
-        const a = parseDateStr(arr);
-        const b = dep ? parseDateStr(dep) : addDays(a, 1);
-        // overlaps range?
-        if (a > rangeEnd || b < rangeStart) return;
-        const name = (d.guestName || d.tripName || '').trim() || 'Sin nombre';
-        const rawCity = (d.city||d.Ciudad||d.destinacion||d.destination||'').toLowerCase();
-        const city = rawCity.includes('mde')||rawCity.includes('medellin')||rawCity.includes('medellín') ? 'MDE'
-                   : rawCity.includes('ctg')||rawCity.includes('cartagena') ? 'CTG' : '';
-        const concierge = kickoffConcierge(d);
-        const allB = kickoffBotes(d);
-        const botes = d.arrivalDate2 ? allB.filter(x => x >= arr && x <= (dep || arr)) : allB;
-        const nights = clientNights(arr, dep);
-        stays.push({ name, city, concierge, botes, arrivalDate: arr, departureDate: dep, a, b, nights, pax: d.pax||d.groupSize||d.guests||d.numberOfGuests||'' });
-      };
-      addStay(d.arrivalDate, d.departureDate, 0);
-      if (d.arrivalDate2) addStay(d.arrivalDate2, d.departureDate2, 1);
-    });
-
-    // Add manual stays
-    manualClientStays.forEach(m => {
-      const a = parseDateStr(m.arrivalDate);
-      const b = m.departureDate ? parseDateStr(m.departureDate) : addDays(a,1);
-      if (a > rangeEnd || b < rangeStart) return;
-      stays.push({ name: m.name, city: m.city||'', concierge: m.concierge||'', arrivalDate: m.arrivalDate, departureDate: m.departureDate||m.arrivalDate, a, b, nights: clientNights(m.arrivalDate, m.departureDate), pax: m.pax||'', botes: [...(m.botes||[])].sort(), _manual: true, _mi: manualClientStays.indexOf(m) });
-    });
-
-    // Sort by arrival date
-    stays.sort((a,b) => a.a - b.a);
-
-    // Filtro por concierge (los contadores se calculan sobre todo el mes)
+    // Filtro por concierge (los contadores salen de todo lo que se ve)
     const cCounts = {}; let sinConcierge = 0;
-    stays.forEach(s => { const ks = conciergeFirstNames(s.concierge); if (!ks.length) sinConcierge++; [...new Set(ks)].forEach(k => cCounts[k] = (cCounts[k]||0) + 1); });
-    const totalStays = stays.length;
-    if (_clientesConcierge !== 'all') {
-      const keep = stays.filter(s => _clientesConcierge === '__none' ? !conciergeFirstNames(s.concierge).length : conciergeFirstNames(s.concierge).includes(_clientesConcierge));
-      stays.length = 0; keep.forEach(s => stays.push(s));
-    }
-    _clientesStays = stays;
+    stays.forEach(x => { const ks = conciergeFirstNames(x.concierge); if (!ks.length) sinConcierge++; [...new Set(ks)].forEach(k => cCounts[k] = (cCounts[k]||0) + 1); });
+    const match = x => _clientesConcierge === 'all' ? true : _clientesConcierge === '__none' ? !conciergeFirstNames(x.concierge).length : conciergeFirstNames(x.concierge).includes(_clientesConcierge);
+    const shown = stays.filter(match);
+    panelStays = panelStays.filter(match);
 
-    // Today summary
-    const todayDate = parseDateStr(today);
-    const todayStays = stays.filter(s => s.a <= todayDate && s.b > todayDate);
-    const arriving  = stays.filter(s => s.arrivalDate === today);
-    const departing = stays.filter(s => s.departureDate === today);
-    const botesHoy  = stays.filter(s => (s.botes||[]).includes(today));
-
-    // Color by city/concierge
-    const CITY_COLOR = { CTG: {color:'#be185d',bg:'#fce7f3'}, MDE: {color:'#7c3aed',bg:'#ede9fe'}, '': {color:'#0891b2',bg:'#cffafe'} };
-    const getStyle = (s) => CITY_COLOR[s.city] || CITY_COLOR[''];
-
-    // DAY headers — group by week label
-    const DAY_LETTERS = ['D','L','Ma','X','J','V','S'];
-
-    // Summary cards
-    const summaryHtml = `
-    <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
-      <div style="flex:1;min-width:140px;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 18px;border-left:3px solid #059669">
-        <div style="font-size:22px;font-weight:700;color:#059669">${arriving.length}</div>
-        <div style="font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px">⬆ Llegan hoy</div>
-        ${arriving.map(s=>`<div style="font-size:10px;color:var(--ink3);margin-top:4px">${s.name}${s.city?' · '+s.city:''}</div>`).join('')}
+    const chip = (key, label, n) => {
+      const on = _clientesConcierge === key;
+      const face = key !== 'all' && key !== '__none' ? conciergeAvatarHtml(label, on ? '#fff' : '#0f7b83', 24, 8) : '';
+      return `<button onclick="_clientesConcierge='${key}';renderClientesTab()" style="display:flex;align-items:center;gap:6px;font-family:inherit;font-size:12px;padding:${face ? '3px 12px 3px 4px' : '7px 14px'};border-radius:24px;cursor:pointer;border:1px solid ${on?'var(--ink)':'var(--border2)'};background:${on?'var(--ink)':'var(--white)'};color:${on?'#fff':'var(--ink2)'}">${face}${label} <span style="opacity:.65">${n}</span></button>`;
+    };
+    const headHtml = `
+      <div id="clientes-panels" style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+        ${bigDateHtml(panelDay)}
+        <div style="display:flex;gap:4px"><button class="tbtn" onclick="movePanelDay(-1)">‹</button><button class="tbtn" onclick="movePanelDay(0)">Hoy</button><button class="tbtn" onclick="movePanelDay(1)">›</button></div>
       </div>
-      <div style="flex:1;min-width:140px;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 18px;border-left:3px solid #7c3aed">
-        <div style="font-size:22px;font-weight:700;color:#7c3aed">${departing.length}</div>
-        <div style="font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px">⬇ Salen hoy</div>
-        ${departing.map(s=>`<div style="font-size:10px;color:var(--ink3);margin-top:4px">${s.name}${s.city?' · '+s.city:''}</div>`).join('')}
+      ${dayPanelsHtml(panelStays, panelDay)}
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+        ${chip('all','Todo el equipo',stays.length)}
+        ${Object.keys(cCounts).sort((a,b)=>cCounts[b]-cCounts[a]||a.localeCompare(b)).map(k=>chip(k.replace(/'/g,''),k,cCounts[k])).join('')}
+        ${sinConcierge ? chip('__none','Sin concierge',sinConcierge) : ''}
+        <input id="clientes-search" oninput="filterClientesRows(this.value)" placeholder="Buscar reserva por nombre" style="margin-left:auto;min-width:220px;font-family:inherit;font-size:12px;padding:8px 14px;border:1px solid var(--border2);border-radius:24px;background:var(--white)">
       </div>
-      <div style="flex:1;min-width:140px;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 18px;border-left:3px solid #0369a1">
-        <div style="font-size:22px;font-weight:700;color:#0369a1">${botesHoy.length}</div>
-        <div style="font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px">⛵ Día de bote</div>
-        ${botesHoy.length ? botesHoy.map(s=>`<div style="font-size:10px;color:var(--ink3);margin-top:4px">${s.name}${s.city?' · '+s.city:''}</div>`).join('') : `<div style="font-size:10px;color:var(--ink3);margin-top:4px">Sin bote hoy</div>`}
-      </div>
-      <div style="flex:1;min-width:140px;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 18px;border-left:3px solid var(--gold)">
-        <div style="font-size:22px;font-weight:700;color:var(--gold)">${todayStays.length}</div>
-        <div style="font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px">🏨 Hospedados</div>
-        ${todayStays.slice(0,3).map(s=>`<div style="font-size:10px;color:var(--ink3);margin-top:4px">${s.name}${s.city?' · '+s.city:''}</div>`).join('')}
-        ${todayStays.length>3?`<div style="font-size:10px;color:var(--ink3)">+${todayStays.length-3} más</div>`:''}
-      </div>
-      <div style="flex:1;min-width:140px;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 18px;border-left:3px solid var(--ink3)">
-        <div style="font-size:22px;font-weight:700;color:var(--ink)">${stays.length}</div>
-        <div style="font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px">📋 Este mes</div>
-        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-          ${Object.entries(stays.reduce((acc,s)=>{const k=s.city||'otros';acc[k]=(acc[k]||0)+1;return acc;},{})).map(([c,n])=>`<span style="font-size:9px;background:${CITY_COLOR[c]?.bg||'#f3f4f6'};color:${CITY_COLOR[c]?.color||'#374151'};padding:1px 6px;border-radius:10px">${c==='otros'?'Otros':c} ${n}</span>`).join('')}
-        </div>
-      </div>
-    </div>`;
+      <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--ink3);margin-bottom:8px">
+        <span><span style="color:#059669">●</span> Check-in</span><span><span style="color:#c2410c">■</span> Check-out</span><span>⛵ Día de bote</span>
+        <span><span style="color:${CITY_STYLE.CTG.color}">▬</span> Cartagena</span><span><span style="color:${CITY_STYLE.MDE.color}">▬</span> Medellín</span>
+        <span>Toca una estancia para ver el detalle, o un día para ver su resumen</span>
+      </div>`;
 
-    const chip = (key, label, n) => `<button onclick="_clientesConcierge='${key}';renderClientesTab()" style="font-family:inherit;font-size:12px;padding:5px 12px;border-radius:20px;cursor:pointer;border:1px solid ${_clientesConcierge===key?'var(--ink)':'var(--border2)'};background:${_clientesConcierge===key?'var(--ink)':'var(--white)'};color:${_clientesConcierge===key?'#fff':'var(--ink2)'}">${label} <span style="opacity:.65">${n}</span></button>`;
-    const filterHtml = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
-      ${chip('all','Todo el equipo',totalStays)}
-      ${Object.keys(cCounts).sort((a,b)=>cCounts[b]-cCounts[a]||a.localeCompare(b)).map(k=>chip(k.replace(/'/g,''),k,cCounts[k])).join('')}
-      ${sinConcierge ? chip('__none','Sin concierge',sinConcierge) : ''}
-      <input id="clientes-search" oninput="filterClientesRows(this.value)" placeholder="Buscar reserva por nombre" style="margin-left:auto;min-width:200px;font-family:inherit;font-size:12px;padding:6px 12px;border:1px solid var(--border2);border-radius:20px;background:var(--white)">
-    </div>
-    <div style="font-size:11px;color:var(--ink3);margin:-4px 0 10px"><span style="color:#059669">●</span> Llegada · <span style="color:#dc2626">■</span> Salida · ⛵ Día de bote · <span style="color:var(--gold)">┃</span> Hoy · Toca una estancia para ver el detalle</div>`;
-
-    if (!stays.length) {
-      content.innerHTML = filterHtml + summaryHtml + `<div style="text-align:center;padding:40px;color:var(--ink3);background:var(--white);border:1px solid var(--border);border-radius:8px">Sin reservas activas este mes.</div>`;
+    if (!shown.length) {
+      content.innerHTML = headHtml + `<div style="text-align:center;padding:40px;color:var(--ink3);background:var(--white);border:1px solid var(--border);border-radius:14px">Sin reservas en estas fechas</div>`;
       return;
     }
 
-    // Timeline table
-    const COL_W = 36; // px per day
-    const NAME_W = 180;
-
-    // Header row: day numbers
-    const headerCells = days.map(d => {
-      const dt = parseDateStr(d);
-      const isToday = d === today;
-      const dow = DAY_LETTERS[dt.getDay()];
-      const dayNum = dt.getDate();
-      return `<th style="width:${COL_W}px;min-width:${COL_W}px;padding:3px 0;text-align:center;font-size:9px;font-weight:${isToday?700:400};color:${isToday?'var(--gold)':'var(--ink3)'};border-right:1px solid var(--border2);background:${isToday?'#fef9f0':'var(--sand)'}${dt.getDay()===0||dt.getDay()===6?';opacity:.6':''}">
-        <div>${dow}</div>
-        <div style="font-size:11px;color:${isToday?'var(--gold)':'var(--ink)'};font-weight:${isToday?700:400}">${dayNum}</div>
+    // Línea de tiempo
+    const W = 40, NAME_W = 220, N = days.length, TW = W * N;
+    const dayIdx = x => Math.round((x - rangeStart) / 86400000);
+    const isWeekend = d => [0,6].includes(parseDateStr(d).getDay());
+    const months = [];
+    days.forEach(d => { const k = d.slice(0,7); if (!months.length || months[months.length-1].k !== k) months.push({ k, n:0 }); months[months.length-1].n++; });
+    const monthRow = months.map(m => `<th colspan="${m.n}" style="background:var(--white);text-align:left;padding:6px 6px 0;font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden">${MONTHS_LONG[+m.k.slice(5)-1].toLowerCase()} ${m.k.slice(0,4)}</th>`).join('');
+    const dayRow = days.map(d => {
+      const dt = parseDateStr(d), isT = d === today, sel = d === panelDay;
+      return `<th onclick="setPanelDay('${d}')" title="${holidayName(d) ? 'Festivo · ' + holidayName(d) : 'Ver el resumen de este día'}" style="width:${W}px;min-width:${W}px;padding:3px 0 6px;cursor:pointer;background:${isWeekend(d)?'#f6f5f2':'var(--white)'};border-bottom:1px solid var(--border)">
+        <div style="font-size:9px;font-weight:400;color:${holidayName(d)?'#b91c1c':'var(--ink3)'}">${['D','L','M','M','J','V','S'][dt.getDay()]}</div>
+        <div style="display:inline-block;min-width:24px;border-radius:8px;font-size:12px;font-weight:700;padding:2px 0;background:${isT?'#e8a317':'transparent'};color:${isT?'#fff':holidayName(d)?'#b91c1c':'var(--ink)'};box-shadow:${sel&&!isT?'0 0 0 1.5px var(--ink)':'none'}">${dt.getDate()}</div>
       </th>`;
     }).join('');
 
-    // Client rows
-    const bodyRows = stays.map((s, si) => {
-      const st = getStyle(s);
-      const initN = s.name.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+    // Fondo común a todas las filas: fines de semana y línea de hoy
+    const ti = days.indexOf(today);
+    const bg = days.map((d,i) => `<div style="position:absolute;left:${i*W}px;top:0;bottom:0;width:${W}px;box-sizing:border-box;border-right:1px solid #efedea;background:${isWeekend(d)?'#f6f5f2':'transparent'}"></div>`).join('')
+      + (ti >= 0 ? `<div style="position:absolute;left:${ti*W + W/2}px;top:0;bottom:0;width:2px;background:#e8a317"></div>` : '');
+    const dot = (side, color, glyph) => `<span style="position:absolute;${side}:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;color:${color};font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">${glyph}</span>`;
 
-      const cells = days.map(d => {
-        const dt = parseDateStr(d);
-        const isToday = d === today;
-        const inStay  = dt >= s.a && dt < s.b;
-        const isFirst = d === s.arrivalDate;
-        const isLastDay = s.departureDate && d === isoDate(addDays(s.b,-1));
-        const onlyDay = isFirst && isLastDay;
-
-        const isBote = (s.botes||[]).includes(d);
-        const botePill = `<span style="background:#fff;border:1.5px solid #0369a1;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0" title="Día de bote">⛵</span>`;
-        if (!inStay) {
-          return `<td onclick="showStayDetail(${si})" style="width:${COL_W}px;border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);background:${isToday?'#fef9f0':''};${isBote?'text-align:center;cursor:pointer':''}">${isBote?botePill:''}</td>`;
-        }
-
-        const radius = onlyDay ? '20px' : isFirst ? '20px 0 0 20px' : isLastDay ? '0 20px 20px 0' : '0';
-        const showLabel = isFirst;
-        const nightsLabel = s.nights > 0 ? `${s.nights}n` : '';
-
-        return `<td onclick="showStayDetail(${si})" style="width:${COL_W}px;border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);padding:3px 0;background:${isToday?'#fef9f0':''};cursor:pointer">
-          <div style="background:${st.color};border-radius:${radius};height:28px;display:flex;align-items:center;gap:3px;${isFirst?'padding-left:8px':''}${isLastDay&&!isFirst?'padding-right:4px':''}overflow:hidden;white-space:nowrap;${isBote&&!isFirst?'justify-content:center':''}" title="${s.name}${s.city?' · '+s.city:''}${s.nights?' · '+s.nights+' noches':''}">
-            ${showLabel?`<span style="font-size:9px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:${COL_W*4}px">${nightsLabel}</span>`:''}${isBote?botePill:''}
-          </div>
-        </td>`;
-      }).join('');
-
-      const manualTag = s._manual ? `<span onclick="event.stopPropagation();deleteManualStay('${s.name}','${s.arrivalDate}')" title="Eliminar cliente manual" style="cursor:pointer;font-size:9px;background:#fef3c7;color:#92400e;padding:0 4px;border-radius:3px;margin-left:4px;flex-shrink:0">✎ ✕</span>` : '';
-      return `<tr data-name="${s.name.toLowerCase().replace(/"/g,'')}">
-        <td onclick="showStayDetail(${si})" style="cursor:pointer;position:sticky;left:0;z-index:2;background:var(--white);border-bottom:1px solid var(--border2);border-right:2px solid var(--border);padding:6px 10px;min-width:${NAME_W}px;max-width:${NAME_W}px${s._manual?';border-left:3px solid #d97706':''}">
-          <div style="display:flex;align-items:center;gap:8px">
-            ${s.concierge ? conciergeAvatarHtml(s.concierge, st.color, 34, 9) : `<div style="width:28px;height:28px;border-radius:50%;background:${st.color};color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;${s._manual?'border:2px dashed #d97706':''}">${initN}</div>`}
-            <div style="overflow:hidden;flex:1;min-width:0">
-              <div style="font-size:12px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px">${s.name}${manualTag}</div>
-              <div style="font-size:10px;color:var(--ink3)">${[s.city,s.nights?s.nights+' noches':'',s.concierge].filter(Boolean).join(' · ')}</div>
+    const bodyRows = shown.map(x => {
+      const c = cityStyle(x.city), i = _clientesStays.push(x) - 1;
+      const from = dayIdx(x.a)*W + W/2 - 13, to = dayIdx(x.b)*W + W/2 + 13;
+      const l = Math.max(0, from), r = Math.min(TW, to), cutL = from < 0, cutR = to > TW;
+      const bar = r > l ? `<div onclick="showStayDetail(${i})" title="${x.name} · ${shortDate(x.arrivalDate)} → ${shortDate(x.departureDate)}" style="position:absolute;left:${l}px;width:${r-l}px;top:11px;height:26px;cursor:pointer;background:${c.color};border-radius:${cutL?0:13}px ${cutR?0:13}px ${cutR?0:13}px ${cutL?0:13}px;box-shadow:0 1px 4px rgba(0,0,0,.18);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden">
+          ${r-l > 90 ? (x.nights ? x.nights + (x.nights === 1 ? ' noche' : ' noches') : '') : r-l > 52 && x.nights ? x.nights + 'n' : ''}
+          ${cutL ? '' : dot('left', '#059669', '➜')}${cutR ? '' : dot('right', '#c2410c', '⚑')}
+        </div>` : '';
+      const boats = (x.botes||[]).map(b => days.indexOf(b)).filter(k => k >= 0).map(k => `<span onclick="showStayDetail(${i})" title="Día de bote" style="position:absolute;left:${k*W + W/2 - 11}px;top:13px;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #0369a1;box-sizing:border-box;font-size:11px;display:flex;align-items:center;justify-content:center;cursor:pointer">⛵</span>`).join('');
+      const manualTag = x._manual ? `<span onclick="event.stopPropagation();deleteManualStay('${x.name.replace(/'/g,"\\'")}','${x.arrivalDate}')" title="Eliminar cliente manual" style="cursor:pointer;font-size:9px;background:#fef3c7;color:#92400e;padding:0 4px;border-radius:8px;flex-shrink:0">manual ✕</span>` : '';
+      return `<tr data-name="${x.name.toLowerCase().replace(/"/g,'')}">
+        <td onclick="showStayDetail(${i})" style="cursor:pointer;position:sticky;left:0;z-index:3;background:var(--white);border-bottom:1px solid #efedea;border-right:1px solid var(--border);padding:5px 10px;width:${NAME_W}px;min-width:${NAME_W}px;max-width:${NAME_W}px">
+          <div style="display:flex;align-items:center;gap:9px">
+            ${stayAvatar(x, 36)}
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;align-items:center;gap:4px"><span style="font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${x.name}</span>${manualTag}</div>
+              <div style="font-size:10px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${[c.name, conciergeFirstNames(x.concierge).join(', ')].filter(Boolean).join(' · ')}</div>
             </div>
           </div>
         </td>
-        ${cells}
+        <td colspan="${N}" style="padding:0;border-bottom:1px solid #efedea"><div style="position:relative;width:${TW}px;height:48px">${bg}${bar}${boats}</div></td>
       </tr>`;
     }).join('');
 
-    const tableHtml = `
-    <div id="clientes-scroll" style="overflow:auto;max-height:calc(100vh - 170px);border:1px solid var(--border);background:var(--white);border-radius:4px">
-      <table style="border-collapse:collapse;table-layout:fixed">
-        <thead style="position:sticky;top:0;z-index:5">
-          <tr>
-            <th style="position:sticky;left:0;z-index:6;width:${NAME_W}px;min-width:${NAME_W}px;background:var(--sand);padding:8px 12px;font-size:11px;text-align:left;border-bottom:1px solid var(--border2);border-right:2px solid var(--border);color:var(--ink3);font-weight:500;letter-spacing:.05em;text-transform:uppercase">Cliente</th>
-            ${headerCells}
-          </tr>
-        </thead>
-        <tbody>${bodyRows}</tbody>
-      </table>
-    </div>`;
-
-    content.innerHTML = filterHtml + summaryHtml + tableHtml;
-
-    // Scroll to today
-    setTimeout(() => {
-      const tbl = content.querySelector('table');
-      if (!tbl) return;
-      const todayIdx = days.indexOf(today);
-      if (todayIdx < 0) return;
-      const scrollX = NAME_W + todayIdx * COL_W - 80;
-      document.getElementById('clientes-scroll').scrollLeft = Math.max(0, scrollX);
-    }, 50);
+    content.innerHTML = headHtml + `
+      <div id="clientes-scroll" style="overflow:auto;max-height:calc(100vh - 170px);border:1px solid var(--border);background:var(--white);border-radius:14px">
+        <table style="border-collapse:collapse;table-layout:fixed;width:${NAME_W + TW}px">
+          <colgroup><col style="width:${NAME_W}px">${`<col style="width:${W}px">`.repeat(N)}</colgroup>
+          <thead style="position:sticky;top:0;z-index:5">
+            <tr><th rowspan="2" style="position:sticky;left:0;z-index:6;background:var(--white);padding:8px 12px;text-align:left;font-size:12px;font-weight:500;color:var(--ink3);border-bottom:1px solid var(--border);border-right:1px solid var(--border)">${shown.length} ${shown.length === 1 ? 'estancia' : 'estancias'}</th>${monthRow}</tr>
+            <tr>${dayRow}</tr>
+          </thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+      </div>`;
   });
 }
 
@@ -3690,7 +3691,7 @@ function showStayDetail(i) {
     modal.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
     document.body.appendChild(modal);
   }
-  const color = ({ CTG:'#be185d', MDE:'#7c3aed' })[s.city] || '#0891b2';
+  const color = cityStyle(s.city).color;
   const who = conciergeFirstNames(s.concierge).join(', ');
   const nights = s.nights > 0 ? s.nights : 0;
   const botes = (s.botes||[]);
