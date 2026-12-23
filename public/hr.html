@@ -1761,6 +1761,41 @@ async function saveTemplate(key, value) {
 }
 
 // Each assigned shift keeps its own copy, so editing a template leaves it unchanged
+// Horas de un turno según su rango ("09:00–17:00" = 8 h; "16:00–00:00" = 8 h); el tiempo libre no suma
+function shiftMinutes(def) {
+  if (!def || def.off) return 0;
+  const m = String(def.hours||'').match(/(\d{1,2}):(\d{2})\D+(\d{1,2}):(\d{2})/);
+  if (!m) return 0;
+  const a = +m[1]*60 + +m[2]; let b = +m[3]*60 + +m[4];
+  if (b <= a) b += 1440;
+  return b - a;
+}
+const fmtHM = min => `${Math.floor(min/60)}:${String(min%60).padStart(2,'0')}`;
+
+// Festivos de Colombia (Ley Emiliani: los "puente" pasan al lunes siguiente)
+const _holCache = {};
+function holidaysCO(year) {
+  if (_holCache[year]) return _holCache[year];
+  const H = {}, iso = d => ymd(d), D = (m, d) => new Date(year, m - 1, d, 12);
+  const add = (d, name) => { H[iso(d)] = name; };
+  const nextMon = d => { const x = new Date(d); x.setDate(x.getDate() + ((8 - x.getDay()) % 7)); return x; };
+  const mon = d => d.getDay() === 1 ? d : nextMon(d);
+  const plus = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  // Pascua (algoritmo de Meeus/Jones/Butcher)
+  const a = year % 19, b = Math.floor(year/100), c = year % 100, dd = Math.floor(b/4), e = b % 4, f = Math.floor((b+8)/25), g = Math.floor((b-f+1)/3);
+  const h = (19*a + b - dd - g + 15) % 30, i = Math.floor(c/4), k = c % 4, l = (32 + 2*e + 2*i - h - k) % 7, m = Math.floor((a + 11*h + 22*l)/451);
+  const easter = new Date(year, Math.floor((h + l - 7*m + 114)/31) - 1, ((h + l - 7*m + 114) % 31) + 1, 12);
+  add(D(1,1), 'Año Nuevo'); add(mon(D(1,6)), 'Reyes Magos'); add(mon(D(3,19)), 'San José');
+  add(plus(easter,-3), 'Jueves Santo'); add(plus(easter,-2), 'Viernes Santo');
+  add(D(5,1), 'Día del Trabajo');
+  add(mon(plus(easter,39)), 'Ascensión'); add(mon(plus(easter,60)), 'Corpus Christi'); add(mon(plus(easter,68)), 'Sagrado Corazón');
+  add(mon(D(6,29)), 'San Pedro y San Pablo'); add(D(7,20), 'Independencia'); add(D(8,7), 'Batalla de Boyacá');
+  add(mon(D(8,15)), 'Asunción'); add(mon(D(10,12)), 'Día de la Raza'); add(mon(D(11,1)), 'Todos los Santos');
+  add(mon(D(11,11)), 'Independencia de Cartagena'); add(D(12,8), 'Inmaculada'); add(D(12,25), 'Navidad');
+  return (_holCache[year] = H);
+}
+function holidayName(date) { return holidaysCO(+String(date).slice(0,4))[date] || ''; }
+
 function snapShift(key) {
   const v = SHIFT_TYPES[key];
   return v && { label: v.label, hours: v.hours, color: v.color, off: !!v.off };
@@ -2142,6 +2177,7 @@ function turnosToolbar(label) {
     ${month ? '' : `
     <button class="tbtn" onclick="autoFillJulian()" title="Aplicar STD a Julián L-S (solo celdas vacías)">⚡ Auto Julián</button>
     <button class="tbtn" onclick="applyAutoSuggestions()" title="Aplicar turnos sugeridos en celdas vacías según reglas" style="background:#fef3c7;color:#92400e;border-color:#d97706">💡 Sugerencias</button>
+    <button class="tbtn" onclick="openCopyMenu(event)" title="Copiar los turnos de esta semana a las siguientes">⧉ Copiar / repetir ▾</button>
     <button class="tbtn" onclick="clearWeek()" title="Borrar todos los turnos de esta semana para empezar de cero" style="color:#dc2626">🗑 Limpiar semana</button>`}`;
 }
 
@@ -2152,8 +2188,8 @@ function renderTurnosMonth() {
   const cells = days.map(d => {
     const inMonth = Number(d.slice(5,7)) === month + 1;
     const shifts = turnos.filter(t => t.date === d && shiftDef(t) && !turnosHidden.has(t.staffId));
-    return `<div style="background:${d===today?'#fef9f0':inMonth?'var(--white)':'var(--sand)'};border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);padding:6px;min-height:110px;min-width:0;${inMonth?'':'opacity:.6'}">
-      <div onclick="goToTurnosWeek('${d}')" title="Ver esta semana" style="cursor:pointer;font-size:13px;font-weight:600;color:${d===today?'var(--gold)':'var(--ink)'}">${Number(d.slice(8))}</div>
+    return `<div style="background:${holidayName(d)?'#fdf2f2':d===today?'#fef9f0':inMonth?'var(--white)':'var(--sand)'};border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);padding:6px;min-height:110px;min-width:0;${inMonth?'':'opacity:.6'}">
+      <div onclick="goToTurnosWeek('${d}')" title="Ver esta semana" style="cursor:pointer;font-size:13px;font-weight:600;color:${d===today?'var(--gold)':'var(--ink)'}">${Number(d.slice(8))}${holidayName(d)?` <span title="Festivo en Colombia" style="font-size:9px;font-weight:600;color:#b91c1c;background:#fee2e2;border-radius:10px;padding:1px 6px;margin-left:4px">${holidayName(d)}</span>`:''}</div>
       ${dayEvents(d).map((ev,i)=>eventCard(ev,d,i)).join('')}
       ${shifts.map(t=>{ const sh=shiftDef(t); return `<div style="font-size:10px;background:${sh.bg};color:${sh.color};border-radius:4px;padding:1px 5px;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${t.staffName} · ${sh.label} · ${sh.hours}">${(t.staffName||'').split(' ')[0]} · ${sh.label}</div>`; }).join('')}
     </div>`;
@@ -2233,6 +2269,7 @@ function renderTurnosDay() {
   document.getElementById('content').innerHTML = `
     <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px">
       <h2 style="margin:0;font-size:20px;font-weight:600;color:${d === today ? 'var(--gold)' : 'var(--ink)'}">${title}</h2>
+      ${holidayName(d)?`<span style="font-size:11px;font-weight:600;color:#b91c1c;background:#fee2e2;border-radius:10px;padding:2px 9px">Festivo · ${holidayName(d)}</span>`:''}
       <span style="font-size:12px;color:var(--ink3)">${working} trabajando · ${off} con tiempo libre · ${none} sin asignar</span>
     </div>
     ${eventsBox}
@@ -2315,6 +2352,7 @@ function renderTurnos() {
         </td>`;
       });
       const worked = days.filter(d=>{ const t=getTurno(s.id,d); return t&&t.shift&&!isOff(t); }).length;
+      const workedMin = days.reduce((n,d)=> n + shiftMinutes(shiftDef(getTurno(s.id,d))), 0);
       const tColor = TEAM_COLORS[s.team]||'#6b7280';
       bodyRows += `<tr data-staff="${s.id}" data-team="${encodeURIComponent(s.team)}" ${DND}>
         <td style="${cellBorder};padding:6px 10px;position:sticky;left:0;z-index:2;background:var(--white)">
@@ -2330,17 +2368,23 @@ function renderTurnos() {
           </div>
         </td>
         ${cells.join('')}
-        <td style="border-bottom:1px solid var(--border);padding:6px;text-align:center;font-size:12px;font-weight:500;color:var(--ink2)">${worked}d</td>
+        <td style="border-bottom:1px solid var(--border);padding:6px;text-align:center;font-size:12px;font-weight:500;color:var(--ink2)">${worked}d${workedMin?`<div style="font-size:9px;font-weight:400;color:var(--ink3)">${fmtHM(workedMin)} h</div>`:''}</td>
       </tr>`;
     });
   });
 
+  const daySetW = new Set(days);
+  const weekShifts = turnos.filter(t => daySetW.has(t.date) && !isOff(t) && shiftDef(t) && !turnosHidden.has(t.staffId));
+  const weekMin = weekShifts.reduce((n,t) => n + shiftMinutes(shiftDef(t)), 0);
   const headCells = days.map((d,i) => {
     const isToday = d === today, [,mo,dy] = d.split('-');
-    const count = turnos.filter(t => t.date === d && !isOff(t) && !turnosHidden.has(t.staffId)).length;
-    return `<th style="background:${isToday?'#fef9f0':'var(--white)'};padding:10px 6px;text-align:center;${cellBorder}">
+    const dayT = turnos.filter(t => t.date === d && !isOff(t) && !turnosHidden.has(t.staffId));
+    const count = dayT.length, hol = holidayName(d);
+    const dayMin = dayT.reduce((n,t) => n + shiftMinutes(shiftDef(t)), 0);
+    return `<th style="background:${hol?'#fdf2f2':isToday?'#fef9f0':'var(--white)'};padding:10px 6px;text-align:center;${cellBorder}">
       <div style="font-size:13px;font-weight:700;color:${isToday?'var(--gold)':'var(--ink)'}">${DAY_NAMES_SHORT[i].toLowerCase()} ${dy}/${mo}</div>
-      <div style="font-size:10px;font-weight:400;color:var(--ink3)">${count} turno${count===1?'':'s'}</div>
+      <div style="font-size:10px;font-weight:400;color:var(--ink3)">${fmtHM(dayMin)} h · ${count} turno${count===1?'':'s'}</div>
+      ${hol?`<div title="Festivo en Colombia" style="margin-top:3px;font-size:9px;font-weight:600;color:#b91c1c;background:#fee2e2;border-radius:10px;padding:1px 6px;display:inline-block">Festivo · ${hol}</div>`:''}
     </th>`;
   }).join('');
 
@@ -2357,6 +2401,12 @@ function renderTurnos() {
       </div>
     </div>
     ${templates}
+    <div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin:0 2px 8px">
+      <span style="font-size:16px;font-weight:600;color:var(--ink)">Horario</span>
+      <span style="font-size:12px;color:var(--ink3)">Horas <b style="color:var(--ink)">${fmtHM(weekMin)}</b></span>
+      <span style="font-size:12px;color:var(--ink3)">Turnos <b style="color:var(--ink)">${weekShifts.length}</b></span>
+      <span style="font-size:12px;color:var(--ink3)">Personas <b style="color:var(--ink)">${new Set(weekShifts.map(t=>t.staffId)).size}</b></span>
+    </div>
     <div id="turnos-scroll" style="overflow:auto;border:1px solid var(--border);background:var(--white);border-radius:10px;max-height:calc(100vh - 170px)">
       <table style="width:100%;table-layout:fixed;border-collapse:collapse;min-width:1080px">
         <thead style="position:sticky;top:0;z-index:5">
@@ -2730,6 +2780,45 @@ function applyAutoSuggestions() {
   if (skipped) lines.push(`⏭ ${skipped} celda${skipped>1?'s':''} ya tenían turno`);
   if (!applied && !skipped) lines.push('Sin eventos aplicables esta semana');
   showToast(lines.join(' · '), applied ? '#059669' : '#d97706');
+}
+
+// Copiar la semana a las siguientes (solo rellena celdas vacías; no pisa lo que ya está)
+function openCopyMenu(evt) {
+  evt.stopPropagation();
+  document.querySelectorAll('.team-picker-pop').forEach(e => e.remove());
+  const pop = document.createElement('div');
+  pop.className = 'team-picker-pop';
+  pop.style.cssText = 'position:fixed;background:#fff;border:1px solid #d1cdc7;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:9999;padding:4px 0;min-width:250px;font-family:Jost,sans-serif';
+  const opt = (n, t) => `<div onclick="copyWeekForward(${n})" style="padding:8px 14px;font-size:12px;cursor:pointer;color:#1a1814" onmouseover="this.style.background='#f5f3ef'" onmouseout="this.style.background=''">${t}</div>`;
+  pop.innerHTML = `<div style="padding:6px 14px 4px;font-size:9px;font-weight:600;letter-spacing:.08em;color:#7a7570;text-transform:uppercase">Copiar esta semana a…</div>` +
+    opt(1,'la semana siguiente') + opt(2,'las próximas 2 semanas') + opt(4,'las próximas 4 semanas') +
+    `<div style="padding:6px 14px 8px;font-size:10px;color:#7a7570;border-top:1px solid #eee;margin-top:4px">Solo se llenan las celdas vacías; lo que ya está asignado no se toca.</div>`;
+  const r = evt.currentTarget.getBoundingClientRect();
+  pop.style.top = (r.bottom + 4) + 'px'; pop.style.left = Math.min(r.left, window.innerWidth - 270) + 'px';
+  document.body.appendChild(pop);
+  const close = e => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('click', close); } };
+  setTimeout(() => document.addEventListener('click', close), 10);
+}
+
+function copyWeekForward(weeks) {
+  document.querySelectorAll('.team-picker-pop').forEach(e => e.remove());
+  const days = getTurnosWeek(turnosWeekOffset), daySet = new Set(days);
+  const visible = new Set(turnosStaff().map(x => x.id));
+  const src = turnos.filter(t => daySet.has(t.date) && t.shift && visible.has(t.staffId));
+  if (!src.length) { showToast('Esta semana no tiene turnos para copiar', '#6b7280'); return; }
+  let added = 0;
+  for (let w = 1; w <= weeks; w++) {
+    src.forEach(t => {
+      const date = shiftYmd(t.date, 7 * w);
+      if (getTurno(t.staffId, date)) return;
+      turnos.push({ ...t, id: `tn_${t.staffId}_${date}`, date });
+      added++;
+    });
+  }
+  if (!added) { showToast('Esas semanas ya tenían turnos en todas las celdas', '#6b7280'); return; }
+  saveTurnos();
+  renderTurnos();
+  showToast(`⧉ ${added} turnos copiados a ${weeks === 1 ? 'la semana siguiente' : 'las próximas ' + weeks + ' semanas'}`, '#059669');
 }
 
 function clearWeek() {
