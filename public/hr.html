@@ -447,15 +447,17 @@ async function loadTurnosCloud() {
 
 // ── ORDEN DEL HORARIO (compartido entre computadores) ────
 function turnosStaff() { return staff.filter(s => !turnosHidden.has(s.id)); }
+let turnosFlat = lsGet('hr_turnos_flat') === '1'; // true cuando ya se ordenó a mano mezclando áreas
 
 function saveTurnosLayout() {
   save('hr_staff_sort', staffSortOrder);
   save('hr_turnos_hidden', [...turnosHidden]);
+  lsSet('hr_turnos_flat', turnosFlat ? '1' : '');
   try { localStorage.setItem('hr_team_order', JSON.stringify(customTeamOrder)); } catch(_) {}
   fetch(`${SB_URL}/rest/v1/kickoffs`, {
     method: 'POST',
     headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
-    body: JSON.stringify({ id: 'hr_turnos_layout_v1', data: { order: staffSortOrder, hidden: [...turnosHidden], teamOrder: customTeamOrder, updatedAt: new Date().toISOString() } })
+    body: JSON.stringify({ id: 'hr_turnos_layout_v1', data: { order: staffSortOrder, hidden: [...turnosHidden], teamOrder: customTeamOrder, flat: turnosFlat, updatedAt: new Date().toISOString() } })
   }).catch(() => {});
 }
 
@@ -469,6 +471,7 @@ async function loadTurnosLayoutCloud() {
     });
     const L = (await r.json())?.[0]?.data;
     if (!L) return;
+    turnosFlat = !!L.flat; lsSet('hr_turnos_flat', turnosFlat ? '1' : '');
     if (Array.isArray(L.order)) { staffSortOrder = L.order; save('hr_staff_sort', staffSortOrder); }
     if (Array.isArray(L.hidden)) { turnosHidden = new Set(L.hidden); save('hr_turnos_hidden', L.hidden); }
     if (Array.isArray(L.teamOrder)) { customTeamOrder = L.teamOrder; try { localStorage.setItem('hr_team_order', JSON.stringify(customTeamOrder)); } catch(_) {} }
@@ -1941,23 +1944,21 @@ function staffOrderIds() {
   return [...new Set([...staffSortOrder, ...staff.map(s=>s.id)])].filter(id=>staff.find(s=>s.id===id));
 }
 
-// Deja a la persona justo antes o después de otra (misma área)
+// El orden en que salen las personas en Semana, Día y Tarjetas del día
+function turnosOrdered() {
+  if (turnosFlat) { const ids = staffOrderIds(); return turnosStaff().sort((a,b) => ids.indexOf(a.id) - ids.indexOf(b.id)); }
+  return getEffectiveTeamOrder([...new Set(turnosStaff().map(s => s.team))]).flatMap(t => getSortedTeamMembers(t));
+}
+
+// Deja a la persona justo antes o después de otra, sin importar el área
 function placeStaff(dragId, targetId, after) {
-  const ids = staffOrderIds().filter(id => id !== dragId);
+  const shown = turnosOrdered().map(s => s.id);
+  const ids = [...shown, ...staffOrderIds().filter(id => !shown.includes(id))].filter(id => id !== dragId);
   const i = ids.indexOf(targetId);
   if (i < 0) return;
   ids.splice(after ? i + 1 : i, 0, dragId);
   staffSortOrder = ids;
-  saveTurnosLayout();
-  renderTurnos();
-}
-
-function placeTeam(dragTeam, targetTeam, after) {
-  const ordered = getEffectiveTeamOrder([...new Set(staff.map(s=>s.team))]).filter(t => t !== dragTeam);
-  const i = ordered.indexOf(targetTeam);
-  if (i < 0) return;
-  ordered.splice(after ? i + 1 : i, 0, dragTeam);
-  customTeamOrder = ordered.concat(TEAM_ORDER.filter(t => !ordered.includes(t)));
+  turnosFlat = true;
   saveTurnosLayout();
   renderTurnos();
 }
@@ -1999,20 +2000,16 @@ function openAddToTurnos(evt) {
   setTimeout(() => document.addEventListener('click', close), 10);
 }
 
-// Arrastrar para ordenar: personas dentro de su área, y áreas entre sí
-let _tnDrag = null; // { kind:'staff', id, team } | { kind:'team', team }
+// Arrastrar para ordenar personas
+let _tnDrag = null; // id de la persona que se arrastra
 function tnDragStart(e) {
   const tr = e.currentTarget.closest('tr');
-  _tnDrag = tr.dataset.staff ? { kind:'staff', id:tr.dataset.staff, team:tr.dataset.team } : { kind:'team', team:tr.dataset.teamrow };
+  _tnDrag = tr.dataset.staff;
   e.dataTransfer.effectAllowed = 'move';
-  e.dataTransfer.setData('text/plain', _tnDrag.id || _tnDrag.team);
+  e.dataTransfer.setData('text/plain', _tnDrag);
   try { e.dataTransfer.setDragImage(tr, 16, 16); } catch(_) {}
 }
-function tnCanDrop(tr) {
-  if (!_tnDrag) return false;
-  if (_tnDrag.kind === 'staff') return !!tr.dataset.staff && tr.dataset.staff !== _tnDrag.id && tr.dataset.team === _tnDrag.team;
-  return !!tr.dataset.teamrow && tr.dataset.teamrow !== _tnDrag.team;
-}
+function tnCanDrop(tr) { return !!_tnDrag && !!tr.dataset.staff && tr.dataset.staff !== _tnDrag; }
 function tnMark(tr, where) {
   tr.querySelectorAll('td').forEach(td => td.style.boxShadow = where ? `inset 0 ${where==='after'?'-3px':'3px'} 0 var(--gold)` : '');
 }
@@ -2034,10 +2031,9 @@ function tnDrop(e) {
   const tr = e.currentTarget;
   if (!tnCanDrop(tr)) return;
   e.preventDefault();
-  const after = tr.dataset.where === 'after', d = _tnDrag;
+  const after = tr.dataset.where === 'after', id = _tnDrag;
   _tnDrag = null;
-  if (d.kind === 'staff') placeStaff(d.id, tr.dataset.staff, after);
-  else placeTeam(decodeURIComponent(d.team), decodeURIComponent(tr.dataset.teamrow), after);
+  placeStaff(id, tr.dataset.staff, after);
 }
 function tnDragEnd() {
   _tnDrag = null;
@@ -2252,7 +2248,10 @@ function staffAvatarHtml(sv, size, fontSize) {
 }
 
 // Cargo que sale en la tarjeta: el que se escriba en Equipo; si no, estos; si no, el área
-const CARGOS_BASE = { 'carolina lopez':'Concierge', 'daniela becerra':'Concierge', 'yosayro moncaris':'Jr Concierge', 'xilene beltran':'Logística', 'miguel cruz':'Executive Chef', 'julian pardo':'Property Manager', 'amaury rocha':'Gestor operativo' };
+const CARGOS_BASE = { 'carolina lopez':'Concierge', 'daniela becerra':'Concierge', 'yosayro moncaris':'Jr Concierge', 'xilene beltran':'Logística', 'miguel cruz':'Executive Chef', 'julian pardo':'Property Manager', 'amaury rocha':'Gestor operativo',
+  'julith villa':'Accountant', 'valentina bedoya':'Community Manager', 'genesis sierra':'Dir Finance', 'michel sanchez':'Project Manager', 'lyna atencio':'Sr Invoice Manager' };
+// Las cinco personas de la vista Oficina
+const CARGOS_OFICINA = ['accountant','community manager','dir finance','project manager','sr invoice manager'];
 const cargoDe = sv => sv.cargo || CARGOS_BASE[_norm(sv.name)] || sv.team;
 
 // Tarjeta de una persona para un día (foto, nombre, cargo, fecha y turno)
@@ -2282,9 +2281,8 @@ function dayCardHtml(sv, d, clickable) {
 }
 
 function dayPeople(d, onlyAssigned) {
-  const teams = getEffectiveTeamOrder([...new Set(turnosStaff().map(x => x.team))]);
-  const inFilter = t => turnosDayTeam === 'all' ? true : turnosDayTeam === 'col' ? /colombia/i.test(t) : t === turnosDayTeam;
-  const people = teams.filter(inFilter).flatMap(t => getSortedTeamMembers(t));
+  const inFilter = sv => turnosDayTeam === 'all' ? true : turnosDayTeam === 'col' ? /colombia/i.test(sv.team) : turnosDayTeam === 'ofi' ? CARGOS_OFICINA.includes(_norm(cargoDe(sv))) : sv.team === turnosDayTeam;
+  const people = turnosOrdered().filter(inFilter);
   return onlyAssigned ? people.filter(sv => shiftDef(getTurno(sv.id, d))) : people;
 }
 
@@ -2373,9 +2371,10 @@ function renderTurnosDay() {
 
 // ── Tarjetas del día: solo el equipo, cinco por fila, con imagen para WhatsApp ──
 function teamFilterHtml(teams) {
-  if (!['all','col'].includes(turnosDayTeam) && !teams.includes(turnosDayTeam)) turnosDayTeam = 'col';
+  if (!['all','col','ofi'].includes(turnosDayTeam) && !teams.includes(turnosDayTeam)) turnosDayTeam = 'col';
   return `<select onchange="turnosDayTeam=this.value;renderTurnos()" style="margin-left:auto;font-family:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:4px;background:var(--white)">
       <option value="col"${turnosDayTeam === 'col' ? ' selected' : ''}>Concierge y Logística (Colombia)</option>
+      <option value="ofi"${turnosDayTeam === 'ofi' ? ' selected' : ''}>Oficina (Finanzas, Community y Project Manager)</option>
       <option value="all"${turnosDayTeam === 'all' ? ' selected' : ''}>Todas las áreas</option>
       ${teams.map(t => `<option value="${t.replace(/"/g,'&quot;')}"${t === turnosDayTeam ? ' selected' : ''}>${t}</option>`).join('')}
     </select>`;
@@ -2498,22 +2497,12 @@ function renderTurnos() {
     <td style="border-bottom:1px solid var(--border)"></td>
   </tr>`;
 
-  // Rows grouped by team
-  const teamsPresent = getEffectiveTeamOrder([...new Set(turnosStaff().map(s=>s.team))]);
+  // One row per person
   const DND = 'ondragover="tnDragOver(event)" ondragleave="tnDragLeave(event)" ondrop="tnDrop(event)"';
   const GRIP = t => `<span class="tn-grip" draggable="true" ondragstart="tnDragStart(event)" ondragend="tnDragEnd()" title="${t}">⠿</span>`;
   let bodyRows = '';
 
-  teamsPresent.forEach((team, tIdx) => {
-    bodyRows += `<tr style="background:#f1f5f9" data-teamrow="${encodeURIComponent(team)}" ${DND}>
-      <td colspan="${days.length+2}" style="padding:4px 10px 4px 6px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);border-bottom:1px solid var(--border2);position:sticky;left:0;background:#f1f5f9">
-        <div style="display:flex;align-items:center;gap:6px">
-          ${teamsPresent.length>1?GRIP('Arrastra para mover el área'):''}
-          <span>${TEAM_ICONS[team]||'👤'} ${team}</span>
-        </div>
-      </td>
-    </tr>`;
-    getSortedTeamMembers(team).forEach(s => {
+  turnosOrdered().forEach(s => {
       const isJulian = /juli[aá]n/i.test(s.name);
       const enc = encodeURIComponent(s.name);
       const cells = days.map(d => {
@@ -2540,7 +2529,7 @@ function renderTurnos() {
       const worked = days.filter(d=>{ const t=getTurno(s.id,d); return t&&t.shift&&!isOff(t); }).length;
       const workedMin = days.reduce((n,d)=> n + shiftMinutes(shiftDef(getTurno(s.id,d))), 0);
       const tColor = TEAM_COLORS[s.team]||'#6b7280';
-      bodyRows += `<tr data-staff="${s.id}" data-team="${encodeURIComponent(s.team)}" ${DND}>
+      bodyRows += `<tr data-staff="${s.id}" ${DND}>
         <td style="${cellBorder};padding:6px 10px;position:sticky;left:0;z-index:2;background:var(--white)">
           <div style="display:flex;align-items:center;gap:6px">
             ${GRIP('Arrastra para cambiar el orden')}
@@ -2556,7 +2545,6 @@ function renderTurnos() {
         ${cells.join('')}
         <td style="border-bottom:1px solid var(--border);padding:6px;text-align:center;font-size:12px;font-weight:500;color:var(--ink2)">${worked}d${workedMin?`<div style="font-size:9px;font-weight:400;color:var(--ink3)">${fmtHM(workedMin)} h</div>`:''}</td>
       </tr>`;
-    });
   });
 
   const daySetW = new Set(days);
