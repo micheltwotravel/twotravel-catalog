@@ -50,6 +50,21 @@ module.exports = async (req, res) => {
   if (READ_ONLY.includes(resource) && req.method !== 'GET')
     return res.status(403).json({ error: resource + ' is read-only' });
 
+  // Modo sombra (permissions.mode = 'shadow'): la escritura se registra, pero no cambia datos
+  if (perms.mode === 'shadow' && req.method !== 'GET') {
+    const shadowAction = { POST: 'create', PATCH: 'update', DELETE: 'delete' }[req.method];
+    if (!shadowAction) return res.status(405).json({ error: 'Method not allowed' });
+    if (shadowAction !== 'create' && !id)
+      return res.status(400).json({ error: 'id required for ' + req.method });
+    const logged = await audit(sb, agent, shadowAction, resource, id, req.body, { shadow: true }, req);
+    if (logged.error) return res.status(500).json({ error: 'Shadow log failed: ' + logged.error.message });
+    return res.status(200).json({
+      shadow: true,
+      message: 'Shadow mode: logged for review, nothing was changed',
+      action: shadowAction, resource, id: id || null, would_write: req.body || null,
+    });
+  }
+
   let result, action;
   try {
     if (req.method === 'GET') {
@@ -62,13 +77,14 @@ module.exports = async (req, res) => {
         if (filter) {
           try {
             const f = JSON.parse(filter);
-            for (const [k, v] of Object.entries(f)) q = q.eq(k, v);
+            // En panel_users solo se filtra por correo: otro filtro permitiría adivinar PINs
+            for (const [k, v] of Object.entries(f)) if (resource !== 'panel_users' || k === 'email') q = q.eq(k, v);
           } catch (_) {}
         }
       }
       const { data, error } = await q;
       if (error) throw error;
-      result = { data };
+      result = { data: resource === 'panel_users' ? withoutSecrets(data) : data };
 
     } else if (req.method === 'POST') {
       action = 'create';
@@ -107,8 +123,17 @@ module.exports = async (req, res) => {
   return res.status(200).json(result);
 };
 
+// Los agentes nunca reciben PINs ni contraseñas del equipo
+function withoutSecrets(value) {
+  if (Array.isArray(value)) return value.map(withoutSecrets);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value)
+    .filter(([k]) => !/pin$|password|secret|token/i.test(k))
+    .map(([k, v]) => [k, withoutSecrets(v)]));
+}
+
 async function audit(sb, agent, action, resource, resource_id, payload, result, req) {
-  await sb.from('agent_audit_log').insert({
+  return sb.from('agent_audit_log').insert({
     agent_id: agent.id,
     agent_name: agent.agent_name,
     action,
