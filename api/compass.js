@@ -50,11 +50,15 @@ module.exports = async (req, res) => {
   if (READ_ONLY.includes(resource) && req.method !== 'GET')
     return res.status(403).json({ error: resource + ' is read-only' });
 
+  // Diseño del equipo de agentes: ningún agente borra registros
+  if (req.method === 'DELETE')
+    return res.status(403).json({ error: 'Agents cannot delete records. Ask a person to cancel or archive it.' });
+
   // Modo sombra (permissions.mode = 'shadow'): la escritura se registra, pero no cambia datos
   if (perms.mode === 'shadow' && req.method !== 'GET') {
-    const shadowAction = { POST: 'create', PATCH: 'update', DELETE: 'delete' }[req.method];
+    const shadowAction = { POST: 'create', PATCH: 'update' }[req.method];
     if (!shadowAction) return res.status(405).json({ error: 'Method not allowed' });
-    if (shadowAction !== 'create' && !id)
+    if (shadowAction === 'update' && !id)
       return res.status(400).json({ error: 'id required for ' + req.method });
     const logged = await audit(sb, agent, shadowAction, resource, id, req.body, { shadow: true }, req);
     if (logged.error) return res.status(500).json({ error: 'Shadow log failed: ' + logged.error.message });
@@ -77,34 +81,28 @@ module.exports = async (req, res) => {
         if (filter) {
           try {
             const f = JSON.parse(filter);
-            // En panel_users solo se filtra por correo: otro filtro permitiría adivinar PINs
-            for (const [k, v] of Object.entries(f)) if (resource !== 'panel_users' || k === 'email') q = q.eq(k, v);
+            // No se filtra por campos sensibles (permitiría adivinarlos); en panel_users, solo por correo
+            for (const [k, v] of Object.entries(f))
+              if (resource === 'panel_users' ? k === 'email' : !SENSITIVE.test(k)) q = q.eq(k, v);
           } catch (_) {}
         }
       }
       const { data, error } = await q;
       if (error) throw error;
-      result = { data: resource === 'panel_users' ? withoutSecrets(data) : data };
+      result = { data: withoutSecrets(data) };
 
     } else if (req.method === 'POST') {
       action = 'create';
       const { data, error } = await sb.from(resource).insert(req.body).select();
       if (error) throw error;
-      result = { data };
+      result = { data: withoutSecrets(data) };
 
     } else if (req.method === 'PATCH') {
       if (!id) return res.status(400).json({ error: 'id required for PATCH' });
       action = 'update';
       const { data, error } = await sb.from(resource).update(req.body).eq('id', id).select();
       if (error) throw error;
-      result = { data };
-
-    } else if (req.method === 'DELETE') {
-      if (!id) return res.status(400).json({ error: 'id required for DELETE' });
-      action = 'delete';
-      const { error } = await sb.from(resource).delete().eq('id', id);
-      if (error) throw error;
-      result = { deleted: true };
+      result = { data: withoutSecrets(data) };
 
     } else {
       return res.status(405).json({ error: 'Method not allowed' });
@@ -123,12 +121,14 @@ module.exports = async (req, res) => {
   return res.status(200).json(result);
 };
 
-// Los agentes nunca reciben PINs ni contraseñas del equipo
+// Los agentes nunca reciben PINs, contraseñas, tokens, pasaportes, tarjetas, cuentas ni salarios
+const SENSITIVE = /pin$|password|secret|token|passport(?!ok)|pasaporte|cvv|cvc|card_?(number|details)|tarjeta|iban|bank_?account|salar|sueldo/i;
+
 function withoutSecrets(value) {
   if (Array.isArray(value)) return value.map(withoutSecrets);
   if (!value || typeof value !== 'object') return value;
   return Object.fromEntries(Object.entries(value)
-    .filter(([k]) => !/pin$|password|secret|token/i.test(k))
+    .filter(([k]) => !SENSITIVE.test(k))
     .map(([k, v]) => [k, withoutSecrets(v)]));
 }
 
