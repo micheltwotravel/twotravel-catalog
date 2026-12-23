@@ -288,6 +288,8 @@ let staffSortOrder = load('hr_staff_sort') || []; // array of staffId in display
 let turnosHidden = new Set(load('hr_turnos_hidden') || []); // staffId quitados del horario (siguen en Equipo)
 let _allKickoffs = null;          // cached full kickoff list for clientes tab
 let _clientesMonthOffset = 0;     // month offset from today for clientes timeline
+let _clientesConcierge = 'all';   // filtro por concierge en Clientes ('all' | nombre | '__none')
+let _clientesStays = [];          // estancias dibujadas (para el detalle)
 // ensure estructura
 if (!cultura.empMonth && !cultura.gallery) cultura = { empMonth: null, gallery: [], posts: [] };
 
@@ -2381,6 +2383,7 @@ function getManualClientEvents(date) {
     manualClientStays.forEach(m => {
       if (m.arrivalDate === date)   evs.push({name:m.name, type:'checkin',  city:m.city||'', _manual:true, _fromStay:true});
       if (m.departureDate === date) evs.push({name:m.name, type:'checkout', city:m.city||'', _manual:true, _fromStay:true});
+      (m.botes||[]).forEach(b => { if (b === date) evs.push({name:m.name, type:'bote', city:m.city||'', _manual:true, _fromStay:true}); });
     });
     return evs;
   } catch(e) { return []; }
@@ -2483,6 +2486,21 @@ function toggleReglas() {
   if (chev) chev.textContent=_reglasOpen?'▲':'▼';
 }
 
+// Concierge de un cliente: nombres, o si no hay, el correo; algunos registros traen un id numérico de HubSpot (no es un nombre)
+function kickoffConcierge(d) {
+  return [d.assignedConcierge||d.assignedConciergeName, d.assignedConciergeEmail]
+    .map(v => String(v||'').split(',').map(x => x.trim().split('@')[0]).filter(x => x && !/^\d+$/.test(x)))
+    .find(list => list.length)?.join(', ') || '';
+}
+// Días de bote de un cliente (hoy el panel guarda uno solo en boatDay; boatDays queda listo para varios)
+function kickoffBotes(d) {
+  const all = [d.boatDay, ...(Array.isArray(d.boatDays) ? d.boatDays : [])];
+  return [...new Set(all.map(x => String(x||'').slice(0,10)).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))].sort();
+}
+function conciergeFirstNames(str) {
+  return String(str||'').split(',').map(x => x.trim().split(/\s+/)[0]).filter(Boolean).map(x => x[0].toUpperCase() + x.slice(1).toLowerCase());
+}
+
 // HR es del equipo de Colombia: aquí no salen los clientes de México ni de otros destinos
 function isColombiaTrip(d) {
   const txt = [d.city, d.Ciudad, d.destinacion, d.destination, d.checkInCity].filter(Boolean).join(' ').toLowerCase();
@@ -2512,15 +2530,13 @@ async function fetchWeekClients(days) {
         pax: d.pax||d.groupSize||d.guests||d.numberOfGuests||'',
         accommodation: d.accommodation||d.alojamiento||d.hotel||d.villa||'',
         // names, else emails; some records hold a numeric HubSpot id, which is not a name
-        concierge: [d.assignedConcierge||d.assignedConciergeName, d.assignedConciergeEmail]
-          .map(v => String(v||'').split(',').map(x => x.trim().split('@')[0]).filter(x => x && !/^\d+$/.test(x)))
-          .find(list => list.length)?.join(', ') || '' };
+        concierge: kickoffConcierge(d) };
       const push = (date, type) => { if (date && daySet.has(date)) events[date].push({type, ...extra}); };
       push(d.arrivalDate,   'checkin');
       push(d.departureDate, 'checkout');
       push(d.arrivalDate2,  'checkin');
       push(d.departureDate2,'checkout');
-      push(d.boatDay,       'bote');
+      kickoffBotes(d).forEach(b => push(b, 'bote'));
     });
     return events;
   } catch(e) { return {}; }
@@ -3101,7 +3117,7 @@ function renderClientesTab() {
     <span title="Aquí solo salen los clientes de Colombia (Cartagena, Medellín…)" style="font-size:11px;color:var(--ink3);border:1px solid var(--border2);border-radius:20px;padding:2px 10px">🇨🇴 Solo Colombia</span>
     <button class="tbtn" onclick="openAddManualStay()" style="margin-left:auto;background:var(--gold);color:#fff;border-color:var(--gold)">+ Cliente manual</button>`;
 
-  content.innerHTML = `<div style="text-align:center;padding:40px;color:var(--ink3)"><span style="color:var(--gold)">⟳</span> Cargando clientes…</div>`;
+  if (!_allKickoffs) content.innerHTML = `<div style="text-align:center;padding:40px;color:var(--ink3)"><span style="color:var(--gold)">⟳</span> Cargando clientes…</div>`;
 
   fetchAllKickoffs().then(kickoffs => {
     if (currentTab !== 'clientes') return;
@@ -3119,9 +3135,11 @@ function renderClientesTab() {
         const rawCity = (d.city||d.Ciudad||d.destinacion||d.destination||'').toLowerCase();
         const city = rawCity.includes('mde')||rawCity.includes('medellin')||rawCity.includes('medellín') ? 'MDE'
                    : rawCity.includes('ctg')||rawCity.includes('cartagena') ? 'CTG' : '';
-        const concierge = d.conciergeAssigned||d.concierge||d.conciergeRep||'';
+        const concierge = kickoffConcierge(d);
+        const allB = kickoffBotes(d);
+        const botes = d.arrivalDate2 ? allB.filter(x => x >= arr && x <= (dep || arr)) : allB;
         const nights = clientNights(arr, dep);
-        stays.push({ name, city, concierge, arrivalDate: arr, departureDate: dep, a, b, nights, pax: d.pax||d.groupSize||d.guests||d.numberOfGuests||'' });
+        stays.push({ name, city, concierge, botes, arrivalDate: arr, departureDate: dep, a, b, nights, pax: d.pax||d.groupSize||d.guests||d.numberOfGuests||'' });
       };
       addStay(d.arrivalDate, d.departureDate, 0);
       if (d.arrivalDate2) addStay(d.arrivalDate2, d.departureDate2, 1);
@@ -3132,17 +3150,28 @@ function renderClientesTab() {
       const a = parseDateStr(m.arrivalDate);
       const b = m.departureDate ? parseDateStr(m.departureDate) : addDays(a,1);
       if (a > rangeEnd || b < rangeStart) return;
-      stays.push({ name: m.name, city: m.city||'', concierge: m.concierge||'', arrivalDate: m.arrivalDate, departureDate: m.departureDate||m.arrivalDate, a, b, nights: clientNights(m.arrivalDate, m.departureDate), pax: m.pax||'', _manual: true });
+      stays.push({ name: m.name, city: m.city||'', concierge: m.concierge||'', arrivalDate: m.arrivalDate, departureDate: m.departureDate||m.arrivalDate, a, b, nights: clientNights(m.arrivalDate, m.departureDate), pax: m.pax||'', botes: [...(m.botes||[])].sort(), _manual: true, _mi: manualClientStays.indexOf(m) });
     });
 
     // Sort by arrival date
     stays.sort((a,b) => a.a - b.a);
+
+    // Filtro por concierge (los contadores se calculan sobre todo el mes)
+    const cCounts = {}; let sinConcierge = 0;
+    stays.forEach(s => { const ks = conciergeFirstNames(s.concierge); if (!ks.length) sinConcierge++; [...new Set(ks)].forEach(k => cCounts[k] = (cCounts[k]||0) + 1); });
+    const totalStays = stays.length;
+    if (_clientesConcierge !== 'all') {
+      const keep = stays.filter(s => _clientesConcierge === '__none' ? !conciergeFirstNames(s.concierge).length : conciergeFirstNames(s.concierge).includes(_clientesConcierge));
+      stays.length = 0; keep.forEach(s => stays.push(s));
+    }
+    _clientesStays = stays;
 
     // Today summary
     const todayDate = parseDateStr(today);
     const todayStays = stays.filter(s => s.a <= todayDate && s.b > todayDate);
     const arriving  = stays.filter(s => s.arrivalDate === today);
     const departing = stays.filter(s => s.departureDate === today);
+    const botesHoy  = stays.filter(s => (s.botes||[]).includes(today));
 
     // Color by city/concierge
     const CITY_COLOR = { CTG: {color:'#be185d',bg:'#fce7f3'}, MDE: {color:'#7c3aed',bg:'#ede9fe'}, '': {color:'#0891b2',bg:'#cffafe'} };
@@ -3164,6 +3193,11 @@ function renderClientesTab() {
         <div style="font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px">⬇ Salen hoy</div>
         ${departing.map(s=>`<div style="font-size:10px;color:var(--ink3);margin-top:4px">${s.name}${s.city?' · '+s.city:''}</div>`).join('')}
       </div>
+      <div style="flex:1;min-width:140px;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 18px;border-left:3px solid #0369a1">
+        <div style="font-size:22px;font-weight:700;color:#0369a1">${botesHoy.length}</div>
+        <div style="font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px">⛵ Día de bote</div>
+        ${botesHoy.length ? botesHoy.map(s=>`<div style="font-size:10px;color:var(--ink3);margin-top:4px">${s.name}${s.city?' · '+s.city:''}</div>`).join('') : `<div style="font-size:10px;color:var(--ink3);margin-top:4px">Sin bote hoy</div>`}
+      </div>
       <div style="flex:1;min-width:140px;background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 18px;border-left:3px solid var(--gold)">
         <div style="font-size:22px;font-weight:700;color:var(--gold)">${todayStays.length}</div>
         <div style="font-size:11px;color:var(--ink2);font-weight:500;margin-top:2px">🏨 Hospedados</div>
@@ -3179,8 +3213,17 @@ function renderClientesTab() {
       </div>
     </div>`;
 
+    const chip = (key, label, n) => `<button onclick="_clientesConcierge='${key}';renderClientesTab()" style="font-family:inherit;font-size:12px;padding:5px 12px;border-radius:20px;cursor:pointer;border:1px solid ${_clientesConcierge===key?'var(--ink)':'var(--border2)'};background:${_clientesConcierge===key?'var(--ink)':'var(--white)'};color:${_clientesConcierge===key?'#fff':'var(--ink2)'}">${label} <span style="opacity:.65">${n}</span></button>`;
+    const filterHtml = `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+      ${chip('all','Todo el equipo',totalStays)}
+      ${Object.keys(cCounts).sort((a,b)=>cCounts[b]-cCounts[a]||a.localeCompare(b)).map(k=>chip(k.replace(/'/g,''),k,cCounts[k])).join('')}
+      ${sinConcierge ? chip('__none','Sin concierge',sinConcierge) : ''}
+      <input id="clientes-search" oninput="filterClientesRows(this.value)" placeholder="Buscar reserva por nombre" style="margin-left:auto;min-width:200px;font-family:inherit;font-size:12px;padding:6px 12px;border:1px solid var(--border2);border-radius:20px;background:var(--white)">
+    </div>
+    <div style="font-size:11px;color:var(--ink3);margin:-4px 0 10px"><span style="color:#059669">●</span> Llegada · <span style="color:#dc2626">■</span> Salida · ⛵ Día de bote · <span style="color:var(--gold)">┃</span> Hoy · Toca una estancia para ver el detalle</div>`;
+
     if (!stays.length) {
-      content.innerHTML = summaryHtml + `<div style="text-align:center;padding:40px;color:var(--ink3);background:var(--white);border:1px solid var(--border);border-radius:8px">Sin reservas activas este mes.</div>`;
+      content.innerHTML = filterHtml + summaryHtml + `<div style="text-align:center;padding:40px;color:var(--ink3);background:var(--white);border:1px solid var(--border);border-radius:8px">Sin reservas activas este mes.</div>`;
       return;
     }
 
@@ -3201,7 +3244,7 @@ function renderClientesTab() {
     }).join('');
 
     // Client rows
-    const bodyRows = stays.map(s => {
+    const bodyRows = stays.map((s, si) => {
       const st = getStyle(s);
       const initN = s.name.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
 
@@ -3213,24 +3256,26 @@ function renderClientesTab() {
         const isLastDay = s.departureDate && d === isoDate(addDays(s.b,-1));
         const onlyDay = isFirst && isLastDay;
 
+        const isBote = (s.botes||[]).includes(d);
+        const botePill = `<span style="background:#fff;border:1.5px solid #0369a1;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0" title="Día de bote">⛵</span>`;
         if (!inStay) {
-          return `<td style="width:${COL_W}px;border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);background:${isToday?'#fef9f0':''}" ></td>`;
+          return `<td onclick="showStayDetail(${si})" style="width:${COL_W}px;border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);background:${isToday?'#fef9f0':''};${isBote?'text-align:center;cursor:pointer':''}">${isBote?botePill:''}</td>`;
         }
 
         const radius = onlyDay ? '20px' : isFirst ? '20px 0 0 20px' : isLastDay ? '0 20px 20px 0' : '0';
         const showLabel = isFirst;
         const nightsLabel = s.nights > 0 ? `${s.nights}n` : '';
 
-        return `<td style="width:${COL_W}px;border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);padding:3px 0;background:${isToday?'#fef9f0':''}">
-          <div style="background:${st.color};border-radius:${radius};height:28px;display:flex;align-items:center;${isFirst?'padding-left:8px':''}${isLastDay&&!isFirst?'padding-right:4px':''}overflow:hidden;white-space:nowrap" title="${s.name}${s.city?' · '+s.city:''}${s.nights?' · '+s.nights+' noches':''}">
-            ${showLabel?`<span style="font-size:9px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:${COL_W*4}px">${nightsLabel}</span>`:''}
+        return `<td onclick="showStayDetail(${si})" style="width:${COL_W}px;border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);padding:3px 0;background:${isToday?'#fef9f0':''};cursor:pointer">
+          <div style="background:${st.color};border-radius:${radius};height:28px;display:flex;align-items:center;gap:3px;${isFirst?'padding-left:8px':''}${isLastDay&&!isFirst?'padding-right:4px':''}overflow:hidden;white-space:nowrap;${isBote&&!isFirst?'justify-content:center':''}" title="${s.name}${s.city?' · '+s.city:''}${s.nights?' · '+s.nights+' noches':''}">
+            ${showLabel?`<span style="font-size:9px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:${COL_W*4}px">${nightsLabel}</span>`:''}${isBote?botePill:''}
           </div>
         </td>`;
       }).join('');
 
-      const manualTag = s._manual ? `<span onclick="deleteManualStay('${s.name}','${s.arrivalDate}')" title="Eliminar cliente manual" style="cursor:pointer;font-size:9px;background:#fef3c7;color:#92400e;padding:0 4px;border-radius:3px;margin-left:4px;flex-shrink:0">✎ ✕</span>` : '';
-      return `<tr>
-        <td style="position:sticky;left:0;z-index:2;background:var(--white);border-bottom:1px solid var(--border2);border-right:2px solid var(--border);padding:6px 10px;min-width:${NAME_W}px;max-width:${NAME_W}px${s._manual?';border-left:3px solid #d97706':''}">
+      const manualTag = s._manual ? `<span onclick="event.stopPropagation();deleteManualStay('${s.name}','${s.arrivalDate}')" title="Eliminar cliente manual" style="cursor:pointer;font-size:9px;background:#fef3c7;color:#92400e;padding:0 4px;border-radius:3px;margin-left:4px;flex-shrink:0">✎ ✕</span>` : '';
+      return `<tr data-name="${s.name.toLowerCase().replace(/"/g,'')}">
+        <td onclick="showStayDetail(${si})" style="cursor:pointer;position:sticky;left:0;z-index:2;background:var(--white);border-bottom:1px solid var(--border2);border-right:2px solid var(--border);padding:6px 10px;min-width:${NAME_W}px;max-width:${NAME_W}px${s._manual?';border-left:3px solid #d97706':''}">
           <div style="display:flex;align-items:center;gap:8px">
             <div style="width:28px;height:28px;border-radius:50%;background:${st.color};color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;${s._manual?'border:2px dashed #d97706':''}">${initN}</div>
             <div style="overflow:hidden;flex:1;min-width:0">
@@ -3256,7 +3301,7 @@ function renderClientesTab() {
       </table>
     </div>`;
 
-    content.innerHTML = summaryHtml + tableHtml;
+    content.innerHTML = filterHtml + summaryHtml + tableHtml;
 
     // Scroll to today
     setTimeout(() => {
@@ -3444,6 +3489,84 @@ function pagosSaveCredit() {
   renderPagos();
 }
 
+// ── Buscador y detalle de estancia (CLIENTES) ──────────────────────────
+function filterClientesRows(q) {
+  q = String(q||'').trim().toLowerCase();
+  document.querySelectorAll('#clientes-scroll tbody tr').forEach(tr => { tr.style.display = !q || (tr.dataset.name||'').includes(q) ? '' : 'none'; });
+}
+
+const _CITY_FULL = { CTG:'Cartagena', MDE:'Medellín' };
+function fmtLongDate(iso) {
+  if (!iso) return '—';
+  const x = new Date(iso + 'T12:00:00');
+  return `${DAY_NAMES_LONG[x.getDay()]} ${x.getDate()} de ${MONTHS_LONG[x.getMonth()].toLowerCase()}`;
+}
+
+function showStayDetail(i) {
+  const s = _clientesStays[i];
+  if (!s) return;
+  let modal = document.getElementById('stayDetailModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'stayDetailModal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:800;display:flex;align-items:center;justify-content:center;padding:16px';
+    modal.onclick = e => { if (e.target === modal) modal.style.display = 'none'; };
+    document.body.appendChild(modal);
+  }
+  const color = ({ CTG:'#be185d', MDE:'#7c3aed' })[s.city] || '#0891b2';
+  const who = conciergeFirstNames(s.concierge).join(', ');
+  const nights = s.nights > 0 ? s.nights : 0;
+  const botes = (s.botes||[]);
+  const manual = s._manual && s._mi >= 0;
+  modal.innerHTML = `<div onclick="event.stopPropagation()" style="background:var(--white);border-radius:14px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden;font-family:'Jost',sans-serif">
+    <div style="background:${color};color:#fff;padding:18px 20px">
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+        <div style="font-size:19px;font-weight:600;line-height:1.2">${s.name}</div>
+        <button onclick="document.getElementById('stayDetailModal').style.display='none'" style="background:rgba(255,255,255,.25);border:none;color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:14px;flex-shrink:0">×</button>
+      </div>
+      <div style="font-size:12px;opacity:.9;margin-top:6px">${who ? 'Head Concierge: ' + who : 'Sin concierge asignado'}</div>
+    </div>
+    <div style="padding:16px 20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <div><div style="font-size:10px;color:#059669;font-weight:600">Check-in</div><div style="font-size:14px;font-weight:600;color:var(--ink)">${fmtLongDate(s.arrivalDate)}</div></div>
+        <div style="text-align:center"><div style="font-size:24px;font-weight:700;color:${color};line-height:1">${nights}</div><div style="font-size:10px;color:var(--ink3)">noches</div></div>
+        <div style="text-align:right"><div style="font-size:10px;color:#dc2626;font-weight:600">Check-out</div><div style="font-size:14px;font-weight:600;color:var(--ink)">${fmtLongDate(s.departureDate)}</div></div>
+      </div>
+      <div style="background:var(--sand);border-radius:8px;padding:10px 12px;margin-top:14px;font-size:12px;color:var(--ink2)"><span style="font-size:10px;color:var(--ink3);display:block">Ciudad</span><b>${_CITY_FULL[s.city] || s.city || '—'}</b>${s.pax ? ` · ${s.pax} pax` : ''}</div>
+      <div style="margin-top:12px">
+        <div style="font-size:10px;color:var(--ink3);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px">⛵ Día(s) de bote</div>
+        ${botes.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${botes.map(b => `<span style="background:#e0f2fe;color:#0369a1;border-radius:20px;padding:3px 10px;font-size:11px">${fmtLongDate(b)}${manual ? ` <a onclick="removeStayBote(${s._mi},'${b}')" style="cursor:pointer;margin-left:4px">✕</a>` : ''}</span>`).join('')}</div>`
+                      : `<div style="font-size:11px;color:var(--ink3)">Sin día de bote.</div>`}
+        ${manual ? `<div style="display:flex;gap:6px;margin-top:8px"><input id="sd-bote" type="date" style="flex:1;padding:6px 8px;border:1px solid var(--border2);border-radius:4px;font-size:12px;font-family:inherit"><button onclick="addStayBote(${s._mi})" style="padding:6px 12px;border:1px solid var(--border2);border-radius:4px;background:var(--white);font-size:12px;font-family:inherit;cursor:pointer">Agregar</button></div>`
+                   : `<div style="font-size:10px;color:var(--ink3);margin-top:6px">El día de bote de este cliente se cambia en su ficha del panel de concierge.</div>`}
+      </div>
+      ${manual ? `<div style="margin-top:14px"><button onclick="document.getElementById('stayDetailModal').style.display='none';deleteManualStay('${s.name.replace(/'/g,"\\'")}','${s.arrivalDate}')" style="padding:7px 14px;border:1px solid #fecaca;border-radius:6px;background:#fff;color:#dc2626;font-size:12px;font-family:inherit;cursor:pointer">Eliminar</button></div>` : ''}
+    </div>
+  </div>`;
+  modal.style.display = 'flex';
+}
+
+function _saveManualStays() {
+  try { localStorage.setItem('hr_manual_stays', JSON.stringify(manualClientStays)); } catch(_) {}
+}
+function addStayBote(mi) {
+  const v = document.getElementById('sd-bote')?.value;
+  const m = manualClientStays[mi];
+  if (!m || !v) return;
+  m.botes = [...new Set([...(m.botes||[]), v])].sort();
+  _saveManualStays();
+  document.getElementById('stayDetailModal').style.display = 'none';
+  renderClientesTab();
+}
+function removeStayBote(mi, date) {
+  const m = manualClientStays[mi];
+  if (!m) return;
+  m.botes = (m.botes||[]).filter(b => b !== date);
+  _saveManualStays();
+  document.getElementById('stayDetailModal').style.display = 'none';
+  renderClientesTab();
+}
+
 // ── MANUAL CLIENT STAYS (CLIENTES tab) ──────────────────────────────────
 function openAddManualStay() {
   let modal = document.getElementById('manualStayModal');
@@ -3454,6 +3577,7 @@ function openAddManualStay() {
     modal.onclick = e => { if (e.target === modal) closeManualStayModal(); };
     document.body.appendChild(modal);
   }
+  _msBotes = [];
   const today = new Date().toISOString().slice(0,10);
   modal.innerHTML = `
     <div onclick="event.stopPropagation()" style="background:var(--white);border-radius:12px;padding:24px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.2);font-family:'Jost',sans-serif">
@@ -3476,6 +3600,9 @@ function openAddManualStay() {
             <input id="ms-concierge" placeholder="Nataly, Giulia…" list="staff-list-ms" style="width:100%;padding:7px 10px;border:1px solid var(--border2);border-radius:4px;font-size:12px;font-family:'Jost',sans-serif;color:var(--ink);box-sizing:border-box">
             <datalist id="staff-list-ms">${staff.filter(s=>s.team==='Concierge'||s.team==='Jr Concierge').map(s=>`<option value="${s.name}">`).join('')}</datalist></div>
         </div>
+        <div><label style="font-size:10px;color:var(--ink3);font-weight:600;letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:3px">⛵ Día(s) de bote (opcional)</label>
+          <div style="display:flex;gap:6px"><input id="ms-bote" type="date" style="flex:1;padding:7px 10px;border:1px solid var(--border2);border-radius:4px;font-size:12px;font-family:'Jost',sans-serif;color:var(--ink);box-sizing:border-box"><button type="button" onclick="addMsBote()" style="padding:7px 12px;border:1px solid var(--border2);border-radius:4px;background:var(--white);font-size:12px;font-family:'Jost',sans-serif;cursor:pointer">Agregar</button></div>
+          <div id="ms-botes" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div></div>
       </div>
       <div style="display:flex;gap:8px;margin-top:16px">
         <button onclick="saveManualStay()" style="flex:1;padding:9px;background:var(--gold);color:#fff;border:none;border-radius:6px;font-size:12px;font-family:'Jost',sans-serif;font-weight:600;cursor:pointer">Guardar cliente</button>
@@ -3483,6 +3610,15 @@ function openAddManualStay() {
       </div>
     </div>`;
   modal.style.display = 'flex';
+}
+
+let _msBotes = [];
+function addMsBote() {
+  const v = document.getElementById('ms-bote')?.value;
+  if (!v || _msBotes.includes(v)) return;
+  _msBotes.push(v); _msBotes.sort();
+  document.getElementById('ms-bote').value = '';
+  document.getElementById('ms-botes').innerHTML = _msBotes.map(b => `<span style="background:#e0f2fe;color:#0369a1;border-radius:20px;padding:3px 10px;font-size:11px">${fmtLongDate(b)} <a onclick="_msBotes=_msBotes.filter(x=>x!=='${b}');addMsBote()" style="cursor:pointer;margin-left:4px">✕</a></span>`).join('');
 }
 
 function closeManualStayModal() {
@@ -3497,7 +3633,8 @@ function saveManualStay() {
   const city      = document.getElementById('ms-city')?.value;
   const concierge = document.getElementById('ms-concierge')?.value?.trim();
   if (!arrival) { alert('La fecha de llegada es obligatoria'); return; }
-  manualClientStays.push({ name, arrivalDate: arrival, departureDate: departure||arrival, city, concierge, addedAt: new Date().toISOString() });
+  manualClientStays.push({ name, arrivalDate: arrival, departureDate: departure||arrival, city, concierge, botes: [..._msBotes], addedAt: new Date().toISOString() });
+  _msBotes = [];
   try { localStorage.setItem('hr_manual_stays', JSON.stringify(manualClientStays)); } catch(_) {}
   closeManualStayModal();
   _allKickoffs = null; // force refresh
