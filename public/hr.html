@@ -194,7 +194,8 @@ button,input,select,textarea{font-family:'Jost',sans-serif}
 }
 .tpl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .turnos-name{width:200px}
-@media (max-width:700px){.turnos-name{width:128px}#turnos-scroll td:first-child [onclick^="moveStaffInOrder"]{display:none}#turnos-scroll td:first-child{padding:6px!important;overflow-wrap:anywhere}.toolbar{flex-wrap:wrap}.tpl-row{flex-wrap:nowrap;overflow-x:auto;padding:2px}}
+.tn-grip{cursor:grab;color:var(--ink3);font-size:15px;line-height:1;padding:2px 1px;user-select:none;flex-shrink:0}.tn-grip:active{cursor:grabbing}.tn-x{opacity:0;border:none;background:none;color:var(--ink3);font-size:13px;line-height:1;cursor:pointer;padding:2px 4px;margin-left:auto;flex-shrink:0;border-radius:4px}tr:hover .tn-x{opacity:.7}.tn-x:hover{opacity:1!important;color:#dc2626;background:#fee2e2}@media (hover:none){.tn-x{opacity:.6}}
+@media (max-width:700px){.turnos-name{width:128px}.tn-grip{display:none}#turnos-scroll td:first-child{padding:6px!important;overflow-wrap:anywhere}.toolbar{flex-wrap:wrap}.tpl-row{flex-wrap:nowrap;overflow-x:auto;padding:2px}}
 </style>
 </head>
 <body>
@@ -284,6 +285,7 @@ const SB_KEY = "sb_publishable_7k9A4WP1x7hDQdrsHY52jQ_Rpj3ASjU";
 let _weekEvents = {}; // date → [{type:'checkin'|'checkout'|'bote', name, city}]
 let _eventsLoading = false;
 let staffSortOrder = load('hr_staff_sort') || []; // array of staffId in display order
+let turnosHidden = new Set(load('hr_turnos_hidden') || []); // staffId quitados del horario (siguen en Equipo)
 let _allKickoffs = null;          // cached full kickoff list for clientes tab
 let _clientesMonthOffset = 0;     // month offset from today for clientes timeline
 // ensure estructura
@@ -416,6 +418,36 @@ async function loadTurnosCloud() {
       turnos = arr[0].data.turnos;
       save(KEY.turnos, turnos);
     }
+  } catch(e) {}
+}
+
+// ── ORDEN DEL HORARIO (compartido entre computadores) ────
+function turnosStaff() { return staff.filter(s => !turnosHidden.has(s.id)); }
+
+function saveTurnosLayout() {
+  save('hr_staff_sort', staffSortOrder);
+  save('hr_turnos_hidden', [...turnosHidden]);
+  try { localStorage.setItem('hr_team_order', JSON.stringify(customTeamOrder)); } catch(_) {}
+  fetch(`${SB_URL}/rest/v1/kickoffs`, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({ id: 'hr_turnos_layout_v1', data: { order: staffSortOrder, hidden: [...turnosHidden], teamOrder: customTeamOrder, updatedAt: new Date().toISOString() } })
+  }).catch(() => {});
+}
+
+let _layoutSynced = false;
+async function loadTurnosLayoutCloud() {
+  if (_layoutSynced) return;
+  _layoutSynced = true;
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/kickoffs?id=eq.hr_turnos_layout_v1&select=data`, {
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
+    });
+    const L = (await r.json())?.[0]?.data;
+    if (!L) return;
+    if (Array.isArray(L.order)) { staffSortOrder = L.order; save('hr_staff_sort', staffSortOrder); }
+    if (Array.isArray(L.hidden)) { turnosHidden = new Set(L.hidden); save('hr_turnos_hidden', L.hidden); }
+    if (Array.isArray(L.teamOrder)) { customTeamOrder = L.teamOrder; try { localStorage.setItem('hr_team_order', JSON.stringify(customTeamOrder)); } catch(_) {} }
   } catch(e) {}
 }
 
@@ -1773,18 +1805,111 @@ function setTurno(staffId, staffName, date, shift, note) {
   renderTurnos();
 }
 
-function moveStaffInOrder(staffId, dir) {
-  // Build ordered list from current staff, respecting existing sort
-  const allIds = [...new Set([...staffSortOrder, ...staff.map(s=>s.id)])].filter(id=>staff.find(s=>s.id===id));
-  const idx = allIds.indexOf(staffId);
-  if (dir === 'up' && idx > 0) {
-    [allIds[idx-1], allIds[idx]] = [allIds[idx], allIds[idx-1]];
-  } else if (dir === 'down' && idx < allIds.length-1) {
-    [allIds[idx], allIds[idx+1]] = [allIds[idx+1], allIds[idx]];
-  }
-  staffSortOrder = allIds;
-  save('hr_staff_sort', staffSortOrder);
+function staffOrderIds() {
+  return [...new Set([...staffSortOrder, ...staff.map(s=>s.id)])].filter(id=>staff.find(s=>s.id===id));
+}
+
+// Deja a la persona justo antes o después de otra (misma área)
+function placeStaff(dragId, targetId, after) {
+  const ids = staffOrderIds().filter(id => id !== dragId);
+  const i = ids.indexOf(targetId);
+  if (i < 0) return;
+  ids.splice(after ? i + 1 : i, 0, dragId);
+  staffSortOrder = ids;
+  saveTurnosLayout();
   renderTurnos();
+}
+
+function placeTeam(dragTeam, targetTeam, after) {
+  const ordered = getEffectiveTeamOrder([...new Set(staff.map(s=>s.team))]).filter(t => t !== dragTeam);
+  const i = ordered.indexOf(targetTeam);
+  if (i < 0) return;
+  ordered.splice(after ? i + 1 : i, 0, dragTeam);
+  customTeamOrder = ordered.concat(TEAM_ORDER.filter(t => !ordered.includes(t)));
+  saveTurnosLayout();
+  renderTurnos();
+}
+
+// Quitar / volver a poner a alguien en el horario (no lo borra del equipo ni borra sus turnos)
+function hideFromTurnos(staffId) {
+  const s = staff.find(x => x.id === staffId);
+  turnosHidden.add(staffId);
+  saveTurnosLayout();
+  renderTurnos();
+  showToast(`${s ? s.name : 'Persona'} ya no sale en el horario · vuelve a ponerla con “+ Persona”`);
+}
+
+function addToTurnos(staffId) {
+  document.querySelectorAll('.team-picker-pop').forEach(e=>e.remove());
+  turnosHidden.delete(staffId);
+  staffSortOrder = staffOrderIds().filter(id => id !== staffId).concat(staffId);
+  saveTurnosLayout();
+  renderTurnos();
+}
+
+function openAddToTurnos(evt) {
+  evt.stopPropagation();
+  document.querySelectorAll('.team-picker-pop').forEach(e=>e.remove());
+  const hidden = staff.filter(s => turnosHidden.has(s.id));
+  const pop = document.createElement('div');
+  pop.className = 'team-picker-pop';
+  pop.style.cssText = 'position:fixed;background:#fff;border:1px solid #d1cdc7;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:9999;padding:4px 0;min-width:220px;max-height:60vh;overflow:auto;font-family:Jost,sans-serif';
+  pop.innerHTML = `<div style="padding:6px 12px 4px;font-size:9px;font-weight:600;letter-spacing:.08em;color:#7a7570;text-transform:uppercase">Agregar al horario</div>` +
+    (hidden.length
+      ? hidden.map(s => `<div onclick="addToTurnos('${s.id}')" style="padding:7px 14px;font-size:12px;cursor:pointer;color:#1a1814">${s.name} <span style="color:#7a7570;font-size:10px">· ${s.team||''}</span></div>`).join('')
+      : `<div style="padding:7px 14px;font-size:12px;color:#7a7570">Todo el equipo ya está en el horario.</div>`) +
+    `<div onclick="document.querySelectorAll('.team-picker-pop').forEach(e=>e.remove());switchTab('staff')" style="padding:8px 14px;font-size:12px;cursor:pointer;color:#9a7d52;border-top:1px solid #eee;margin-top:4px">+ Crear persona nueva en Equipo</div>`;
+  const rect = evt.currentTarget.getBoundingClientRect();
+  pop.style.top = (rect.bottom + 4) + 'px';
+  pop.style.left = rect.left + 'px';
+  document.body.appendChild(pop);
+  const close = e => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('click', close); } };
+  setTimeout(() => document.addEventListener('click', close), 10);
+}
+
+// Arrastrar para ordenar: personas dentro de su área, y áreas entre sí
+let _tnDrag = null; // { kind:'staff', id, team } | { kind:'team', team }
+function tnDragStart(e) {
+  const tr = e.currentTarget.closest('tr');
+  _tnDrag = tr.dataset.staff ? { kind:'staff', id:tr.dataset.staff, team:tr.dataset.team } : { kind:'team', team:tr.dataset.teamrow };
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', _tnDrag.id || _tnDrag.team);
+  try { e.dataTransfer.setDragImage(tr, 16, 16); } catch(_) {}
+}
+function tnCanDrop(tr) {
+  if (!_tnDrag) return false;
+  if (_tnDrag.kind === 'staff') return !!tr.dataset.staff && tr.dataset.staff !== _tnDrag.id && tr.dataset.team === _tnDrag.team;
+  return !!tr.dataset.teamrow && tr.dataset.teamrow !== _tnDrag.team;
+}
+function tnMark(tr, where) {
+  tr.querySelectorAll('td').forEach(td => td.style.boxShadow = where ? `inset 0 ${where==='after'?'-3px':'3px'} 0 var(--gold)` : '');
+}
+function tnDragOver(e) {
+  const tr = e.currentTarget;
+  if (!tnCanDrop(tr)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const r = tr.getBoundingClientRect();
+  const where = e.clientY > r.top + r.height / 2 ? 'after' : 'before';
+  if (tr.dataset.where !== where) { tr.dataset.where = where; tnMark(tr, where); }
+}
+function tnDragLeave(e) {
+  const tr = e.currentTarget;
+  if (tr.contains(e.relatedTarget)) return;
+  delete tr.dataset.where; tnMark(tr, '');
+}
+function tnDrop(e) {
+  const tr = e.currentTarget;
+  if (!tnCanDrop(tr)) return;
+  e.preventDefault();
+  const after = tr.dataset.where === 'after', d = _tnDrag;
+  _tnDrag = null;
+  if (d.kind === 'staff') placeStaff(d.id, tr.dataset.staff, after);
+  else placeTeam(decodeURIComponent(d.team), decodeURIComponent(tr.dataset.teamrow), after);
+}
+function tnDragEnd() {
+  _tnDrag = null;
+  document.querySelectorAll('#turnos-scroll tr[data-where]').forEach(tr => { delete tr.dataset.where; tnMark(tr, ''); });
 }
 
 function getEffectiveTeamOrder(teamsPresent) {
@@ -1795,22 +1920,8 @@ function getEffectiveTeamOrder(teamsPresent) {
   });
 }
 
-function moveTeam(teamName, dir) {
-  const teamsPresent = [...new Set(staff.map(s=>s.team))];
-  const ordered = getEffectiveTeamOrder(teamsPresent);
-  const idx = ordered.indexOf(teamName);
-  if (dir === 'up' && idx > 0) [ordered[idx-1], ordered[idx]] = [ordered[idx], ordered[idx-1]];
-  else if (dir === 'down' && idx < ordered.length-1) [ordered[idx], ordered[idx+1]] = [ordered[idx+1], ordered[idx]];
-  // Merge with TEAM_ORDER to keep any missing teams at the end
-  const all = [...new Set([...TEAM_ORDER, ...ordered])];
-  customTeamOrder = all.map(t => ordered.includes(t) ? ordered[ordered.indexOf(t)] : t).filter(Boolean);
-  customTeamOrder = ordered.concat(TEAM_ORDER.filter(t => !ordered.includes(t)));
-  try { localStorage.setItem('hr_team_order', JSON.stringify(customTeamOrder)); } catch(_) {}
-  renderTurnos();
-}
-
 function getSortedTeamMembers(team) {
-  const members = staff.filter(s=>s.team===team);
+  const members = turnosStaff().filter(s=>s.team===team);
   // Sort by position in staffSortOrder (new members append at end)
   return members.sort((a,b)=>{
     const ia = staffSortOrder.indexOf(a.id);
@@ -1977,7 +2088,7 @@ function renderTurnosMonth() {
   document.getElementById('toolbar').innerHTML = turnosToolbar(`${MONTHS_LONG[month]} ${year}`);
   const cells = days.map(d => {
     const inMonth = Number(d.slice(5,7)) === month + 1;
-    const shifts = turnos.filter(t => t.date === d && shiftDef(t));
+    const shifts = turnos.filter(t => t.date === d && shiftDef(t) && !turnosHidden.has(t.staffId));
     return `<div style="background:${d===today?'#fef9f0':inMonth?'var(--white)':'var(--sand)'};border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);padding:6px;min-height:110px;min-width:0;${inMonth?'':'opacity:.6'}">
       <div onclick="goToTurnosWeek('${d}')" title="Ver esta semana" style="cursor:pointer;font-size:13px;font-weight:600;color:${d===today?'var(--gold)':'var(--ink)'}">${Number(d.slice(8))}</div>
       ${dayEvents(d).map((ev,i)=>eventCard(ev,d,i)).join('')}
@@ -2028,18 +2139,16 @@ function renderTurnos() {
   </tr>`;
 
   // Rows grouped by team
-  const teamsPresent = getEffectiveTeamOrder([...new Set(staff.map(s=>s.team))]);
-  const allSortedIds = teamsPresent.flatMap(t => getSortedTeamMembers(t).map(s=>s.id));
+  const teamsPresent = getEffectiveTeamOrder([...new Set(turnosStaff().map(s=>s.team))]);
+  const DND = 'ondragover="tnDragOver(event)" ondragleave="tnDragLeave(event)" ondrop="tnDrop(event)"';
+  const GRIP = t => `<span class="tn-grip" draggable="true" ondragstart="tnDragStart(event)" ondragend="tnDragEnd()" title="${t}">⠿</span>`;
   let bodyRows = '';
 
   teamsPresent.forEach((team, tIdx) => {
-    bodyRows += `<tr style="background:#f1f5f9">
+    bodyRows += `<tr style="background:#f1f5f9" data-teamrow="${encodeURIComponent(team)}" ${DND}>
       <td colspan="${days.length+2}" style="padding:4px 10px 4px 6px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);border-bottom:1px solid var(--border2);position:sticky;left:0;background:#f1f5f9">
         <div style="display:flex;align-items:center;gap:6px">
-          <div style="display:flex;flex-direction:column;gap:1px">
-            <button onclick="moveTeam('${team}','up')" title="Subir área" ${tIdx===0?'disabled':''} style="font-size:9px;line-height:1;padding:1px 3px;border:1px solid var(--border2);border-radius:2px;background:var(--white);cursor:pointer;color:var(--ink3);${tIdx===0?'opacity:.25;cursor:default':''}">▲</button>
-            <button onclick="moveTeam('${team}','down')" title="Bajar área" ${tIdx===teamsPresent.length-1?'disabled':''} style="font-size:9px;line-height:1;padding:1px 3px;border:1px solid var(--border2);border-radius:2px;background:var(--white);cursor:pointer;color:var(--ink3);${tIdx===teamsPresent.length-1?'opacity:.25;cursor:default':''}">▼</button>
-          </div>
+          ${teamsPresent.length>1?GRIP('Arrastra para mover el área'):''}
           <span>${TEAM_ICONS[team]||'👤'} ${team}</span>
         </div>
       </td>
@@ -2047,8 +2156,6 @@ function renderTurnos() {
     getSortedTeamMembers(team).forEach(s => {
       const isJulian = /juli[aá]n/i.test(s.name);
       const enc = encodeURIComponent(s.name);
-      const isFirst = allSortedIds[0] === s.id;
-      const isLast = allSortedIds[allSortedIds.length-1] === s.id;
       const cells = days.map(d => {
         const t = getTurno(s.id,d); const sh = t?.shift||''; const def = shiftDef(t);
         const sug = !sh ? suggestShift(s.team,s.name,d,_weekEvents[d]||[]) : null;
@@ -2072,19 +2179,17 @@ function renderTurnos() {
       });
       const worked = days.filter(d=>{ const t=getTurno(s.id,d); return t&&t.shift&&!isOff(t); }).length;
       const tColor = TEAM_COLORS[s.team]||'#6b7280';
-      bodyRows += `<tr>
+      bodyRows += `<tr data-staff="${s.id}" data-team="${encodeURIComponent(s.team)}" ${DND}>
         <td style="${cellBorder};padding:6px 10px;position:sticky;left:0;z-index:2;background:var(--white)">
           <div style="display:flex;align-items:center;gap:6px">
-            <div style="display:flex;flex-direction:column;gap:1px">
-              <button onclick="moveStaffInOrder('${s.id}','up')" title="Subir" ${isFirst?'disabled':''} style="font-size:9px;line-height:1;padding:1px 3px;border:1px solid var(--border);border-radius:2px;background:var(--sand);cursor:pointer;color:var(--ink3);${isFirst?'opacity:.3;cursor:default':''}">▲</button>
-              <button onclick="moveStaffInOrder('${s.id}','down')" title="Bajar" ${isLast?'disabled':''} style="font-size:9px;line-height:1;padding:1px 3px;border:1px solid var(--border);border-radius:2px;background:var(--sand);cursor:pointer;color:var(--ink3);${isLast?'opacity:.3;cursor:default':''}">▼</button>
-            </div>
+            ${GRIP('Arrastra para cambiar el orden')}
             <div style="width:30px;height:30px;border-radius:50%;background:${tColor};color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">${initials(s.name)}</div>
             <div style="min-width:0">
               <div style="font-size:12px;font-weight:600;color:var(--ink);line-height:1.3">${s.name}</div>
               <span onclick="openTeamPicker('${s.id}',event)" title="Cambiar área" style="font-size:9px;background:${tColor}18;color:${tColor};padding:1px 6px;border-radius:10px;font-weight:500;cursor:pointer;border:1px solid ${tColor}44;display:inline-block;margin-top:1px">${s.team}</span>
               ${isJulian?'<span style="font-size:9px;background:#fef3c7;color:#92400e;padding:0 5px;border-radius:10px;font-weight:600;margin-left:2px">FIJO</span>':''}
             </div>
+            <button class="tn-x" onclick="hideFromTurnos('${s.id}')" title="Quitar del horario (sigue en Equipo y no se borran sus turnos)">✕</button>
           </div>
         </td>
         ${cells.join('')}
@@ -2095,7 +2200,7 @@ function renderTurnos() {
 
   const headCells = days.map((d,i) => {
     const isToday = d === today, [,mo,dy] = d.split('-');
-    const count = turnos.filter(t => t.date === d && !isOff(t)).length;
+    const count = turnos.filter(t => t.date === d && !isOff(t) && !turnosHidden.has(t.staffId)).length;
     return `<th style="background:${isToday?'#fef9f0':'var(--white)'};padding:10px 6px;text-align:center;${cellBorder}">
       <div style="font-size:13px;font-weight:700;color:${isToday?'var(--gold)':'var(--ink)'}">${DAY_NAMES_SHORT[i].toLowerCase()} ${dy}/${mo}</div>
       <div style="font-size:10px;font-weight:400;color:var(--ink3)">${count} turno${count===1?'':'s'}</div>
@@ -2119,7 +2224,7 @@ function renderTurnos() {
       <table style="width:100%;table-layout:fixed;border-collapse:collapse;min-width:1080px">
         <thead style="position:sticky;top:0;z-index:5">
           <tr>
-            <th style="background:var(--white);padding:8px 14px;font-size:11px;text-align:left;${cellBorder};font-weight:500;color:var(--ink3);position:sticky;left:0;z-index:6" class="turnos-name">${staff.length} personas</th>
+            <th style="background:var(--white);padding:8px 14px;font-size:11px;text-align:left;${cellBorder};font-weight:500;color:var(--ink3);position:sticky;left:0;z-index:6" class="turnos-name"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span>${turnosStaff().length} personas</span><button onclick="openAddToTurnos(event)" title="Agregar a alguien al horario" style="font-family:inherit;font-size:11px;padding:2px 9px;border-radius:20px;border:1px solid var(--border2);background:var(--white);color:var(--gold);cursor:pointer">+ Persona${turnosHidden.size?` (${staff.filter(x=>turnosHidden.has(x.id)).length})`:''}</button></div></th>
             ${headCells}
             <th style="background:var(--white);padding:8px 4px;font-size:10px;text-align:center;border-bottom:1px solid var(--border);color:var(--ink3);width:44px">Días</th>
           </tr>
@@ -2243,6 +2348,13 @@ function toggleReglas() {
   if (chev) chev.textContent=_reglasOpen?'▲':'▼';
 }
 
+// HR es del equipo de Colombia: aquí no salen los clientes de México ni de otros destinos
+function isColombiaTrip(d) {
+  const txt = [d.city, d.Ciudad, d.destinacion, d.destination, d.checkInCity].filter(Boolean).join(' ').toLowerCase();
+  if (!txt.trim()) return true; // sin ciudad no se puede saber: se muestra
+  return /cartagena|\bctg\b|medell|\bmde\b|colombia|bogot|santa marta|bar[uú](?![a-z])|san andr/.test(txt);
+}
+
 async function fetchWeekClients(days) {
   try {
     const res = await fetch(`${SB_URL}/rest/v1/kickoffs?select=data`, {
@@ -2255,7 +2367,7 @@ async function fetchWeekClients(days) {
     const daySet = new Set(days);
     rows.forEach(row => {
       const d = row.data;
-      if (!d || d.deletedAt) return;
+      if (!d || d.deletedAt || !isColombiaTrip(d)) return;
       const name = (d.guestName || d.tripName || '').trim();
       const rawCity = (d.city || d.Ciudad || d.destinacion || d.destination || '').toLowerCase();
       const city = rawCity.includes('mde')||rawCity.includes('medellin')||rawCity.includes('medellín') ? 'MDE'
@@ -2283,7 +2395,7 @@ async function loadWeekEvents() {
   if (turnosView === 'templates') { await loadTemplates(); renderTurnos(); return; }
   _eventsLoading = true;
   renderTurnos();
-  await Promise.all([loadTurnosCloud(), loadTemplates()]);
+  await Promise.all([loadTurnosCloud(), loadTemplates(), loadTurnosLayoutCloud()]);
   _weekEvents = await fetchWeekClients(turnosView === 'month' ? getTurnosMonth(turnosMonthOffset).days : getTurnosWeek(turnosWeekOffset));
   _eventsLoading = false;
   renderTurnos();
@@ -2447,7 +2559,7 @@ function closeClientInfo() {
 function applyAutoSuggestions() {
   const days = getTurnosWeek(turnosWeekOffset);
   let applied = 0, skipped = 0, noRule = 0;
-  staff.forEach(s => {
+  turnosStaff().forEach(s => {
     days.forEach(d => {
       const existing = getTurno(s.id, d);
       if (existing) { skipped++; return; }
@@ -2811,7 +2923,7 @@ async function fetchAllKickoffs() {
     });
     if (!res.ok) return [];
     const rows = await res.json();
-    _allKickoffs = rows.map(r => r.data).filter(d => d && !d.deletedAt && (d.arrivalDate || d.arrivalDate2));
+    _allKickoffs = rows.map(r => r.data).filter(d => d && !d.deletedAt && (d.arrivalDate || d.arrivalDate2) && isColombiaTrip(d));
   } catch(e) { _allKickoffs = []; }
   return _allKickoffs;
 }
@@ -2851,6 +2963,7 @@ function renderClientesTab() {
     <button class="tbtn primary" onclick="_clientesMonthOffset=0;_allKickoffs=null;renderClientesTab()">Hoy</button>
     <button class="tbtn" onclick="_clientesMonthOffset++;_allKickoffs=null;renderClientesTab()">Siguiente →</button>
     <span style="margin-left:12px;font-size:13px;font-weight:500;color:var(--ink)">${monthLabel}</span>
+    <span title="Aquí solo salen los clientes de Colombia (Cartagena, Medellín…)" style="font-size:11px;color:var(--ink3);border:1px solid var(--border2);border-radius:20px;padding:2px 10px">🇨🇴 Solo Colombia</span>
     <button class="tbtn" onclick="openAddManualStay()" style="margin-left:auto;background:var(--gold);color:#fff;border-color:var(--gold)">+ Cliente manual</button>`;
 
   content.innerHTML = `<div style="text-align:center;padding:40px;color:var(--ink3)"><span style="color:var(--gold)">⟳</span> Cargando clientes…</div>`;
