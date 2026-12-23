@@ -4,12 +4,13 @@
 
 const { createClient } = require('@supabase/supabase-js');
 const crypto = require('crypto');
+const { view, VIEWS } = require('./_compass-views');
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 
-const ALLOWED = ['kickoffs', 'tasks', 'bodas', 'compass_tickets', 'gastos_fijos', 'projects', 'panel_users'];
-const READ_ONLY = ['panel_users'];
+const ALLOWED = ['kickoffs', 'tasks', 'bodas', 'compass_tickets', 'gastos_fijos', 'projects', 'panel_users', ...VIEWS];
+const READ_ONLY = ['panel_users', ...VIEWS];
 
 function hash(key) {
   return crypto.createHash('sha256').update(key).digest('hex');
@@ -40,7 +41,8 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: `Invalid resource. Allowed: ${ALLOWED.join(', ')}` });
 
   const perms = agent.permissions || { read: [], write: [] };
-  const canRead  = perms.read?.includes('*')  || perms.read?.includes(resource);
+  // trips y bookings salen de kickoffs: usan el mismo permiso de lectura
+  const canRead  = perms.read?.includes('*')  || perms.read?.includes(VIEWS.includes(resource) ? 'kickoffs' : resource);
   const canWrite = perms.write?.includes('*') || perms.write?.includes(resource);
 
   if (req.method === 'GET' && !canRead)
@@ -71,7 +73,11 @@ module.exports = async (req, res) => {
 
   let result, action;
   try {
-    if (req.method === 'GET') {
+    if (req.method === 'GET' && VIEWS.includes(resource)) {
+      action = id ? 'get' : 'list';
+      result = withoutSecrets(await view(sb, resource, req.query));
+
+    } else if (req.method === 'GET') {
       action = id ? 'get' : 'list';
       let q = sb.from(resource).select('*');
       if (id) {
