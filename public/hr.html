@@ -395,11 +395,23 @@ let _informeEnd   = (()=>{ try{ const s=localStorage.getItem('hr_inf_end');   re
 function saveStaff() {
   save(KEY.staff, staff);
   save(KEY.deletedStaff, [...deletedStaffIds]);
-  fetch(`${SB_URL}/rest/v1/kickoffs`, {
+  return fetch(`${SB_URL}/rest/v1/kickoffs`, {
     method: 'POST',
     headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
     body: JSON.stringify({ id: 'hr_staff_v1', data: { staff, deletedIds: [...deletedStaffIds], updatedAt: new Date().toISOString() } })
-  }).catch(() => {});
+  }).then(r => r.ok, () => false);
+}
+
+// Todo cambio al equipo: lee primero la lista compartida (para no borrar lo hecho en otro computador),
+// aplica el cambio, lo guarda para todos y avisa si no se pudo
+async function changeStaff(change) {
+  _staffPromise = null;
+  let ok = await loadStaffCloud();
+  if (ok) { change(); ok = await saveStaff(); }
+  if (!ok) { _staffPromise = null; showToast('No se guardó el cambio. Revisa la conexión e inténtalo otra vez.', '#dc2626'); }
+  if (currentTab === 'staff') renderStaff();
+  if (currentTab === 'turnos') renderTurnos();
+  return ok;
 }
 
 let _staffPromise = null;
@@ -409,6 +421,7 @@ async function fetchStaffCloud() {
     const r = await fetch(`${SB_URL}/rest/v1/kickoffs?id=eq.hr_staff_v1&select=data`, {
       headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
     });
+    if (!r.ok) return false;
     const arr = await r.json();
     if (arr.length && arr[0].data?.staff?.length) {
       staff = arr[0].data.staff;
@@ -417,7 +430,8 @@ async function fetchStaffCloud() {
       save(KEY.deletedStaff, [...deletedStaffIds]);
       if (currentTab === 'staff') renderStaff();
     }
-  } catch(e) {}
+    return true;
+  } catch(e) { return false; }
 }
 
 // ── TURNOS CLOUD SYNC ─────────────────────────────────────
@@ -1272,12 +1286,12 @@ function resizePhoto(file, cb) {
 }
 
 function setStaffPhoto(id, photo) {
-  const sv = staff.find(x => x.id === id);
-  if (!sv) return;
-  if (photo) sv.photo = photo; else delete sv.photo;
-  saveStaff();
   document.querySelectorAll('.team-picker-pop').forEach(e => e.remove());
-  renderStaff();
+  changeStaff(() => {
+    const sv = staff.find(x => x.id === id);
+    if (!sv) return;
+    if (photo) sv.photo = photo; else delete sv.photo;
+  });
 }
 
 function openStaffPhoto(id, evt) {
@@ -1306,11 +1320,13 @@ function openStaffPhoto(id, evt) {
   pop.style.left = Math.min(rect.left, window.innerWidth - 280) + 'px';
   document.body.appendChild(pop);
   pop.querySelector('#spCargoSave').onclick = () => {
-    const who = staff.find(x => x.id === id);
-    if (!who) return;
     const c = pop.querySelector('#spCargo').value.replace(/[<>"'`&]/g, '').trim();
-    if (c) who.cargo = c; else delete who.cargo;
-    saveStaff(); pop.remove(); showToast('Cargo guardado', '#166534');
+    pop.remove();
+    changeStaff(() => {
+      const who = staff.find(x => x.id === id);
+      if (!who) return;
+      if (c) who.cargo = c; else delete who.cargo;
+    }).then(ok => { if (ok) showToast('Cargo guardado', '#166534'); });
   };
   pop.querySelector('#spFile').onchange = e => { const f = e.target.files[0]; if (f) resizePhoto(f, data => setStaffPhoto(id, data)); };
   pop.querySelector('#spSave').onclick = () => { const u = pop.querySelector('#spUrl').value.trim(); if (u) setStaffPhoto(id, u); };
@@ -1333,11 +1349,11 @@ function deleteStaff(id) {
     setTimeout(() => { if (btn.dataset.confirmed === "1") { btn.dataset.confirmed = "0"; btn.textContent = "✕"; btn.style.background = ""; btn.style.color = ""; } }, 3000);
     return;
   }
-  deletedStaffIds.add(id);
-  deletedStaffIds.add(s.name);
-  staff = staff.filter(x => x.id !== id);
-  saveStaff();
-  renderStaff();
+  changeStaff(() => {
+    deletedStaffIds.add(id);
+    deletedStaffIds.add(s.name);
+    staff = staff.filter(x => x.id !== id);
+  });
 }
 
 // ── SECTION TOGGLE ──────────────────────────────────────────
@@ -1652,8 +1668,12 @@ function saveModal() {
     const name = document.getElementById("fSName").value.trim();
     const team = document.getElementById("fSTeam").value.trim();
     if (!name) { alert("El nombre es obligatorio."); return; }
-    staff.push({ id: uid(), name, team: team || "Sin equipo" });
-    save(KEY.staff, staff);
+    const person = { id: uid(), name };
+    changeStaff(() => {
+      // "Concierge México" y "concierge mexico" son la misma área
+      person.team = staff.map(s => s.team).find(t => _norm(t) === _norm(team)) || team || "Sin equipo";
+      staff.push(person);
+    }).then(ok => { if (ok) showToast(`${name} quedó en el equipo`, '#166534'); });
   } else if (type === "cultura_emp") {
     const name    = document.getElementById("fEName").value.trim();
     const role    = document.getElementById("fERole").value.trim();
@@ -2699,8 +2719,8 @@ function setStaffTeam(staffId, newTeam) {
   const s = staff.find(x => x.id === staffId);
   if (!s || s.team === newTeam) return;
   s.team = newTeam;
-  save(KEY.staff, staff);
   renderTurnos();
+  changeStaff(() => { const who = staff.find(x => x.id === staffId); if (who) who.team = newTeam; });
 }
 
 function toggleReglas() {
