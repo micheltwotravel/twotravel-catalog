@@ -6821,6 +6821,31 @@ function ItineraryCatalog() {
 }
 
 // ─── AUTH ─────────────────────────────────────────────────────────
+// Los PINs solo se verifican y guardan en el servidor (/api/panel-users)
+function readSession() {
+  try { return JSON.parse(localStorage.getItem("tt_auth2") || "null"); } catch { return null; }
+}
+
+function saveSessionToken(token) {
+  const session = readSession();
+  if (token && session) localStorage.setItem("tt_auth2", JSON.stringify({ ...session, token }));
+}
+
+async function panelApi(action, body = {}) {
+  const token = readSession()?.token;
+  try {
+    const res = await fetch("/api/panel-users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ action, ...body }),
+    });
+    const data = await res.json().catch(() => ({}));
+    return res.ok ? { ...data, ok: true } : { ok: false, status: res.status, error: data.error || "Error del servidor. Intenta otra vez." };
+  } catch {
+    return { ok: false, error: "No se pudo conectar. Intenta otra vez." };
+  }
+}
+
 function useAuth() {
   const [user, setUser] = useState(() => {
     try {
@@ -6831,31 +6856,12 @@ function useAuth() {
   });
 
   const login = async (email, pin) => {
-    const normalEmail = email.toLowerCase().trim();
-    // Try Supabase first
-    const { data, error } = await supabase.from("panel_users").select("email, data").eq("email", normalEmail).single();
-    if (!error && data) {
-      const ud = data.data || {};
-      if (String(ud.pin) !== String(pin)) return { ok: false, error: "Credenciales incorrectas" };
-      if (ud.active === "false" || ud.active === false) return { ok: false, error: "Cuenta inactiva. Contacta a un administrador." };
-      const u = { email: normalEmail, name: ud.name || "", role: ud.role || "concierge", exp: Date.now() + 30 * 24 * 3600_000 };
-      localStorage.setItem("tt_auth2", JSON.stringify(u));
-      setUser(u);
-      return { ok: true };
-    }
-    // Fallback to GAS during migration period (10s timeout)
-    try {
-      const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 10000);
-      const res = await fetch(GAS_URL, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({ action:"loginUser", payload:{ email: normalEmail, pin } }), signal: ctrl.signal });
-      clearTimeout(tid);
-      const gd = await res.json();
-      if (!gd.ok) return { ok: false, error: gd.error || "Credenciales incorrectas" };
-      const u = { ...gd.user, exp: Date.now() + 30 * 24 * 3600_000 };
-      localStorage.setItem("tt_auth2", JSON.stringify(u));
-      setUser(u);
-      return { ok: true };
-    } catch { return { ok: false, error: "Credenciales incorrectas" }; }
+    const res = await panelApi("login", { email, pin });
+    if (!res.ok) return { ok: false, error: res.error };
+    const u = { ...res.user, exp: Date.now() + 30 * 24 * 3600_000 };
+    localStorage.setItem("tt_auth2", JSON.stringify(u));
+    setUser(u);
+    return { ok: true };
   };
 
   const logout = () => { localStorage.removeItem("tt_auth2"); setUser(null); };
@@ -6998,13 +7004,9 @@ function RegisterScreen() {
     if (pin.length < 4) { setError("PIN mínimo 4 dígitos"); return; }
     if (pin !== pin2)   { setError("Los PINs no coinciden"); return; }
     setLoading(true);
-    const normalEmail = email.toLowerCase().trim();
-    const { error: existErr } = await supabase.from("panel_users").select("email").eq("email", normalEmail).single();
-    if (!existErr) { setLoading(false); setError("Este email ya está registrado"); return; }
-    const fullName = [name.trim(), lastName.trim()].filter(Boolean).join(" ");
-    const { error } = await supabase.from("panel_users").insert({ email: normalEmail, data: { name: name.trim(), lastName: lastName.trim(), fullName, pin, role: "pending", active: "false" } });
+    const res = await panelApi("register", { email, name, lastName, pin });
     setLoading(false);
-    if (error) { setError(error.message || "Error al registrar"); return; }
+    if (!res.ok) { setError(res.error); return; }
     setDone(true);
   };
 
@@ -7066,13 +7068,10 @@ function ChangePinScreen({ user, onDone }) {
     if (next.length < 4)   { setError("PIN mínimo 4 dígitos"); return; }
     if (next !== next2)    { setError("Los PINs no coinciden"); return; }
     setLoading(true);
-    const { data: existing } = await supabase.from("panel_users").select("data").eq("email", user.email).single();
-    const ud = existing?.data || {};
-    if (String(ud.pin) !== String(current)) { setLoading(false); setError("PIN actual incorrecto"); return; }
-    const merged = { ...ud, pin: next };
-    const { error } = await supabase.from("panel_users").update({ data: merged }).eq("email", user.email);
+    const res = await panelApi("change_pin", { email: user.email, current, next });
     setLoading(false);
-    if (error) { setError(error.message || "Error al guardar"); return; }
+    if (!res.ok) { setError(res.error); return; }
+    saveSessionToken(res.token);
     setDone(true);
   };
 
@@ -7218,44 +7217,51 @@ function UserManagement({ currentUser, onBack }) {
   const [addError, setAddError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(null);
 
+  // Sesión vencida o anterior al login del servidor: pedir el PIN otra vez
+  const adminApi = async (action, body) => {
+    const res = await panelApi(action, body);
+    if (res.status === 401) { localStorage.removeItem("tt_auth2"); window.location.reload(); }
+    return res;
+  };
+
   const load = async () => {
     setLoading(true); setLoadError("");
-    const { data, error } = await supabase.from("panel_users").select("email, data").order("email");
-    if (error) { setLoadError(error.message || "Error cargando usuarios"); }
-    else { setUsers((data || []).map(row => ({ email: row.email, ...(row.data || {}) }))); }
+    const res = await adminApi("list");
+    if (!res.ok) { setLoadError(res.error); }
+    else { setUsers(res.users); }
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
 
-  const update = async (email, field, value) => {
-    setSaving(s => ({ ...s, [email+field]: true }));
-    const { data: existing } = await supabase.from("panel_users").select("data").eq("email", email).single();
-    const merged = { ...(existing?.data || {}), [field]: value };
-    await supabase.from("panel_users").update({ data: merged }).eq("email", email);
-    setSaving(s => ({ ...s, [email+field]: false }));
-    setUsers(us => us.map(u => u.email === email ? { ...u, [field]: value } : u));
+  const update = async (email, changes) => {
+    const busy = Object.fromEntries(Object.keys(changes).map(f => [email+f, true]));
+    setSaving(s => ({ ...s, ...busy }));
+    const res = await adminApi("update", { email, changes });
+    setSaving(s => ({ ...s, ...Object.fromEntries(Object.keys(busy).map(k => [k, false])) }));
+    if (!res.ok) { alert("No se guardó el cambio: " + res.error); return false; }
+    saveSessionToken(res.token);
+    const { pin, ...visible } = changes;
+    setUsers(us => us.map(u => u.email === email ? { ...u, ...visible } : u));
+    return true;
   };
 
   const addUser = async (e) => {
     e.preventDefault(); setAddError("");
     if (!newUser.email || !newUser.name || !newUser.pin) { setAddError("Completa todos los campos"); return; }
-    const email = newUser.email.toLowerCase();
-    const fullName = [newUser.name, newUser.lastName].filter(Boolean).join(" ");
-    const { error } = await supabase.from("panel_users").upsert({ email, data: { name: newUser.name, lastName: newUser.lastName, fullName, pin: newUser.pin, role: newUser.role, active: "true" } });
-    if (error) { setAddError(error.message || "Error"); return; }
+    const res = await adminApi("create", { user: newUser });
+    if (!res.ok) { setAddError(res.error); return; }
     setShowAdd(false); setNewUser({ email:"", name:"", lastName:"", pin:"", role:"concierge" }); load();
   };
 
   const deleteUser = async (email) => {
-    const { error } = await supabase.from("panel_users").delete().eq("email", email);
-    if (error) {
-      alert("Error al eliminar usuario: " + error.message);
+    const res = await adminApi("delete", { email });
+    if (!res.ok) {
+      alert("Error al eliminar usuario: " + res.error);
       return;
     }
     setConfirmDelete(null);
     // Reload from DB to confirm deletion persisted
-    const { data } = await supabase.from("panel_users").select("email, data").order("email");
-    if (data) setUsers(data.map(row => ({ email: row.email, ...(row.data || {}) })));
+    load();
   };
 
   return (
@@ -7303,12 +7309,12 @@ function UserManagement({ currentUser, onBack }) {
                 </div>
                 <div style={{display:"flex",gap:6}}>
                   {Object.entries(ROLE_META).filter(([r])=>r!=="pending").map(([role,meta]) => (
-                    <button key={role} onClick={() => { update(u.email,"role",role); update(u.email,"active","true"); }}
+                    <button key={role} onClick={() => update(u.email, { role, active: "true" })}
                       style={{fontSize:10,padding:"4px 10px",borderRadius:99,border:`${role==="concierge"?"2px":"1px"} solid ${meta.border}`,cursor:"pointer",fontWeight:600,background:meta.bg,color:meta.color,boxShadow:role==="concierge"?"0 0 0 2px #bfdbfe":undefined}}>
                       {role==="concierge" ? "✓ "+meta.label : meta.label}
                     </button>
                   ))}
-                  <button onClick={() => update(u.email,"active","false")}
+                  <button onClick={() => update(u.email, { active: "false" })}
                     style={{fontSize:10,padding:"4px 10px",borderRadius:99,border:"1px solid #fca5a5",cursor:"pointer",fontWeight:600,background:"#fee2e2",color:"#b91c1c"}}>
                     Rechazar
                   </button>
@@ -7358,9 +7364,7 @@ function UserManagement({ currentUser, onBack }) {
                             const parts = v.split(" ");
                             const fn = parts.slice(0, 1).join(" ");
                             const ln = parts.slice(1).join(" ");
-                            update(u.email, "name", fn);
-                            if (ln) update(u.email, "lastName", ln);
-                            update(u.email, "fullName", v);
+                            update(u.email, { name: fn, fullName: v, ...(ln ? { lastName: ln } : {}) });
                           }
                         }}
                         style={{border:"none",background:"transparent",fontWeight:500,color:u.fullName||u.name?"#111":"#9ca3af",fontSize:13,width:"100%",fontFamily:"inherit",fontStyle:u.fullName||u.name?"normal":"italic"}}
@@ -7370,7 +7374,7 @@ function UserManagement({ currentUser, onBack }) {
                     <td style={{padding:"10px 16px"}}>
                       <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
                         {Object.entries(ROLE_META).map(([role, meta]) => (
-                          <button key={role} onClick={() => update(u.email, "role", role)}
+                          <button key={role} onClick={() => update(u.email, { role })}
                             disabled={saving[u.email+"role"]}
                             style={{fontSize:10,padding:"3px 8px",borderRadius:99,border:`1px solid ${meta.border}`,cursor:"pointer",fontWeight:600,
                               background: u.role===role ? meta.bg : "#fff",
@@ -7382,12 +7386,16 @@ function UserManagement({ currentUser, onBack }) {
                       </div>
                     </td>
                     <td style={{padding:"10px 16px"}}>
-                      <input type="text" defaultValue={u.pin} maxLength={8}
-                        onBlur={e => { if (e.target.value !== u.pin) update(u.email, "pin", e.target.value); }}
-                        style={{width:70,border:"1px solid #e5e7eb",borderRadius:6,padding:"4px 8px",fontSize:12,fontFamily:"monospace"}} />
+                      <input type="text" maxLength={8} placeholder="Nuevo PIN" autoComplete="off" inputMode="numeric"
+                        onBlur={async e => {
+                          const input = e.target;
+                          if (!input.value) return;
+                          if (await update(u.email, { pin: input.value })) { input.value = ""; input.placeholder = "✓ Guardado"; }
+                        }}
+                        style={{width:90,border:"1px solid #e5e7eb",borderRadius:6,padding:"4px 8px",fontSize:12,fontFamily:"monospace"}} />
                     </td>
                     <td style={{padding:"10px 16px"}}>
-                      <button onClick={() => update(u.email, "active", u.active===false||u.active==="false" ? "true" : "false")}
+                      <button onClick={() => update(u.email, { active: u.active===false||u.active==="false" ? "true" : "false" })}
                         style={{fontSize:11,padding:"3px 10px",borderRadius:99,border:"1px solid",cursor:"pointer",fontWeight:500,
                           background: u.active===false||u.active==="false" ? "#fee2e2" : "#f0fdf4",
                           color: u.active===false||u.active==="false" ? "#b91c1c" : "#166534",

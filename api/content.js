@@ -1,27 +1,26 @@
 const { list, del, issueSignedToken } = require("@vercel/blob");
 const { handleUploadPresigned } = require("@vercel/blob/client");
+const auth = require("./_panel-auth");
 
-const SB_URL = process.env.VITE_SUPABASE_URL;
-const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 const PREFIX = "contenido/";
 const TYPES = ["image/*", "video/*"];
 const MAX_BYTES = 5 * 1024 * 1024 * 1024;
 
-async function isPanelUser(req) {
-  const email = String(req.headers["x-compass-email"] || "").trim().toLowerCase();
+// Devuelve null si puede entrar; si no, { status, error }
+async function denied(req) {
+  const email = auth.normalEmail(req.headers["x-compass-email"]);
   const pin = String(req.headers["x-compass-pin"] || "");
-  if (!email || !pin) return false;
-  const r = await fetch(`${SB_URL}/rest/v1/panel_users?email=eq.${encodeURIComponent(email)}&select=data`, {
-    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
-  });
-  if (!r.ok) return false;
-  const user = (await r.json())[0]?.data;
-  return !!user && String(user.pin) === pin && String(user.active) !== "false";
+  const wrong = { status: 401, error: "Correo o PIN incorrecto" };
+  if (!email || !pin) return wrong;
+  const result = await auth.checkPin(auth.db(), email, pin);
+  if (result.status === 429) return result;
+  return result.ok && auth.isActive(result.user) ? null : wrong;
 }
 
 module.exports = async function handler(req, res) {
   try {
-    if (!(await isPanelUser(req))) return res.status(401).json({ error: "Correo o PIN incorrecto" });
+    const no = await denied(req);
+    if (no) return res.status(no.status).json({ error: no.error });
 
     if (req.method === "GET") {
       const files = [];
