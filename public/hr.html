@@ -159,6 +159,8 @@ button,input,select,textarea{font-family:'Jost',sans-serif}
 .month-stat{text-align:center}
 .month-stat .val{font-size:22px;font-weight:400;color:var(--ink)}
 .month-stat .lbl{font-size:10px;color:var(--ink3);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+.sd-conc{display:flex;align-items:center;gap:6px;border:1px solid var(--border2);border-radius:20px;padding:3px 10px 3px 6px;font-size:12px;cursor:pointer}
+.sd-conc:has(input:checked){border-color:var(--gold);background:var(--gold3)}
 .eq-row{display:flex;align-items:center;gap:12px;background:var(--white);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px}
 /* mentions in updates */
 .mention-bar{display:flex;flex-wrap:wrap;gap:5px;padding:8px 0 4px;border-top:1px solid var(--border);margin-top:8px;align-items:center}
@@ -3378,12 +3380,12 @@ function renderPagos() {
 async function fetchAllKickoffs() {
   if (_allKickoffs) return _allKickoffs;
   try {
-    const res = await fetch(`${SB_URL}/rest/v1/kickoffs?select=data&id=not.like.finance_*&id=not.like.hr_*`, {
+    const res = await fetch(`${SB_URL}/rest/v1/kickoffs?select=id,data&id=not.like.finance_*&id=not.like.hr_*`, {
       headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
     });
     if (!res.ok) return [];
     const rows = await res.json();
-    _allKickoffs = rows.map(r => r.data).filter(d => d && !d.deletedAt && (d.arrivalDate || d.arrivalDate2) && isColombiaTrip(d));
+    _allKickoffs = rows.map(r => r.data && { ...r.data, _rowId: r.id }).filter(d => d && !d.deletedAt && (d.arrivalDate || d.arrivalDate2) && isColombiaTrip(d));
   } catch(e) { _allKickoffs = []; }
   return _allKickoffs;
 }
@@ -3414,7 +3416,7 @@ function buildStays(kickoffs, rangeStart, rangeEnd) {
       if (!touches(a, b, botes)) return;
       const raw = (d.city||d.Ciudad||d.destinacion||d.destination||'').toLowerCase();
       const city = /mde|medell/.test(raw) ? 'MDE' : /ctg|cartagena/.test(raw) ? 'CTG' : '';
-      stays.push({ name: (d.guestName || d.tripName || '').trim() || 'Sin nombre', city, concierge: kickoffConcierge(d), botes,
+      stays.push({ _rowId: d._rowId, name: (d.guestName || d.tripName || '').trim() || 'Sin nombre', city, concierge: kickoffConcierge(d), botes,
         arrivalDate: arr, departureDate: dep, a, b, nights: clientNights(arr, dep), pax: d.pax||d.groupSize||d.guests||d.numberOfGuests||'' });
     };
     addStay(d.arrivalDate, d.departureDate);
@@ -3811,6 +3813,74 @@ function fmtLongDate(iso) {
   return `${DAY_NAMES_LONG[x.getDay()]} ${x.getDate()} de ${MONTHS_LONG[x.getMonth()].toLowerCase()}`;
 }
 
+// ── Asignar o cambiar el concierge de una estancia ─────────
+// Los mismos correos de la lista del panel de concierge; quien no esté ahí queda sin correo, igual que en el panel
+const CONCIERGE_EMAILS = { 'carolina lopez':'caro@two.travel', 'daniela becerra':'daniela@two.travel', 'natalia peniche':'natalia@two.travel', 'nataly cruz':'nataly@two.travel' };
+
+// Gente de Concierge del equipo (Colombia primero) y quiénes están puestos hoy en la estancia
+function conciergeChoices(current) {
+  const team = staff.filter(x => /concierge/i.test(x.team))
+    .sort((a,b) => /colombia/i.test(b.team) - /colombia/i.test(a.team) || a.name.localeCompare(b.name))
+    .map(x => ({ name: x.name, sv: x, on: false }));
+  String(current || '').split(',').map(x => x.trim()).filter(Boolean).forEach(n => {
+    const first = team.filter(o => _norm(o.name).split(' ')[0] === _norm(n).split(/[\s.]+/)[0]);
+    const hit = team.find(o => _norm(o.name) === _norm(n))
+      || team.find(o => (CONCIERGE_EMAILS[_norm(o.name)] || '').split('@')[0] === _norm(n))
+      || (first.length === 1 ? first[0] : null);
+    if (hit) hit.on = true;
+    else team.push({ name: n, sv: { name: n, team: '' }, on: true }); // alguien que ya no está en el equipo: no se pierde
+  });
+  return team;
+}
+
+function conciergePickerHtml(i, s) {
+  return `<div style="margin-top:14px">
+    <div style="font-size:10px;color:var(--ink3);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px">Concierge asignado</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${conciergeChoices(s.concierge).map(o => `
+      <label class="sd-conc"><input type="checkbox" value="${cleanText(o.name)}" ${o.on ? 'checked' : ''}>
+        <span style="width:24px;height:24px;flex-shrink:0">${staffAvatarHtml(o.sv,'24px',9)}</span>${cleanText(o.name)}</label>`).join('')}</div>
+    <button class="tbtn primary" id="sd-save" onclick="saveStayConcierge(${i})" style="margin-top:8px">Guardar concierge</button>
+  </div>`;
+}
+
+// Lee la ficha justo antes de escribir y cambia solo el concierge, igual que el panel de concierge
+async function writeKickoffConcierge(rowId, names, emails) {
+  const url = `${SB_URL}/rest/v1/kickoffs?id=eq.${encodeURIComponent(rowId)}`;
+  const headers = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
+  try {
+    const r = await fetch(url + '&select=data', { headers });
+    const data = r.ok ? (await r.json())[0]?.data : null;
+    if (!data) return null;
+    const changes = { assignedConcierge: names, assignedConciergeName: names, assignedConciergeEmail: emails };
+    const w = await fetch(url + '&select=id', { method: 'PATCH', headers: { ...headers, Prefer: 'return=representation' },
+      body: JSON.stringify({ data: { ...data, ...changes, _updatedAt: new Date().toISOString() } }) });
+    return w.ok && (await w.json()).length ? changes : null;
+  } catch(e) { return null; }
+}
+
+async function saveStayConcierge(i) {
+  const s = _clientesStays[i];
+  if (!s) return;
+  const picked = [...document.querySelectorAll('#stayDetailModal .sd-conc input:checked')].map(x => x.value);
+  const names = picked.join(', ');
+  const btn = document.getElementById('sd-save');
+  btn.disabled = true;
+  if (s._manual) {
+    const m = manualClientStays[s._mi];
+    if (!m) return;
+    m.concierge = names;
+    _saveManualStays();
+  } else {
+    const changes = await writeKickoffConcierge(s._rowId, names, picked.map(n => CONCIERGE_EMAILS[_norm(n)] || '').filter(Boolean).join(','));
+    if (!changes) { btn.disabled = false; showToast('No se guardó. Revisa la conexión e inténtalo otra vez.', '#dc2626'); return; }
+    (_allKickoffs || []).filter(d => d._rowId === s._rowId).forEach(d => Object.assign(d, changes));
+  }
+  document.getElementById('stayDetailModal').style.display = 'none';
+  showToast(names ? `Concierge guardado: ${names}` : 'Quedó sin concierge', '#166534');
+  if (currentTab === 'clientes') renderClientesTab();
+  else if (currentTab === 'turnos') loadWeekEvents();
+}
+
 function showStayDetail(i) {
   const s = _clientesStays[i];
   if (!s) return;
@@ -3827,7 +3897,7 @@ function showStayDetail(i) {
   const nights = s.nights > 0 ? s.nights : 0;
   const botes = (s.botes||[]);
   const manual = s._manual && s._mi >= 0;
-  modal.innerHTML = `<div onclick="event.stopPropagation()" style="background:var(--white);border-radius:14px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden;font-family:'Jost',sans-serif">
+  modal.innerHTML = `<div onclick="event.stopPropagation()" style="background:var(--white);border-radius:14px;width:100%;max-width:400px;max-height:100%;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:auto;font-family:'Jost',sans-serif">
     <div style="background:${color};color:#fff;padding:18px 20px">
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
         <div style="font-size:19px;font-weight:600;line-height:1.2">${s.name}</div>
@@ -3842,6 +3912,7 @@ function showStayDetail(i) {
         <div style="text-align:right"><div style="font-size:10px;color:#dc2626;font-weight:600">Check-out</div><div style="font-size:14px;font-weight:600;color:var(--ink)">${fmtLongDate(s.departureDate)}</div></div>
       </div>
       <div style="background:var(--sand);border-radius:8px;padding:10px 12px;margin-top:14px;font-size:12px;color:var(--ink2)"><span style="font-size:10px;color:var(--ink3);display:block">Ciudad</span><b>${_CITY_FULL[s.city] || s.city || '—'}</b>${s.pax ? ` · ${s.pax} pax` : ''}</div>
+      ${conciergePickerHtml(i, s)}
       <div style="margin-top:12px">
         <div style="font-size:10px;color:var(--ink3);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px">⛵ Día(s) de bote</div>
         ${botes.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px">${botes.map(b => `<span style="background:#e0f2fe;color:#0369a1;border-radius:20px;padding:3px 10px;font-size:11px">${fmtLongDate(b)}${manual ? ` <a onclick="removeStayBote(${s._mi},'${b}')" style="cursor:pointer;margin-left:4px">✕</a>` : ''}</span>`).join('')}</div>`
