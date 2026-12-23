@@ -1811,7 +1811,7 @@ const REGLAS = [
   "🛥 Día de Bote → Jr Concierge: Día de Bote 08:00–16:00",
   "⚓🏙 Check-In CTG + Check-In MDE mismo día → Logistics: Night Time 16:00–00:00",
   "🏙 Check-In Medellín → Amaury Rocha: Day Time 09:00–17:00",
-  "📅 Julián Pardo: Trabajo en Campo 08:00–16:00 Lun–Sáb (auto ⚡)",
+  "📅 Julián Pardo: Trabajo en Campo 08:00–16:00 Lun–Sáb, y Oficina en su día fijo (Horario Fijo). Se puede cambiar a Campo cualquier día que no vaya (auto ⚡)",
   "🔑 Check-Out sin Check-In → solo Concierge Day Time",
   "📅 Check-In Only sáb/dom → Day Time (sujeto a disponibilidad de Logistics)",
   "💒 Boda → turno Boda 09:00–21:00",
@@ -1829,14 +1829,21 @@ function suggestShift(teamName, name, date, dayEvents) {
   return key && !SHIFT_TYPES[key]?.hidden ? key : null;
 }
 
+// Julián: Lun–Sáb en campo, salvo su día fijo de oficina (pestaña Horario Fijo, "Julián / Property"), que arranca en Oficina.
+// Es solo el punto de partida: en cualquier celda se puede cambiar a Trabajo en Campo (o lo que sea) si ese día no va a la oficina.
+function julianShift(date) {
+  const dow = new Date(date + 'T12:00:00').getDay();
+  if (dow < 1 || dow > 6) return null;
+  const fijo = loadHorario().find(r => /juli[aá]n/i.test(r.team));
+  return fijo && fijo.days.includes(dow) ? 'OFI' : 'CAMPO';
+}
+
 function ruleShift(teamName, name, date, dayEvents) {
+  if (/juli[aá]n/i.test(name)) return julianShift(date);
   if (!dayEvents || !dayEvents.length) return null;
   const hasCI  = (city) => dayEvents.some(e=>e.type==='checkin'  &&(!city||e.city===city));
   const hasCO  = (city) => dayEvents.some(e=>e.type==='checkout' &&(!city||e.city===city));
   const hasBote= ()     => dayEvents.some(e=>e.type==='bote');
-  const isJulian=/juli[aá]n/i.test(name);
-  const dow=new Date(date+'T12:00:00').getDay();
-  if (isJulian && dow>=1&&dow<=6) return 'CAMPO';
   if (teamName==='Jr Concierge' && hasBote()) return 'BOTE';
   if (teamName==='Logistics' && hasCI('CTG')&&hasCI('MDE')) return 'NITE';
   if (teamName==='Concierge MDE' && hasCI('MDE')) return 'DIA';
@@ -2047,11 +2054,9 @@ function dayEvents(date) {
 function eventCard(ev, date, idx) {
   const s = EVT_CARD[ev.type] || EVT_CARD.manual;
   const who = String(ev.concierge||'').split(',').map(n => n.trim().split(/\s+/)[0]).filter(Boolean).map(n => n[0].toUpperCase()+n.slice(1)).join(', ');
-  const palette = ['#0e7490','#db2777','#7c3aed','#ca8a04','#16a34a','#dc2626'];
-  const dot = palette[[...who.toLowerCase()].reduce((n,c)=>n+c.charCodeAt(0),0) % palette.length];
   return `<div data-client="1" onclick="showClientInfo('${date}',${idx},event)" style="background:${s.bg};border-left:3px solid ${s.color};border-radius:6px;padding:4px 6px;margin:3px 0;cursor:pointer;font-size:11px;line-height:1.3;color:${s.color};overflow-wrap:anywhere;${ev._manual?'outline:1px dashed '+s.color+'66':''}">
     <b>${s.label}</b> · ${ev.name||'Sin nombre'}${ev.city?' · '+ev.city:''}
-    ${who?`<div style="font-size:10px;display:flex;align-items:center;gap:4px;margin-top:2px"><span style="width:7px;height:7px;border-radius:50%;background:${dot};flex-shrink:0"></span>${who}</div>`:''}
+    ${who?`<div style="font-size:10px;display:flex;align-items:center;gap:4px;margin-top:2px">${conciergeAvatarHtml(ev.concierge, s.color, 18, 6)}${who}</div>`:''}
   </div>`;
 }
 
@@ -2175,7 +2180,7 @@ function turnosToolbar(label) {
     <button class="tbtn" onclick="moveTurnos(1)">›</button>
     <button class="tbtn" onclick="moveTurnos(0)">Hoy</button>
     ${month ? '' : `
-    <button class="tbtn" onclick="autoFillJulian()" title="Aplicar STD a Julián L-S (solo celdas vacías)">⚡ Auto Julián</button>
+    <button class="tbtn" onclick="autoFillJulian()" title="Aplicar el horario de Julián de lunes a sábado: Trabajo en Campo, y Oficina en su día fijo (solo celdas vacías)">⚡ Auto Julián</button>
     <button class="tbtn" onclick="applyAutoSuggestions()" title="Aplicar turnos sugeridos en celdas vacías según reglas" style="background:#fef3c7;color:#92400e;border-color:#d97706">💡 Sugerencias</button>
     <button class="tbtn" onclick="openCopyMenu(event)" title="Copiar los turnos de esta semana a las siguientes">⧉ Copiar / repetir ▾</button>
     <button class="tbtn" onclick="clearWeek()" title="Borrar todos los turnos de esta semana para empezar de cero" style="color:#dc2626">🗑 Limpiar semana</button>`}`;
@@ -2213,6 +2218,70 @@ function staffAvatarHtml(sv, size, fontSize) {
     : `<div style="width:${size};height:${size};border-radius:50%;background:${c};color:#fff;font-size:${fontSize}px;font-weight:700;display:flex;align-items:center;justify-content:center">${initials(sv.name)}</div>`;
 }
 
+// Vista para captura: tarjeta limpia del día (foto, nombre, área, turno) para pantallazo y WhatsApp
+let _capOnlyAssigned = true;
+function openCapture() {
+  let ov = document.getElementById('captureOverlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'captureOverlay';
+    ov.style.cssText = "position:fixed;inset:0;z-index:900;background:#e9e6e0;overflow:auto;font-family:'Jost',sans-serif";
+    document.body.appendChild(ov);
+  }
+  paintCapture();
+  ov.style.display = 'block';
+}
+function closeCapture() { const ov = document.getElementById('captureOverlay'); if (ov) ov.style.display = 'none'; }
+function paintCapture() {
+  const ov = document.getElementById('captureOverlay');
+  const d = turnosDay || ymd(new Date());
+  const wd = new Date(d + 'T12:00:00');
+  const dateLong = `${DAY_NAMES_LONG[wd.getDay()]} ${wd.getDate()} de ${MONTHS_LONG[wd.getMonth()].toLowerCase()} de ${wd.getFullYear()}`;
+  const teams = getEffectiveTeamOrder([...new Set(turnosStaff().map(x => x.team))]);
+  let people = teams.filter(t => turnosDayTeam === 'all' || t === turnosDayTeam).flatMap(t => getSortedTeamMembers(t));
+  if (_capOnlyAssigned) people = people.filter(sv => shiftDef(getTurno(sv.id, d)));
+  const cards = people.map(sv => {
+    const t = getTurno(sv.id, d), def = shiftDef(t), tc = TEAM_COLORS[sv.team] || '#6b7280';
+    const photo = sv.photo
+      ? `<img src="${sv.photo.replace(/"/g,'&quot;')}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">`
+      : `<span style="font-size:48px;font-weight:700;color:#fff">${initials(sv.name)}</span>`;
+    const badge = def
+      ? `<div style="border-radius:8px;background:${def.bg};border-left:3px solid ${def.color};padding:7px 10px">
+           <div style="font-size:13px;font-weight:700;color:${def.color}">${def.label}</div>
+           <div style="font-size:12px;color:${def.color};opacity:.9">${def.off ? 'Todo el día' : def.hours}</div>
+           ${t?.note ? `<div style="font-size:10px;color:${def.color};opacity:.85;margin-top:2px">${t.note}</div>` : ''}
+         </div>`
+      : `<div style="border-radius:8px;background:#f1efeb;padding:7px 10px;font-size:12px;color:#7a7570">Sin asignar</div>`;
+    return `<div style="background:#fff;border:1px solid #e3dfd8;border-radius:12px;overflow:hidden;display:flex;flex-direction:column">
+      <div style="aspect-ratio:4/3;background:${tc};display:flex;align-items:center;justify-content:center;overflow:hidden">${photo}</div>
+      <div style="padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px">
+        <div><div style="font-size:15px;font-weight:600;color:#1a1814;line-height:1.2">${sv.name}</div>
+          <div style="font-size:11px;color:#7a7570;margin-top:1px">${sv.team}</div></div>
+        ${badge}
+      </div>
+    </div>`;
+  }).join('');
+  const hol = holidayName(d);
+  ov.innerHTML = `
+    <div style="max-width:1100px;margin:0 auto;padding:14px 16px 40px">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:12px;color:#5b564f">
+        <button class="tbtn primary" onclick="closeCapture()">✕ Cerrar</button>
+        <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" ${_capOnlyAssigned?'checked':''} onchange="_capOnlyAssigned=this.checked;paintCapture()"> Solo personas con turno</label>
+        <span style="margin-left:auto">Toma el pantallazo del recuadro blanco (Cmd + Shift + 4) y mándalo al grupo.</span>
+      </div>
+      <div style="background:#faf8f5;border:1px solid #d9d4cb;border-radius:16px;padding:22px 22px 26px">
+        <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1px solid #e3dfd8;padding-bottom:12px">
+          <span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;letter-spacing:.02em;color:#1a1814">Two Travel</span>
+          <span style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#a08f6e">Turnos del día</span>
+          <span style="margin-left:auto;font-size:18px;font-weight:600;color:#1a1814">${dateLong}</span>
+          ${hol ? `<span style="font-size:11px;font-weight:600;color:#b91c1c;background:#fee2e2;border-radius:10px;padding:2px 9px">Festivo · ${hol}</span>` : ''}
+        </div>
+        ${people.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px">${cards}</div>`
+                        : `<div style="padding:40px;text-align:center;color:#7a7570">Aún no hay turnos asignados para este día.</div>`}
+      </div>
+    </div>`;
+}
+
 function renderTurnosDay() {
   const d = turnosDay || (turnosDay = ymd(new Date()));
   const today = ymd(new Date());
@@ -2227,6 +2296,7 @@ function renderTurnosDay() {
     <input type="date" value="${d}" onchange="setTurnosDay(this.value)" style="font-family:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:4px;background:var(--white)">
     <button class="tbtn" onclick="moveTurnos(1)">›</button>
     <button class="tbtn" onclick="moveTurnos(0)">Hoy</button>
+    <button class="tbtn primary" onclick="openCapture()" title="Tarjeta limpia del día para tomar pantallazo y mandarla al grupo">📸 Vista para captura</button>
     <select onchange="turnosDayTeam=this.value;renderTurnos()" style="margin-left:auto;font-family:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:4px;background:var(--white)">
       <option value="all">Todas las áreas</option>
       ${teams.map(t => `<option value="${t.replace(/"/g,'&quot;')}"${t === turnosDayTeam ? ' selected' : ''}>${t}</option>`).join('')}
@@ -2547,6 +2617,23 @@ function kickoffBotes(d) {
   const all = [d.boatDay, ...(Array.isArray(d.boatDays) ? d.boatDays : [])];
   return [...new Set(all.map(x => String(x||'').slice(0,10)).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))].sort();
 }
+// Persona del equipo que corresponde a un concierge ("Carolina", "carolina.lopez"…): por nombre de pila; si hay varias, la que tiene foto o es de Concierge
+const _norm = x => String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function staffForConcierge(name) {
+  const fn = _norm(name).split(/[\s.]+/)[0];
+  if (!fn) return null;
+  const c = staff.filter(x => _norm(x.name).split(/\s+/)[0] === fn);
+  return c.find(x => x.photo) || c.find(x => /concierge/i.test(x.team)) || c[0] || null;
+}
+// Avatar del concierge asignado, con aro del color de la ciudad del cliente (cartagena/medellín) para ubicarlo de un vistazo
+function conciergeAvatarHtml(conciergeStr, ring, size, fontSize) {
+  const names = String(conciergeStr||'').split(',').map(x => x.trim()).filter(Boolean);
+  if (!names.length) return '';
+  const sv = staffForConcierge(names[0]) || { name: names[0], team: '' };
+  const inner = staffAvatarHtml(sv, '100%', fontSize);
+  const more = names.length > 1 ? `<span style="position:absolute;right:-4px;bottom:-4px;background:var(--ink);color:#fff;font-size:8px;font-weight:700;border-radius:8px;padding:0 4px;line-height:13px">+${names.length-1}</span>` : '';
+  return `<div title="Concierge: ${names.join(', ').replace(/"/g,'')}" style="position:relative;width:${size}px;height:${size}px;border-radius:50%;border:2.5px solid ${ring};box-sizing:border-box;flex-shrink:0;background:#fff;padding:1px">${inner}${more}</div>`;
+}
 function conciergeFirstNames(str) {
   return String(str||'').split(',').map(x => x.trim().split(/\s+/)[0]).filter(Boolean).map(x => x[0].toUpperCase() + x.slice(1).toLowerCase());
 }
@@ -2608,8 +2695,9 @@ function autoFillJulian() {
   const days=getTurnosWeek(turnosWeekOffset);
   let filled=0;
   days.slice(0,6).forEach(d=>{
+    const key = julianShift(d) || 'CAMPO';
     if (!getTurno(julian.id,d)) {
-      turnos.push({ id:`tn_${julian.id}_${d}`, staffId:julian.id, staffName:julian.name, date:d, shift:'CAMPO', def:snapShift('CAMPO') });
+      turnos.push({ id:`tn_${julian.id}_${d}`, staffId:julian.id, staffName:julian.name, date:d, shift:key, def:snapShift(key) });
       filled++;
     }
   });
@@ -3366,7 +3454,7 @@ function renderClientesTab() {
       return `<tr data-name="${s.name.toLowerCase().replace(/"/g,'')}">
         <td onclick="showStayDetail(${si})" style="cursor:pointer;position:sticky;left:0;z-index:2;background:var(--white);border-bottom:1px solid var(--border2);border-right:2px solid var(--border);padding:6px 10px;min-width:${NAME_W}px;max-width:${NAME_W}px${s._manual?';border-left:3px solid #d97706':''}">
           <div style="display:flex;align-items:center;gap:8px">
-            <div style="width:28px;height:28px;border-radius:50%;background:${st.color};color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;${s._manual?'border:2px dashed #d97706':''}">${initN}</div>
+            ${s.concierge ? conciergeAvatarHtml(s.concierge, st.color, 34, 9) : `<div style="width:28px;height:28px;border-radius:50%;background:${st.color};color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;${s._manual?'border:2px dashed #d97706':''}">${initN}</div>`}
             <div style="overflow:hidden;flex:1;min-width:0">
               <div style="font-size:12px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px">${s.name}${manualTag}</div>
               <div style="font-size:10px;color:var(--ink3)">${[s.city,s.nights?s.nights+' noches':'',s.concierge].filter(Boolean).join(' · ')}</div>
