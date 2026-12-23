@@ -153,4 +153,87 @@ async function view(sb, resource, query) {
   return { data: items.slice(from, from + size), total: items.length, offset: from, undated_excluded: undated };
 }
 
-module.exports = { view, VIEWS: ['trips', 'bookings'], dateFromLabel, time24 };
+// Proveedores de viajes (supplier_tracking_2027) y de bodas (directorio). Sin NIT, y sin las notas
+// de viajes porque algunas tienen cuentas bancarias.
+async function vendors(sb, query, withContacts) {
+  const [trip, dir] = await Promise.all([
+    sb.from('supplier_tracking_2027').select('id,name,wa,city,type').limit(1000),
+    sb.from('directorio_bodas').select('data').eq('id', 'proveedores').maybeSingle(),
+  ]);
+  if (trip.error) throw trip.error;
+  if (dir.error) throw dir.error;
+  let items = [
+    ...trip.data.map(v => ({ id: v.id, name: v.name, city: v.city || null, category: v.type || null,
+      contact: null, phone: null, email: null, whatsapp: v.wa || null, notes: null, source: 'viajes' })),
+    ...((dir.data && dir.data.data) || []).map(v => ({ id: 'boda:' + v.id, name: v.company || v.name || null,
+      city: v.city || null, category: v.category || null, contact: v.contact || null, phone: v.phone || null,
+      email: v.email || null, whatsapp: null, notes: v.notes || null, source: 'bodas' })),
+  ];
+  if (!withContacts) items = items.map(({ contact, phone, email, whatsapp, ...rest }) => rest);
+  const { id, q, city, source, limit = '100', offset = '0' } = query;
+  if (id) return { data: items.find(x => x.id === id) || null };
+  const wanted = city ? citiesOf(city)[0] : null;
+  if (wanted) items = items.filter(x => citiesOf(x.city).includes(wanted));
+  if (source) items = items.filter(x => x.source === source);
+  if (q) items = items.filter(x => `${x.name} ${x.category}`.toLowerCase().includes(String(q).toLowerCase()));
+  const from = Math.max(0, Number(offset) || 0);
+  const size = Math.min(1000, Math.max(1, Number(limit) || 100));
+  return { data: items.slice(from, from + size), total: items.length, offset: from };
+}
+
+// Lo que hizo cada agente (incluye los borradores escritos en modo sombra)
+async function auditLog(sb, query) {
+  const { agent, date_from, date_to, limit = '100' } = query;
+  let q = sb.from('agent_audit_log').select('created_at,agent_name,action,resource,resource_id,payload,result')
+    .order('created_at', { ascending: false }).limit(Math.min(1000, Number(limit) || 100));
+  if (agent) q = q.ilike('agent_name', `%${agent}%`);
+  if (date_from) q = q.gte('created_at', date_from);
+  if (date_to) q = q.lte('created_at', date_to + 'T23:59:59Z');
+  const { data, error } = await q;
+  if (error) throw error;
+  return { data };
+}
+
+const approvalOf = row => ({
+  id: row.id,
+  status: row.data.status,
+  decided: row.data.status !== 'pendiente',
+  approver: row.data.assignedTo || null,
+  title: row.data.taskName,
+  text: row.data.notes || null,
+  channel: row.data.channel || null,
+  booking_id: row.data.bookingId || null,
+});
+
+async function approvals(sb, query) {
+  const { data, error } = await sb.from('tasks').select('id,data').eq('data->>tipo', 'aprobacion').limit(1000);
+  if (error) throw error;
+  const items = data.map(approvalOf);
+  if (query.id) return { data: items.find(x => x.id === query.id) || null };
+  return { data: items.filter(x => !query.status || x.status === query.status) };
+}
+
+const CONFIRMATION = ['pending', 'reconfirmed_48h', 'reconfirmed_24h', 'confirmed_day_of', 'needs_attention'];
+const missing = (body, keys) => keys.filter(k => !body || !String(body[k] || '').trim());
+
+// Valida una escritura de agente. Devuelve { error } o { task } (lo único que se guarda de verdad)
+async function checkWrite(sb, agent, resource, id, body) {
+  if (resource === 'bookings') {
+    if (!CONFIRMATION.includes(body && body.status)) return { error: 'status must be one of: ' + CONFIRMATION.join(', ') };
+    const found = await view(sb, 'bookings', { id });
+    return found.data ? {} : { error: `booking ${id} does not exist` };
+  }
+  const need = resource === 'approvals' ? ['title', 'draft', 'approver'] : ['vendor_id', 'channel', 'direction', 'text'];
+  const gaps = missing(body, need);
+  if (gaps.length) return { error: 'missing fields: ' + gaps.join(', ') };
+  if (resource !== 'approvals') return {};
+  return { task: {
+    id: `apr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    data: { taskName: `Aprobar: ${body.title}`, status: 'pendiente', tipo: 'aprobacion', priority: 'alta',
+      assignedTo: body.approver, notes: body.draft, channel: body.channel || null,
+      bookingId: body.booking_id || null, kickoffId: body.booking_id ? String(body.booking_id).split(':')[0] : '',
+      source: 'Agente ' + agent.agent_name, createdAt: new Date().toISOString() },
+  } };
+}
+
+module.exports = { view, vendors, auditLog, approvals, checkWrite, VIEWS: ['trips', 'bookings'], dateFromLabel, time24 };

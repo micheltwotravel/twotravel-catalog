@@ -4,13 +4,18 @@
 
 const { createClient } = require('@supabase/supabase-js');
 const crypto = require('crypto');
-const { view, VIEWS } = require('./_compass-views');
+const { view, vendors, auditLog, approvals, checkWrite, VIEWS } = require('./_compass-views');
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 
-const ALLOWED = ['kickoffs', 'tasks', 'bodas', 'compass_tickets', 'gastos_fijos', 'projects', 'panel_users', ...VIEWS];
-const READ_ONLY = ['panel_users', ...VIEWS];
+const ALLOWED = ['kickoffs', 'tasks', 'bodas', 'compass_tickets', 'gastos_fijos', 'projects', 'panel_users', ...VIEWS,
+  'vendors', 'audit_log', 'approvals', 'vendor_messages'];
+const READ_ONLY = ['panel_users', 'trips', 'vendors', 'audit_log'];
+// Solo Hermes: estado de reconfirmación y mensajes con proveedores
+const HERMES_ONLY = ['bookings', 'vendor_messages'];
+// De qué permiso de lectura depende cada recurso nuevo
+const READS_AS = { trips: 'kickoffs', bookings: 'kickoffs', vendors: 'kickoffs', approvals: 'tasks' };
 
 function hash(key) {
   return crypto.createHash('sha256').update(key).digest('hex');
@@ -41,9 +46,11 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: `Invalid resource. Allowed: ${ALLOWED.join(', ')}` });
 
   const perms = agent.permissions || { read: [], write: [] };
-  // trips y bookings salen de kickoffs: usan el mismo permiso de lectura
-  const canRead  = perms.read?.includes('*')  || perms.read?.includes(VIEWS.includes(resource) ? 'kickoffs' : resource);
-  const canWrite = perms.write?.includes('*') || perms.write?.includes(resource);
+  const is = name => new RegExp(name, 'i').test(agent.agent_name || '');
+  const canRead = resource === 'audit_log' ? is('argus')
+    : resource !== 'vendor_messages' && (perms.read?.includes('*') || perms.read?.includes(READS_AS[resource] || resource));
+  const canWrite = HERMES_ONLY.includes(resource) ? is('hermes')
+    : perms.write?.includes('*') || perms.write?.includes(resource === 'approvals' ? 'tasks' : resource);
 
   if (req.method === 'GET' && !canRead)
     return res.status(403).json({ error: 'Read permission denied for ' + resource });
@@ -55,6 +62,26 @@ module.exports = async (req, res) => {
   // Diseño del equipo de agentes: ningún agente borra registros
   if (req.method === 'DELETE')
     return res.status(403).json({ error: 'Agents cannot delete records. Ask a person to cancel or archive it.' });
+
+  // Funciones nuevas: aprobaciones, mensajes y estado de reservas
+  const isAction = req.method !== 'GET' && ['bookings', 'vendor_messages', 'approvals'].includes(resource);
+  let checked = {};
+  if (isAction) {
+    const method = resource === 'bookings' ? 'PATCH' : 'POST';
+    if (req.method !== method) return res.status(405).json({ error: resource + ' only accepts ' + method });
+    if (resource === 'bookings' && !id) return res.status(400).json({ error: 'id required for PATCH' });
+    try { checked = await checkWrite(sb, agent, resource, id, req.body); }
+    catch (err) { return res.status(500).json({ error: err.message }); }
+    if (checked.error) return res.status(400).json({ error: checked.error });
+  }
+
+  // Un agente no puede aprobar ni editar una aprobación
+  if (resource === 'tasks' && req.method === 'PATCH' && id) {
+    const { data: task, error } = await sb.from('tasks').select('data').eq('id', id).maybeSingle();
+    if (error) return res.status(500).json({ error: error.message });
+    if (task?.data?.tipo === 'aprobacion')
+      return res.status(403).json({ error: 'Only a person can approve or edit an approval' });
+  }
 
   // Modo sombra (permissions.mode = 'shadow'): la escritura se registra, pero no cambia datos
   if (perms.mode === 'shadow' && req.method !== 'GET') {
@@ -76,6 +103,27 @@ module.exports = async (req, res) => {
     if (req.method === 'GET' && VIEWS.includes(resource)) {
       action = id ? 'get' : 'list';
       result = withoutSecrets(await view(sb, resource, req.query));
+
+    } else if (req.method === 'GET' && resource === 'vendors') {
+      action = id ? 'get' : 'list';
+      result = await vendors(sb, req.query, ['hermes', 'atlas', 'iris', 'argus'].some(is));
+
+    } else if (req.method === 'GET' && resource === 'audit_log') {
+      action = 'list';
+      result = withoutSecrets(await auditLog(sb, req.query));
+
+    } else if (req.method === 'GET' && resource === 'approvals') {
+      action = id ? 'get' : 'list';
+      result = await approvals(sb, req.query);
+
+    } else if (isAction && resource === 'approvals') {
+      action = 'create';
+      const { error } = await sb.from('tasks').insert(checked.task);
+      if (error) throw error;
+      result = { data: { id: checked.task.id, status: 'pendiente' } };
+
+    } else if (isAction) {
+      return res.status(501).json({ error: resource + ' only works in shadow mode for now' });
 
     } else if (req.method === 'GET') {
       action = id ? 'get' : 'list';
