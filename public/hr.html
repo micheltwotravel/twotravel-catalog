@@ -159,9 +159,7 @@ button,input,select,textarea{font-family:'Jost',sans-serif}
 .month-stat{text-align:center}
 .month-stat .val{font-size:22px;font-weight:400;color:var(--ink)}
 .month-stat .lbl{font-size:10px;color:var(--ink3);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
-.staff-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;background:var(--sand2);border:1px solid var(--border2);font-size:11px;color:var(--ink2);margin:3px}
-.staff-chip button{background:none;border:none;cursor:pointer;color:var(--ink3);font-size:12px;line-height:1}
-.staff-chip button:hover{color:var(--red)}
+.eq-row{display:flex;align-items:center;gap:12px;background:var(--white);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px}
 /* mentions in updates */
 .mention-bar{display:flex;flex-wrap:wrap;gap:5px;padding:8px 0 4px;border-top:1px solid var(--border);margin-top:8px;align-items:center}
 .mention-bar-label{font-size:10px;color:var(--ink3);letter-spacing:.08em;text-transform:uppercase;margin-right:4px;white-space:nowrap}
@@ -1242,29 +1240,136 @@ function deletePost(i) {
 // STAFF SETTINGS
 // ══════════════════════════════════════════════
 function renderStaff() {
-  const tb = document.getElementById("toolbar");
-  const ct = document.getElementById("content");
-
-  tb.innerHTML = `<button class="tbtn primary" onclick="openModal('staff')">+ Agregar persona</button>`;
-
-  const teams = [...new Set(staff.map(s => s.team))].sort();
-
-  let html = "";
-  teams.forEach(team => {
-    const members = staff.filter(s => s.team === team);
-    html += `<div style="margin-bottom:20px;background:var(--white);border:1px solid var(--border);padding:16px 20px">
-      <div style="font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-bottom:10px">${team}</div>
-      <div>
-        ${members.map(s => `<span class="staff-chip">
-          <span onclick="openStaffPhoto('${s.id}',event)" title="Cambiar foto o cargo" style="cursor:pointer;display:inline-flex;width:22px;height:22px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:6px;flex-shrink:0">${staffAvatarHtml(s,'22px',9)}</span>${s.name}
-          <button data-delete-staff="${s.id}" onclick="deleteStaff('${s.id}')" title="Eliminar">✕</button>
-        </span>`).join("")}
+  document.getElementById("toolbar").innerHTML = `<button class="tbtn primary" onclick="openStaffForm()">+ Agregar persona</button>`;
+  const teams = getEffectiveTeamOrder([...new Set(staff.map(s => s.team))]);
+  const order = staffOrderIds();
+  const row = s => `<div class="eq-row">
+      <div style="width:44px;height:44px;flex-shrink:0;cursor:pointer" onclick="openStaffForm('${s.id}')">${staffAvatarHtml(s,'44px',14)}</div>
+      <div style="min-width:0;margin-right:auto">
+        <div style="font-size:14px;font-weight:500;color:var(--ink)">${s.name}</div>
+        <div style="font-size:12px;color:var(--ink3)">${cargoDe(s)}</div>
       </div>
+      <button class="tbtn" onclick="openStaffForm('${s.id}')">Editar</button>
+      <button class="tbtn" style="color:#dc2626" onclick="openStaffRemove('${s.id}')">Quitar</button>
     </div>`;
-  });
+  const groups = teams.map(team => {
+    const members = staff.filter(s => s.team === team).sort((a,b) => order.indexOf(a.id) - order.indexOf(b.id));
+    return `<div style="font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:18px 0 8px">${team} · ${members.length}</div>${members.map(row).join('')}`;
+  }).join('');
+  document.getElementById("content").innerHTML = `<div style="max-width:640px">
+      <h2 style="font-size:20px;font-weight:600;color:var(--ink)">Equipo</h2>
+      <div style="font-size:13px;color:var(--ink3)">Personas que aparecen en el horario, agrupadas por área.</div>
+      ${groups || `<div class="empty"><div class="empty-icon">⚙️</div>Sin personas configuradas.</div>`}
+    </div>`;
+}
 
-  if (!html) html = `<div class="empty"><div class="empty-icon">⚙️</div>Sin personas configuradas.</div>`;
-  ct.innerHTML = html;
+// ── Agregar, editar y quitar personas ─────────────────────
+// Las comillas y los signos de HTML se quitan porque el texto se pinta directo en la página
+const cleanText = v => String(v || '').replace(/'/g, '’').replace(/[<>"`&]/g, '').trim();
+const GRUPOS = { col:'Colombia', ofi:'Oficina', no:'Ninguno de los dos' };
+// En qué grupo de las Tarjetas del día sale cada persona: lo que se eligió; si no, según su área o cargo
+const grupoDe = sv => sv.grupo || (/colombia/i.test(sv.team) ? 'col' : CARGOS_OFICINA.includes(_norm(cargoDe(sv))) ? 'ofi' : 'no');
+
+function closeStaffForm() { document.getElementById('staffForm')?.remove(); }
+
+function staffDialog(html) {
+  closeStaffForm();
+  const bg = document.createElement('div');
+  bg.id = 'staffForm';
+  bg.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900;display:flex;align-items:center;justify-content:center;padding:16px';
+  bg.innerHTML = `<div style="background:var(--white);border-radius:12px;padding:20px;width:100%;max-width:360px;max-height:100%;overflow:auto">${html}</div>`;
+  document.body.appendChild(bg);
+  return bg;
+}
+
+function openStaffForm(id) {
+  const sv = staff.find(x => x.id === id);
+  if (id && !sv) return;
+  const input = 'display:block;width:100%;padding:8px 10px;border:1px solid var(--border2);border-radius:6px;font-family:inherit;font-size:13px;margin:4px 0 12px;background:var(--white)';
+  const label = 'display:block;font-size:11px;color:var(--ink3)';
+  const teams = [...new Set(staff.map(s => s.team))].sort();
+  const form = staffDialog(`
+    <div style="font-size:16px;font-weight:600;margin-bottom:12px">${sv ? 'Editar persona' : 'Agregar persona'}</div>
+    <label style="${label}">Nombre<input id="sfName" style="${input}" placeholder="Nombre Apellido" maxlength="60" value="${sv ? cleanText(sv.name) : ''}"></label>
+    <label style="${label}">Cargo<input id="sfCargo" style="${input}" placeholder="Ej: Concierge, Accountant" maxlength="40" value="${sv ? cleanText(cargoDe(sv)) : ''}"></label>
+    <label style="${label}">Área<input id="sfTeam" style="${input}" list="sfTeams" placeholder="Toca para elegir o escribe una nueva" maxlength="40" value="${sv ? cleanText(sv.team) : ''}"></label>
+    <datalist id="sfTeams">${teams.map(t => `<option value="${cleanText(t)}"></option>`).join('')}</datalist>
+    <label style="${label}">Sale en Tarjetas del día en<select id="sfGrupo" style="${input}">
+      ${Object.entries(GRUPOS).map(([k,v]) => `<option value="${k}"${(sv ? grupoDe(sv) : 'no') === k ? ' selected' : ''}>${v}</option>`).join('')}
+    </select></label>
+    <div style="${label};margin-bottom:6px">Foto</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      <div id="sfPreview" style="width:56px;height:56px;flex-shrink:0"></div>
+      <div style="min-width:0">
+        <input type="file" accept="image/*" id="sfFile" style="max-width:100%;font-size:11px">
+        <button type="button" id="sfNoPhoto" style="border:none;background:none;color:#dc2626;font-family:inherit;font-size:11px;cursor:pointer;padding:4px 0">Quitar foto</button>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="tbtn" onclick="closeStaffForm()">Cancelar</button>
+      <button class="tbtn primary" id="sfSave">Guardar</button>
+    </div>`);
+  const $ = sel => form.querySelector(sel);
+  let photo, grupoTouched = !!sv; // photo: undefined = sin cambios, '' = quitar
+  const preview = () => {
+    const now = photo === undefined ? sv?.photo : photo;
+    $('#sfPreview').innerHTML = staffAvatarHtml({ name: $('#sfName').value.trim() || '?', team: $('#sfTeam').value, photo: now }, '56px', 16);
+    $('#sfNoPhoto').style.display = now ? '' : 'none';
+  };
+  // Mientras no se elija a mano, el grupo sigue al área y al cargo
+  const suggest = () => { if (!grupoTouched) $('#sfGrupo').value = grupoDe({ name: $('#sfName').value, team: $('#sfTeam').value, cargo: $('#sfCargo').value }); };
+  $('#sfTeam').oninput = suggest;
+  $('#sfCargo').oninput = suggest;
+  $('#sfGrupo').onchange = () => { grupoTouched = true; };
+  $('#sfFile').onchange = e => { const f = e.target.files[0]; if (f) resizePhoto(f, data => { photo = data; preview(); }); };
+  $('#sfNoPhoto').onclick = () => { photo = ''; $('#sfFile').value = ''; preview(); };
+  $('#sfSave').onclick = async () => {
+    const name = cleanText($('#sfName').value), cargo = cleanText($('#sfCargo').value), team = cleanText($('#sfTeam').value), grupo = $('#sfGrupo').value;
+    if (!name || !team) { showToast('Falta el nombre o el área', '#d97706'); return; }
+    $('#sfSave').disabled = true;
+    const newId = sv ? id : uid();
+    const ok = await changeStaff(() => {
+      let who = staff.find(x => x.id === newId);
+      if (!who) { if (sv) return; who = { id: newId }; staff.push(who); }
+      who.name = name;
+      // "Concierge México" y "concierge mexico" son la misma área
+      who.team = staff.map(x => x.team).find(t => t && _norm(t) === _norm(team)) || team;
+      if (cargo) who.cargo = cargo; else delete who.cargo;
+      who.grupo = grupo;
+      if (photo) who.photo = photo; else if (photo === '') delete who.photo;
+    });
+    if (!ok) { $('#sfSave').disabled = false; return; } // queda abierto para reintentar
+    closeStaffForm();
+    showToast(sv ? 'Cambios guardados' : `${name} quedó en el equipo`, '#166534');
+  };
+  preview();
+  $('#sfName').focus();
+}
+
+function openStaffRemove(id) {
+  const sv = staff.find(x => x.id === id);
+  if (!sv) return;
+  const form = staffDialog(`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <div style="width:56px;height:56px;flex-shrink:0">${staffAvatarHtml(sv,'56px',16)}</div>
+      <div><div style="font-size:16px;font-weight:600">¿Quitar a ${sv.name}?</div><div style="font-size:12px;color:var(--ink3)">${cargoDe(sv)} · ${sv.team}</div></div>
+    </div>
+    <div style="font-size:12px;color:var(--ink3);margin-bottom:16px">Sale del equipo para todos. Si vuelve, hay que agregar a la persona de nuevo.</div>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="tbtn" onclick="closeStaffForm()">Cancelar</button>
+      <button class="tbtn" id="sfRemove" style="background:#dc2626;border-color:#dc2626;color:#fff">Sí, quitar</button>
+    </div>`);
+  form.querySelector('#sfRemove').onclick = async e => {
+    e.target.disabled = true;
+    const ok = await changeStaff(() => {
+      deletedStaffIds.add(id);
+      deletedStaffIds.add(sv.name);
+      staff = staff.filter(x => x.id !== id);
+    });
+    if (!ok) { e.target.disabled = false; return; }
+    closeStaffForm();
+    showToast(`${sv.name} ya no está en el equipo`);
+  };
 }
 
 // ── Foto de cada persona (se ve en las Tarjetas del día) ──────────────
@@ -1283,77 +1388,6 @@ function resizePhoto(file, cb) {
     img.src = e.target.result;
   };
   fr.readAsDataURL(file);
-}
-
-function setStaffPhoto(id, photo) {
-  document.querySelectorAll('.team-picker-pop').forEach(e => e.remove());
-  changeStaff(() => {
-    const sv = staff.find(x => x.id === id);
-    if (!sv) return;
-    if (photo) sv.photo = photo; else delete sv.photo;
-  });
-}
-
-function openStaffPhoto(id, evt) {
-  evt.stopPropagation();
-  const sv = staff.find(x => x.id === id);
-  if (!sv) return;
-  document.querySelectorAll('.team-picker-pop').forEach(e => e.remove());
-  const pop = document.createElement('div');
-  pop.className = 'team-picker-pop';
-  pop.style.cssText = 'position:fixed;background:#fff;border:1px solid #d1cdc7;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:9999;padding:10px 12px;width:260px;font-family:Jost,sans-serif;font-size:12px';
-  pop.onclick = e => e.stopPropagation();
-  pop.innerHTML = `<div style="font-size:9px;font-weight:600;letter-spacing:.08em;color:#7a7570;text-transform:uppercase;margin-bottom:8px">Foto y cargo de ${sv.name}</div>
-    <div style="display:flex;gap:6px;margin-bottom:10px">
-      <input id="spCargo" placeholder="Cargo (sale en la tarjeta)" maxlength="40" value="${(sv.cargo || CARGOS_BASE[_norm(sv.name)] || '').replace(/"/g,'&quot;')}" style="flex:1;min-width:0;padding:6px 8px;border:1px solid #d1cdc7;border-radius:4px;font-size:11px;font-family:inherit">
-      <button id="spCargoSave" style="padding:6px 10px;border:none;border-radius:4px;background:var(--gold);color:#fff;font-family:inherit;font-size:11px;cursor:pointer">Guardar</button>
-    </div>
-    <div style="display:flex;justify-content:center;margin-bottom:8px">${staffAvatarHtml(sv,'72px',24)}</div>
-    <input type="file" accept="image/*" id="spFile" style="width:100%;font-size:11px;margin-bottom:8px">
-    <input id="spUrl" placeholder="o pega la URL de una foto" value="${sv.photo && !sv.photo.startsWith('data:') ? sv.photo.replace(/"/g,'&quot;') : ''}" style="width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #d1cdc7;border-radius:4px;font-size:11px;font-family:inherit;margin-bottom:8px">
-    <div style="display:flex;gap:6px">
-      <button id="spSave" style="flex:1;padding:6px;border:none;border-radius:4px;background:var(--gold);color:#fff;font-family:inherit;font-size:11px;cursor:pointer">Guardar URL</button>
-      ${sv.photo ? `<button id="spDel" style="padding:6px 10px;border:1px solid #fecaca;border-radius:4px;background:#fff;color:#dc2626;font-family:inherit;font-size:11px;cursor:pointer">Quitar</button>` : ''}
-    </div>`;
-  const rect = evt.currentTarget.getBoundingClientRect();
-  pop.style.top = Math.min(rect.bottom + 4, window.innerHeight - 300) + 'px';
-  pop.style.left = Math.min(rect.left, window.innerWidth - 280) + 'px';
-  document.body.appendChild(pop);
-  pop.querySelector('#spCargoSave').onclick = () => {
-    const c = pop.querySelector('#spCargo').value.replace(/[<>"'`&]/g, '').trim();
-    pop.remove();
-    changeStaff(() => {
-      const who = staff.find(x => x.id === id);
-      if (!who) return;
-      if (c) who.cargo = c; else delete who.cargo;
-    }).then(ok => { if (ok) showToast('Cargo guardado', '#166534'); });
-  };
-  pop.querySelector('#spFile').onchange = e => { const f = e.target.files[0]; if (f) resizePhoto(f, data => setStaffPhoto(id, data)); };
-  pop.querySelector('#spSave').onclick = () => { const u = pop.querySelector('#spUrl').value.trim(); if (u) setStaffPhoto(id, u); };
-  const del = pop.querySelector('#spDel'); if (del) del.onclick = () => setStaffPhoto(id, '');
-  const close = e => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('click', close); } };
-  setTimeout(() => document.addEventListener('click', close), 10);
-}
-
-function deleteStaff(id) {
-  const s = staff.find(x => x.id === id);
-  if (!s) return;
-  // Inline confirmation via dataset flag (no confirm() dialog which may be blocked)
-  const btn = document.querySelector(`[data-delete-staff="${id}"]`);
-  if (!btn) return;
-  if (btn.dataset.confirmed !== "1") {
-    btn.dataset.confirmed = "1";
-    btn.textContent = "✓ Confirmar";
-    btn.style.background = "#fee2e2";
-    btn.style.color = "#dc2626";
-    setTimeout(() => { if (btn.dataset.confirmed === "1") { btn.dataset.confirmed = "0"; btn.textContent = "✕"; btn.style.background = ""; btn.style.color = ""; } }, 3000);
-    return;
-  }
-  changeStaff(() => {
-    deletedStaffIds.add(id);
-    deletedStaffIds.add(s.name);
-    staff = staff.filter(x => x.id !== id);
-  });
 }
 
 // ── SECTION TOGGLE ──────────────────────────────────────────
@@ -1558,14 +1592,6 @@ function openModal(type, id) {
         <input type="date" id="fDue" value="${p?.dueDate||""}"></div>
       <div class="field-row"><label>Descripción</label>
         <textarea id="fDesc" rows="3" placeholder="Contexto, objetivos…">${p?.description||""}</textarea></div>`;
-  } else if (type === "staff") {
-    title.textContent = "Agregar persona al equipo";
-    body.innerHTML = `
-      <div class="field-row"><label>Nombre</label>
-        <input id="fSName" placeholder="Nombre Apellido"></div>
-      <div class="field-row"><label>Equipo</label>
-        <input id="fSTeam" placeholder="Concierge, Finance, Operations…" list="team-list">
-        <datalist id="team-list">${[...new Set(staff.map(s=>s.team))].map(t=>`<option>${t}</option>`).join("")}</datalist></div>`;
   } else if (type === "cultura_emp") {
     const em = cultura.empMonth || {};
     title.textContent = "Empleado del mes";
@@ -1664,16 +1690,6 @@ function saveModal() {
       projects.push({ id: uid(), title, section, status, owner, reviewer, dueDate, description, updates: [], createdAt: new Date().toISOString() });
     }
     save(KEY.projects, projects);
-  } else if (type === "staff") {
-    const name = document.getElementById("fSName").value.trim();
-    const team = document.getElementById("fSTeam").value.trim();
-    if (!name) { alert("El nombre es obligatorio."); return; }
-    const person = { id: uid(), name };
-    changeStaff(() => {
-      // "Concierge México" y "concierge mexico" son la misma área
-      person.team = staff.map(s => s.team).find(t => _norm(t) === _norm(team)) || team || "Sin equipo";
-      staff.push(person);
-    }).then(ok => { if (ok) showToast(`${name} quedó en el equipo`, '#166534'); });
   } else if (type === "cultura_emp") {
     const name    = document.getElementById("fEName").value.trim();
     const role    = document.getElementById("fERole").value.trim();
@@ -1941,6 +1957,8 @@ function getTurnosMonth(offset) {
   } while (d.getMonth() === month);
   return { year, month, days };
 }
+
+const turnoName = t => staff.find(s => s.id === t.staffId)?.name || t.staffName || '';
 
 function getTurno(staffId, date) {
   return turnos.find(t => t.staffId === staffId && t.date === date) || null;
@@ -2245,7 +2263,7 @@ function renderTurnosMonth() {
     return `<div style="background:${holidayName(d)?'#fdf2f2':d===today?'#fef9f0':inMonth?'var(--white)':'var(--sand)'};border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);padding:6px;min-height:110px;min-width:0;${inMonth?'':'opacity:.6'}">
       <div onclick="goToTurnosWeek('${d}')" title="Ver esta semana" style="cursor:pointer;font-size:13px;font-weight:600;color:${d===today?'var(--gold)':'var(--ink)'}">${Number(d.slice(8))}${holidayName(d)?` <span title="Festivo en Colombia" style="font-size:9px;font-weight:600;color:#b91c1c;background:#fee2e2;border-radius:10px;padding:1px 6px;margin-left:4px">${holidayName(d)}</span>`:''}</div>
       ${dayEvents(d).map((ev,i)=>eventCard(ev,d,i)).join('')}
-      ${shifts.map(t=>{ const sh=shiftDef(t); return `<div style="font-size:10px;background:${sh.bg};color:${sh.color};border-radius:4px;padding:1px 5px;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${t.staffName} · ${sh.label} · ${sh.hours}">${(t.staffName||'').split(' ')[0]} · ${sh.label}</div>`; }).join('')}
+      ${shifts.map(t=>{ const sh=shiftDef(t); return `<div style="font-size:10px;background:${sh.bg};color:${sh.color};border-radius:4px;padding:1px 5px;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${turnoName(t)} · ${sh.label} · ${sh.hours}">${turnoName(t).split(' ')[0]} · ${sh.label}</div>`; }).join('')}
     </div>`;
   }).join('');
   document.getElementById('content').innerHTML = `
@@ -2301,7 +2319,7 @@ function dayCardHtml(sv, d, clickable) {
 }
 
 function dayPeople(d, onlyAssigned) {
-  const inFilter = sv => turnosDayTeam === 'all' ? true : turnosDayTeam === 'col' ? /colombia/i.test(sv.team) : turnosDayTeam === 'ofi' ? CARGOS_OFICINA.includes(_norm(cargoDe(sv))) : sv.team === turnosDayTeam;
+  const inFilter = sv => turnosDayTeam === 'all' ? true : turnosDayTeam === 'col' || turnosDayTeam === 'ofi' ? grupoDe(sv) === turnosDayTeam : sv.team === turnosDayTeam;
   const people = turnosOrdered().filter(inFilter);
   return onlyAssigned ? people.filter(sv => shiftDef(getTurno(sv.id, d))) : people;
 }
@@ -2393,8 +2411,8 @@ function renderTurnosDay() {
 function teamFilterHtml(teams) {
   if (!['all','col','ofi'].includes(turnosDayTeam) && !teams.includes(turnosDayTeam)) turnosDayTeam = 'col';
   return `<select onchange="turnosDayTeam=this.value;renderTurnos()" style="margin-left:auto;font-family:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:4px;background:var(--white)">
-      <option value="col"${turnosDayTeam === 'col' ? ' selected' : ''}>Concierge y Logística (Colombia)</option>
-      <option value="ofi"${turnosDayTeam === 'ofi' ? ' selected' : ''}>Oficina (Finanzas, Community y Project Manager)</option>
+      <option value="col"${turnosDayTeam === 'col' ? ' selected' : ''}>Colombia</option>
+      <option value="ofi"${turnosDayTeam === 'ofi' ? ' selected' : ''}>Oficina</option>
       <option value="all"${turnosDayTeam === 'all' ? ' selected' : ''}>Todas las áreas</option>
       ${teams.map(t => `<option value="${t.replace(/"/g,'&quot;')}"${t === turnosDayTeam ? ' selected' : ''}>${t}</option>`).join('')}
     </select>`;
@@ -3647,8 +3665,8 @@ function renderCalendario() {
     const pills2 = dayTurnos.slice(0,4).map(t => {
       const sh = shiftDef(t);
       if (!sh) return '';
-      const abbr = t.staffName ? t.staffName.split(' ')[0] : '?';
-      return `<div style="font-size:9px;background:${sh.bg};color:${sh.color};border-left:2px solid ${sh.color};border-radius:2px;padding:1px 4px;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${t.staffName} · ${sh.label} · ${sh.hours}">${abbr} · ${sh.label}</div>`;
+      const abbr = turnoName(t).split(' ')[0] || '?';
+      return `<div style="font-size:9px;background:${sh.bg};color:${sh.color};border-left:2px solid ${sh.color};border-radius:2px;padding:1px 4px;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${turnoName(t)} · ${sh.label} · ${sh.hours}">${abbr} · ${sh.label}</div>`;
     }).join('');
     const extra2 = dayTurnos.length > 4 ? `<div style="font-size:9px;color:var(--ink3);padding:1px 3px">+${dayTurnos.length-4} más</div>` : '';
     cellArr.push(`<td style="border:1px solid var(--border);vertical-align:top;min-height:90px;padding:4px;background:${isToday?'#fef9f0':'var(--white)'}">
