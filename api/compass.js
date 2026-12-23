@@ -5,13 +5,14 @@
 const { createClient } = require('@supabase/supabase-js');
 const crypto = require('crypto');
 const { view, vendors, auditLog, approvals, checkWrite, VIEWS } = require('./_compass-views');
+const { quickbooks } = require('./_compass-qb');
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 
 const ALLOWED = ['kickoffs', 'tasks', 'bodas', 'compass_tickets', 'gastos_fijos', 'projects', 'panel_users', ...VIEWS,
-  'vendors', 'audit_log', 'approvals', 'vendor_messages'];
-const READ_ONLY = ['panel_users', 'trips', 'vendors', 'audit_log'];
+  'vendors', 'audit_log', 'approvals', 'vendor_messages', 'quickbooks'];
+const READ_ONLY = ['panel_users', 'trips', 'vendors', 'audit_log', 'quickbooks'];
 // Solo Hermes: estado de reconfirmación y mensajes con proveedores
 const HERMES_ONLY = ['bookings', 'vendor_messages'];
 // De qué permiso de lectura depende cada recurso nuevo
@@ -47,7 +48,9 @@ module.exports = async (req, res) => {
 
   const perms = agent.permissions || { read: [], write: [] };
   const is = name => new RegExp(name, 'i').test(agent.agent_name || '');
+  // QuickBooks: solo Iris (finanzas)
   const canRead = resource === 'audit_log' ? is('argus')
+    : resource === 'quickbooks' ? is('iris')
     : resource !== 'vendor_messages' && (perms.read?.includes('*') || perms.read?.includes(READS_AS[resource] || resource));
   const canWrite = HERMES_ONLY.includes(resource) ? is('hermes')
     : perms.write?.includes('*') || perms.write?.includes(resource === 'approvals' ? 'tasks' : resource);
@@ -111,6 +114,11 @@ module.exports = async (req, res) => {
     } else if (req.method === 'GET' && resource === 'audit_log') {
       action = 'list';
       result = withoutSecrets(await auditLog(sb, req.query));
+
+    } else if (req.method === 'GET' && resource === 'quickbooks') {
+      action = 'list';
+      result = await quickbooks(sb, req.query);
+      if (result.error) return res.status(400).json(result);
 
     } else if (req.method === 'GET' && resource === 'approvals') {
       action = id ? 'get' : 'list';
