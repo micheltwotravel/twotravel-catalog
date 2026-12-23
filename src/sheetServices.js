@@ -446,7 +446,9 @@ export async function fetchKickoffsFromSheet({ forceRefresh = false, onStale } =
 }
 
 async function _fetchKickoffsFromSupabase() {
-  const { data, error } = await supabase.from("kickoffs").select("*").order("created_at", { ascending: false });
+  // La tabla también guarda datos de Finanzas (finance_*, >3 MB) que la lista de clientes nunca usa:
+  // bajarlos hacía la carga lenta y, con ellos, la lista (>5 MB) no cabía en el caché de localStorage.
+  const { data, error } = await supabase.from("kickoffs").select("*").not("id", "like", "finance_%").order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   const result = (data || []).map(normalizeKickoff);
   _writeKickoffsCache(result);
