@@ -193,9 +193,12 @@ button,input,select,textarea{font-family:'Jost',sans-serif}
   .pdf-report-header{display:none}
 }
 .tpl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.day-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.day-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:600px){.day-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 .turnos-name{width:200px}
 .tn-grip{cursor:grab;color:var(--ink3);font-size:15px;line-height:1;padding:2px 1px;user-select:none;flex-shrink:0}.tn-grip:active{cursor:grabbing}.tn-x{opacity:0;border:none;background:none;color:var(--ink3);font-size:13px;line-height:1;cursor:pointer;padding:2px 4px;margin-left:auto;flex-shrink:0;border-radius:4px}tr:hover .tn-x{opacity:.7}.tn-x:hover{opacity:1!important;color:#dc2626;background:#fee2e2}@media (hover:none){.tn-x{opacity:.6}}
-@media (max-width:700px){.turnos-name{width:128px}.tn-grip{display:none}#turnos-scroll td:first-child{padding:6px!important;overflow-wrap:anywhere}.toolbar{flex-wrap:wrap}.tpl-row{flex-wrap:nowrap;overflow-x:auto;padding:2px}}
+@media (max-width:700px){.turnos-name{width:128px}.tn-grip{display:none}#turnos-scroll td:first-child{padding:6px!important;overflow-wrap:anywhere}.toolbar{flex-wrap:wrap;position:static}.tabs{overflow-x:auto}.tab{flex-shrink:0}.tpl-row{flex-wrap:nowrap;overflow-x:auto;padding:2px}}
 </style>
 </head>
 <body>
@@ -399,10 +402,9 @@ function saveStaff() {
   }).catch(() => {});
 }
 
-let _staffSynced = false;
-async function loadStaffCloud() {
-  if (_staffSynced) return;
-  _staffSynced = true;
+let _staffPromise = null;
+function loadStaffCloud() { return _staffPromise || (_staffPromise = fetchStaffCloud()); }
+async function fetchStaffCloud() {
   try {
     const r = await fetch(`${SB_URL}/rest/v1/kickoffs?id=eq.hr_staff_v1&select=data`, {
       headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
@@ -1237,7 +1239,7 @@ function renderStaff() {
       <div style="font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-bottom:10px">${team}</div>
       <div>
         ${members.map(s => `<span class="staff-chip">
-          <span onclick="openStaffPhoto('${s.id}',event)" title="Cambiar foto" style="cursor:pointer;display:inline-flex;width:22px;height:22px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:6px;flex-shrink:0">${staffAvatarHtml(s,'22px',9)}</span>${s.name}
+          <span onclick="openStaffPhoto('${s.id}',event)" title="Cambiar foto o cargo" style="cursor:pointer;display:inline-flex;width:22px;height:22px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:6px;flex-shrink:0">${staffAvatarHtml(s,'22px',9)}</span>${s.name}
           <button data-delete-staff="${s.id}" onclick="deleteStaff('${s.id}')" title="Eliminar">✕</button>
         </span>`).join("")}
       </div>
@@ -1284,7 +1286,11 @@ function openStaffPhoto(id, evt) {
   pop.className = 'team-picker-pop';
   pop.style.cssText = 'position:fixed;background:#fff;border:1px solid #d1cdc7;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.12);z-index:9999;padding:10px 12px;width:260px;font-family:Jost,sans-serif;font-size:12px';
   pop.onclick = e => e.stopPropagation();
-  pop.innerHTML = `<div style="font-size:9px;font-weight:600;letter-spacing:.08em;color:#7a7570;text-transform:uppercase;margin-bottom:8px">Foto de ${sv.name}</div>
+  pop.innerHTML = `<div style="font-size:9px;font-weight:600;letter-spacing:.08em;color:#7a7570;text-transform:uppercase;margin-bottom:8px">Foto y cargo de ${sv.name}</div>
+    <div style="display:flex;gap:6px;margin-bottom:10px">
+      <input id="spCargo" placeholder="Cargo (sale en la tarjeta)" maxlength="40" value="${(sv.cargo || CARGOS_BASE[_norm(sv.name)] || '').replace(/"/g,'&quot;')}" style="flex:1;min-width:0;padding:6px 8px;border:1px solid #d1cdc7;border-radius:4px;font-size:11px;font-family:inherit">
+      <button id="spCargoSave" style="padding:6px 10px;border:none;border-radius:4px;background:var(--gold);color:#fff;font-family:inherit;font-size:11px;cursor:pointer">Guardar</button>
+    </div>
     <div style="display:flex;justify-content:center;margin-bottom:8px">${staffAvatarHtml(sv,'72px',24)}</div>
     <input type="file" accept="image/*" id="spFile" style="width:100%;font-size:11px;margin-bottom:8px">
     <input id="spUrl" placeholder="o pega la URL de una foto" value="${sv.photo && !sv.photo.startsWith('data:') ? sv.photo.replace(/"/g,'&quot;') : ''}" style="width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #d1cdc7;border-radius:4px;font-size:11px;font-family:inherit;margin-bottom:8px">
@@ -1296,6 +1302,13 @@ function openStaffPhoto(id, evt) {
   pop.style.top = Math.min(rect.bottom + 4, window.innerHeight - 300) + 'px';
   pop.style.left = Math.min(rect.left, window.innerWidth - 280) + 'px';
   document.body.appendChild(pop);
+  pop.querySelector('#spCargoSave').onclick = () => {
+    const who = staff.find(x => x.id === id);
+    if (!who) return;
+    const c = pop.querySelector('#spCargo').value.replace(/[<>"'`&]/g, '').trim();
+    if (c) who.cargo = c; else delete who.cargo;
+    saveStaff(); pop.remove(); showToast('Cargo guardado', '#166534');
+  };
   pop.querySelector('#spFile').onchange = e => { const f = e.target.files[0]; if (f) resizePhoto(f, data => setStaffPhoto(id, data)); };
   pop.querySelector('#spSave').onclick = () => { const u = pop.querySelector('#spUrl').value.trim(); if (u) setStaffPhoto(id, u); };
   const del = pop.querySelector('#spDel'); if (del) del.onclick = () => setStaffPhoto(id, '');
@@ -2087,7 +2100,7 @@ function setTurnosView(view) {
 
 function turnosTabs() {
   const seg = (view, text) => `<button class="tbtn ${turnosView===view?'primary':''}" onclick="setTurnosView('${view}')">${text}</button>`;
-  return `<div style="display:flex;gap:2px">${seg('day','Día')}${seg('week','Semana')}${seg('month','Mes')}${seg('templates','Plantillas')}</div>`;
+  return `<div style="display:flex;gap:2px;flex-wrap:wrap">${seg('day','Día')}${seg('week','Semana')}${seg('month','Mes')}${seg('cards','🪪 Tarjetas del día')}${seg('templates','Plantillas')}</div>`;
 }
 
 function renderTemplates() {
@@ -2169,7 +2182,7 @@ function shiftYmd(d, n) { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDa
 function setTurnosDay(v) { if (!/^\d{4}-\d{2}-\d{2}$/.test(v||'')) return; turnosDay = v; loadWeekEvents(); }
 
 function moveTurnos(step) {
-  if (turnosView === 'day') { turnosDay = step ? shiftYmd(turnosDay || ymd(new Date()), step) : ymd(new Date()); loadWeekEvents(); return; }
+  if (turnosView === 'day' || turnosView === 'cards') { turnosDay = step ? shiftYmd(turnosDay || ymd(new Date()), step) : ymd(new Date()); loadWeekEvents(); return; }
   if (turnosView === 'month') turnosMonthOffset = step ? turnosMonthOffset + step : 0;
   else turnosWeekOffset = step ? turnosWeekOffset + step : 0;
   loadWeekEvents();
@@ -2238,15 +2251,20 @@ function staffAvatarHtml(sv, size, fontSize) {
     : `<div style="width:${size};height:${size};border-radius:50%;background:${c};color:#fff;font-size:${fontSize}px;font-weight:700;display:flex;align-items:center;justify-content:center">${initials(sv.name)}</div>`;
 }
 
-// Tarjeta de una persona para un día (foto, nombre, área, fecha y turno)
+// Cargo que sale en la tarjeta: el que se escriba en Equipo; si no, estos; si no, el área
+const CARGOS_BASE = { 'carolina lopez':'Concierge', 'daniela becerra':'Concierge', 'yosayro moncaris':'Jr Concierge', 'xilene beltran':'Logística', 'miguel cruz':'Executive Chef', 'julian pardo':'Property Manager', 'amaury rocha':'Gestor operativo' };
+const cargoDe = sv => sv.cargo || CARGOS_BASE[_norm(sv.name)] || sv.team;
+
+// Tarjeta de una persona para un día (foto, nombre, cargo, fecha y turno)
 function dayCardHtml(sv, d, clickable) {
   const t = getTurno(sv.id, d), def = shiftDef(t);
   const x = new Date(d + 'T12:00:00');
   const dateTxt = `${x.getDate()} de ${MONTHS_LONG[x.getMonth()].toLowerCase()} de ${x.getFullYear()}`;
   const times = def && !def.off ? String(def.hours||'').split(/\s*[–-]\s*/) : [];
   const photo = sv.photo
-    ? `<img src="${sv.photo.replace(/"/g,'&quot;')}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none'">`
+    ? `<div style="width:100%;height:100%;background:url('${sv.photo.replace(/['"()\\\s]/g, c => '%' + c.charCodeAt(0).toString(16).padStart(2,'0'))}') center/cover no-repeat"></div>`
     : `<span style="font-size:40px;font-weight:700;color:#fff">${initials(sv.name)}</span>`;
+  const hora = h => String(h).replace(/^0/, '');
   const badge = def
     ? `<span style="align-self:flex-start;background:${def.bg};color:${def.color};font-size:12px;font-weight:700;border-radius:6px;padding:3px 10px">${def.label}</span>
        <div style="font-size:12px;font-weight:600;color:#1a1814">${times.length === 2 ? times[0] + ' - ' + times[1] : def.off ? 'Todo el día' : def.hours}</div>
@@ -2256,8 +2274,8 @@ function dayCardHtml(sv, d, clickable) {
     <div style="aspect-ratio:16/9;background:${TEAM_COLORS[sv.team] || '#8a857d'};display:flex;align-items:center;justify-content:center;overflow:hidden">${photo}</div>
     <div style="padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px">
       <div><div style="font-size:14px;font-weight:700;color:#1a1814;line-height:1.2">${sv.name}</div>
-        <div style="font-size:12px;color:#6b665f">${sv.team}</div></div>
-      <div style="font-size:11px;color:#6b665f">${dateTxt}${times.length === 2 ? ` ${times[0]} → ${times[1]}` : ''}</div>
+        <div style="font-size:12px;color:#6b665f">${cargoDe(sv)}</div></div>
+      <div style="font-size:11px;color:#6b665f">${dateTxt}${times.length === 2 ? ` ${hora(times[0])} – ${hora(times[1])}` : ''}</div>
       ${badge}
     </div>
   </div>`;
@@ -2313,7 +2331,6 @@ function paintCapture() {
 function renderTurnosDay() {
   const d = turnosDay || (turnosDay = ymd(new Date()));
   const teams = getEffectiveTeamOrder([...new Set(turnosStaff().map(x => x.team))]);
-  if (!['all','col'].includes(turnosDayTeam) && !teams.includes(turnosDayTeam)) turnosDayTeam = 'col';
   if (!_allKickoffs && !_kickoffsLoading) {
     _kickoffsLoading = true;
     fetchAllKickoffs().then(() => {
@@ -2329,11 +2346,7 @@ function renderTurnosDay() {
     <button class="tbtn" onclick="moveTurnos(1)">›</button>
     <button class="tbtn" onclick="moveTurnos(0)">Hoy</button>
     <button class="tbtn primary" onclick="openCapture()" title="Tarjeta limpia del día para tomar pantallazo y mandarla al grupo">📸 Vista para captura</button>
-    <select onchange="turnosDayTeam=this.value;renderTurnos()" style="margin-left:auto;font-family:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:4px;background:var(--white)">
-      <option value="col"${turnosDayTeam === 'col' ? ' selected' : ''}>Concierge y Logística (Colombia)</option>
-      <option value="all"${turnosDayTeam === 'all' ? ' selected' : ''}>Todas las áreas</option>
-      ${teams.map(t => `<option value="${t.replace(/"/g,'&quot;')}"${t === turnosDayTeam ? ' selected' : ''}>${t}</option>`).join('')}
-    </select>`;
+    ${teamFilterHtml(teams)}`;
 
   const people = dayPeople(d, false);
   let working = 0, off = 0, none = 0;
@@ -2358,10 +2371,102 @@ function renderTurnosDay() {
                     : `<div class="empty"><div class="empty-icon">🕐</div>No hay personas en esta área.</div>`}`;
 }
 
+// ── Tarjetas del día: solo el equipo, cinco por fila, con imagen para WhatsApp ──
+function teamFilterHtml(teams) {
+  if (!['all','col'].includes(turnosDayTeam) && !teams.includes(turnosDayTeam)) turnosDayTeam = 'col';
+  return `<select onchange="turnosDayTeam=this.value;renderTurnos()" style="margin-left:auto;font-family:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:4px;background:var(--white)">
+      <option value="col"${turnosDayTeam === 'col' ? ' selected' : ''}>Concierge y Logística (Colombia)</option>
+      <option value="all"${turnosDayTeam === 'all' ? ' selected' : ''}>Todas las áreas</option>
+      ${teams.map(t => `<option value="${t.replace(/"/g,'&quot;')}"${t === turnosDayTeam ? ' selected' : ''}>${t}</option>`).join('')}
+    </select>`;
+}
+
+function renderDayCards() {
+  const d = turnosDay || (turnosDay = ymd(new Date()));
+  const teams = getEffectiveTeamOrder([...new Set(turnosStaff().map(x => x.team))]);
+  const filter = teamFilterHtml(teams);
+  const people = dayPeople(d, false);
+  const touch = matchMedia('(pointer: coarse)').matches && !!navigator.share;
+  const off = _eventsLoading ? 'disabled' : '';
+
+  document.getElementById('toolbar').innerHTML = `
+    ${turnosTabs()}
+    <button class="tbtn" onclick="moveTurnos(-1)">‹</button>
+    <input type="date" value="${d}" onchange="setTurnosDay(this.value)" style="font-family:inherit;font-size:12px;padding:5px 8px;border:1px solid var(--border2);border-radius:4px;background:var(--white)">
+    <button class="tbtn" onclick="moveTurnos(1)">›</button>
+    <button class="tbtn" onclick="moveTurnos(0)">Hoy</button>
+    ${touch ? `<button class="tbtn primary" ${off} onclick="exportDayCards('share')">📤 Enviar imagen</button>`
+            : `<button class="tbtn primary" ${off} onclick="exportDayCards('copy')" title="Luego pégala en WhatsApp con Cmd + V">📋 Copiar imagen</button>`}
+    <button class="tbtn" ${off} onclick="exportDayCards('download')">⬇ Descargar</button>
+    ${filter}`;
+
+  document.getElementById('content').innerHTML = _eventsLoading
+    ? `<div style="padding:30px;color:var(--ink3);font-size:13px"><span style="color:var(--gold)">⟳</span> Cargando turnos…</div>`
+    : people.length ? `<div class="day-cards">${people.map(sv => dayCardHtml(sv, d, true)).join('')}</div>`
+                    : `<div class="empty"><div class="empty-icon">🕐</div>No hay personas en esta área.</div>`;
+}
+
+// La imagen siempre sale igual (cinco por fila), se genere desde un celular o un computador
+async function dayCardsBlob(d) {
+  if (!window.html2canvas) throw new Error('html2canvas no cargó');
+  const people = dayPeople(d, false);
+  const box = document.createElement('div');
+  box.style.cssText = `position:absolute;left:-10000px;top:0;width:1100px;padding:24px;background:#f4f5f6;font-family:'Jost',sans-serif;font-weight:400`;
+  box.innerHTML = `
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:16px">
+      ${bigDateHtml(d).replace(/<span[^>]*>Hoy<\/span>/, '')}
+      <span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:26px;color:#1a1814">Two Travel</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px">${people.map(sv => dayCardHtml(sv, d, false)).join('')}</div>`;
+  document.body.appendChild(box);
+  try {
+    await document.fonts.ready;
+    const canvas = await html2canvas(box, { scale: 2, useCORS: true, backgroundColor: '#f4f5f6' });
+    return await new Promise((ok, fail) => canvas.toBlob(b => b ? ok(b) : fail(new Error('sin imagen')), 'image/png'));
+  } finally { box.remove(); }
+}
+
+async function exportDayCards(mode) {
+  const d = turnosDay || ymd(new Date());
+  const name = `tarjetas-${d}.png`;
+  const download = blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  const image = dayCardsBlob(d);
+  try {
+    if (mode === 'copy') {
+      try {
+        // the promise goes in directly: Safari only allows the copy right on the click
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': image })]);
+        showToast('Imagen copiada. Pégala en WhatsApp con Cmd + V.', '#166534');
+      } catch(e) {
+        download(await image);
+        showToast('No se pudo copiar; la imagen quedó en Descargas.', '#d97706');
+      }
+      return;
+    }
+    const blob = await image;
+    if (mode === 'share') {
+      const files = [new File([blob], name, { type: 'image/png' })];
+      if (navigator.canShare?.({ files })) {
+        try { await navigator.share({ files }); return; }
+        catch(e) { if (e.name === 'AbortError') return; }
+      }
+    }
+    download(blob);
+    showToast('Imagen descargada.', '#166534');
+  } catch(e) {
+    showToast('No se pudo crear la imagen. Revisa la conexión y recarga.', '#dc2626');
+  }
+}
+
 function renderTurnos() {
   if (currentTab !== 'turnos') return;
   if (turnosView === 'month') return renderTurnosMonth();
   if (turnosView === 'day') return renderTurnosDay();
+  if (turnosView === 'cards') return renderDayCards();
   if (turnosView === 'templates') return renderTemplates();
   const days = getTurnosWeek(turnosWeekOffset);
   const today = ymd(new Date());
@@ -2694,8 +2799,8 @@ async function loadWeekEvents() {
   if (turnosView === 'templates') { await loadTemplates(); renderTurnos(); return; }
   _eventsLoading = true;
   renderTurnos();
-  await Promise.all([loadTurnosCloud(), loadTemplates(), loadTurnosLayoutCloud()]);
-  _weekEvents = await fetchWeekClients(turnosView === 'day' ? [turnosDay || ymd(new Date())] : turnosView === 'month' ? getTurnosMonth(turnosMonthOffset).days : getTurnosWeek(turnosWeekOffset));
+  await Promise.all([loadStaffCloud(), loadTurnosCloud(), loadTemplates(), loadTurnosLayoutCloud()]);
+  _weekEvents = await fetchWeekClients(turnosView === 'day' || turnosView === 'cards' ? [turnosDay || ymd(new Date())] : turnosView === 'month' ? getTurnosMonth(turnosMonthOffset).days : getTurnosWeek(turnosWeekOffset));
   _eventsLoading = false;
   renderTurnos();
 }
@@ -2761,7 +2866,7 @@ function openShiftPicker(staffId, enc, date, e) {
         <button onclick="closeShiftPicker()" style="padding:5px 10px;font-size:11px;font-family:'Jost',sans-serif;background:var(--sand2);color:var(--ink3);border:1px solid var(--border2);border-radius:4px;cursor:pointer">✕</button>
       </div>
     </div>`;
-  const rect=e.target.closest('td').getBoundingClientRect(), ph=360;
+  const rect=(e.target.closest('td')||e.target.closest('[onclick]')||e.target).getBoundingClientRect(), ph=360;
   picker.style.top=Math.max(4,rect.bottom+ph>window.innerHeight?rect.top-ph:rect.bottom+2)+'px';
   picker.style.left=Math.max(4,Math.min(rect.left,window.innerWidth-228))+'px';
   picker.style.display='block';
